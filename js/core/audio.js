@@ -320,6 +320,9 @@ const CHEER = {
                   tone(330, .55, 'triangle', .05, .04); },
   spot:   () => { hiss(.3, { gain: .05, freq: 1200, to: 6000, type: 'bandpass', q: .7 });
                   seq([880, 1109, 1319, 1760], .26, 'triangle', .09, .07); },
+  hidden: () => { hiss(.25, { gain: .045, freq: 900, to: 4500, type: 'bandpass', q: .7 });
+                  seq([784, 988, 1319, 1568, 1976], .24, 'sine', .09, .065); },
+  match:  () => { TOOL.fill(); seq([659, 784, 988, 1319], .26, 'triangle', .09, .07); },
   count:  () => { seq([523, 659, 784, 1047], .24, 'triangle', .10, .08);
                   tone(262, .5, 'sine', .06, .05); }
 };

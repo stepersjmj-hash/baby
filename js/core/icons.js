@@ -155,6 +155,13 @@ export const ACT_ICON = {
   count:    act('<circle cx="14" cy="31" r="7"/><circle cx="32" cy="31" r="7"/>' +
                 '<path d="M14 24v-7m18 7v-7m-18 0c2-2 4-2 6 0m10 0c2-2 4-2 6 0"/>'),
   spot:     act('<circle cx="20" cy="20" r="11"/><path d="M29 29l11 11"/>'),
+  hidden:   act('<path d="M6 40c3-10 9-15 18-15s15 5 18 15z"/>' +
+                '<path d="M24 25c-3-6-9-8-13-6M24 25c3-6 9-8 13-6"/>' +
+                '<path d="M24 6l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/>'),
+  match:    act('<path d="M24 7C13 7 6 14 6 23c0 8 6 12 12 12 3 0 4-2 4-4 0-3 2-4 5-4h6' +
+                'c6 0 9-4 9-8C42 12 34 7 24 7z"/>' +
+                '<circle cx="15" cy="21" r="2.5"/><circle cx="22" cy="14" r="2.5"/>' +
+                '<circle cx="31" cy="15" r="2.5"/><path d="M33 33l7 7"/>'),
   video:    act('<rect x="5" y="11" width="38" height="26" rx="6"/>' +
                 '<path d="M20 19l10 5-10 5z"/>'),
   music:    act('<path d="M19 33V12l18-4v21"/>' +

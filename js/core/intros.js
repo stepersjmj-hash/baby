@@ -29,6 +29,8 @@ export const INTRO = {
   dots:     '점을 이어 보자',
   puzzle:   '퍼즐을 맞춰 보자',
   spot:     '다른 그림을 찾아보자',
+  hidden:   '숨은 그림을 찾아보자',
+  match:    '같은 색으로 칠해 보자',
 
   video:    '영상을 보자',
   music:    '노래를 들어 보자'

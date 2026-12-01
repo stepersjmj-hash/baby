@@ -9,6 +9,8 @@ import { initMusic } from './music/index.js';
 import { initSort } from './sort/index.js';
 import { initPuzzle } from './puzzle/index.js';
 import { initSpot } from './spot/index.js';
+import { initHidden } from './hidden/index.js';
+import { initMatch } from './match/index.js';
 import { initCount } from './count/index.js';
 import { unlock, sfx, setMuted, isMuted, audioState, say } from './core/audio.js';
 import { INTRO } from './core/intros.js';
@@ -62,6 +64,8 @@ const ACTIVITIES = [
   { id: 'puzzle',   group: 'think',  name: '조각 퍼즐',     desc: '맞추면 그림 완성!', ready: true },
   { id: 'count',    group: 'think',  name: '세어보기',      desc: '몇 개일까?', ready: true },
   { id: 'spot',     group: 'think',  name: '다른 그림 찾기', desc: '눈썰미 대결', ready: true },
+  { id: 'hidden',   group: 'think',  name: '숨은그림찾기', desc: '꼭꼭 숨었네', ready: true },
+  { id: 'match',    group: 'think',  name: '같은 색 칠하기', desc: '똑같이 칠해요', ready: true },
 
   { id: 'sort',     group: 'think',  name: '모양 분류',     desc: '끌어다 담기', ready: true },
 
@@ -86,7 +90,7 @@ const SCREEN_OF = { coloring: 'coloring', photo: 'coloring',
                     trace: 'trace', hangul: 'trace', english: 'trace',
                     names: 'trace',
                     number: 'trace', maze: 'trace', dots: 'trace', puzzle: 'puzzle',
-                    spot: 'spot', count: 'count', video: 'video', music: 'music', sort: 'sort' };
+                    spot: 'spot', hidden: 'hidden', match: 'match', count: 'count', video: 'video', music: 'music', sort: 'sort' };
 
 function show(name) {
   for (const s of document.querySelectorAll('.screen')) s.classList.remove('is-active');
@@ -208,6 +212,8 @@ const ACTIVITY_APPS = {
   english: practice, names: practice,
   puzzle: initPuzzle({ toast, goHome }),
   spot: initSpot({ toast, goHome }),
+  hidden: initHidden({ toast, goHome }),
+  match: initMatch({ toast, goHome }),
   count: initCount({ toast, goHome }),
   video: initVideo({ toast, goHome }),
   music: initMusic({ toast, goHome }),

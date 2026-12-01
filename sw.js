@@ -6,7 +6,7 @@
      예전 캐시를 계속 쓴다 (가장 자주 겪는 함정).
    ============================================================ */
 
-const VERSION = 'v57';
+const VERSION = 'v59';
 const CACHE = `ainori-${VERSION}`;
 
 const SHELL = [
@@ -48,6 +48,11 @@ const SHELL = [
   './js/spot/index.js',
   './js/spot/scenes.js',
   './js/spot/judge.js',
+  './js/hidden/index.js',
+  './js/hidden/scenes.js',
+  './js/hidden/objects.js',
+  './js/match/index.js',
+  './js/match/pics.js',
   './js/count/index.js',
   './js/count/levels.js',
   './assets/voice/manifest.json',
