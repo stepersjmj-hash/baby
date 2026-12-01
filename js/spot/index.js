@@ -8,7 +8,7 @@
 
    레이어 3장 (CSS 로 겹쳐 두고 GPU 가 합성한다)
      s-ink   ③ 지금 긋고 있는 획
-     s-mark  ② 찾은 곳 동그라미, 진행 ●○
+     s-mark  ② 찾은 곳 동그라미, 진행 별
      s-board ① 두 그림   ← 단계가 바뀔 때만 다시 그린다
 
    3~6세 UX 원칙: 못 찾은 동그라미는 벌 없이 획만 사라진다.
@@ -21,10 +21,12 @@ import { STAR } from '../core/icons.js';
 import { PANEL, SPOTS, buildSpot } from './scenes.js';
 import { createSpot } from './judge.js';
 import { sfx } from '../core/audio.js';
+import { party, partyStop } from '../core/party.js';
+import { createInk } from '../core/ink.js';
+import { drawEmoji, emojiSvg, onEmojiReady } from '../core/emoji.js';
 
 const DPR = Math.min(window.devicePixelRatio || 1, 2);
 const DONE_KEY = 'spotDone';
-const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 
 /* 두 그림판과 그 왼쪽 ⭐ 표시줄만 쓴다 — 그 상자를 종이에 꽉 채운다.
    그림이 클수록 다른 곳이 잘 보인다. 왼쪽에 ⭐ 줄이 서므로 그만큼 자리를
@@ -56,8 +58,8 @@ export function initSpot({ toast, goHome }) {
   let li = 0, level = SPOTS[0];
   let scene = null, judge = null;
   let stroke = null;                    // 지금 긋는 획 (판 로컬 좌표)
-  let inkPrev = null;
-  let party = null, raf = 0, advanceTimer = 0;
+  const ink = createInk();              // 필압에 따라 굵기가 달라지는 자국 (core/ink.js)
+  let advanceTimer = 0;
 
   /* ── 레이아웃 ─────────────────────────────────────────── */
 
@@ -122,18 +124,14 @@ export function initSpot({ toast, goHome }) {
        가운데 위에 두면 가로 화면에서 종이 위 테이프에 가린다. */
     const n = judge.total, gap = 52;
     const y0 = PANEL.ty + PANEL.h / 2 - (n - 1) * gap / 2;
-    mctx.textAlign = 'center'; mctx.textBaseline = 'middle';
-    mctx.font = `${34 * S}px ${EMOJI_FONT}`;
-    for (let i = 0; i < n; i++)
-      mctx.fillText(i < judge.count ? '⭐' : '⚪', STAR_X * S, (y0 + i * gap) * S);
-    if (party) {
-      mctx.save();
-      for (const q of party) {
-        mctx.globalAlpha = Math.max(0, 1 - q.life);
-        mctx.font = `${q.size * S}px ${EMOJI_FONT}`;
-        mctx.fillText(q.ch, q.x * S, q.y * S);
+    for (let i = 0; i < n; i++) {
+      const x = STAR_X * S, y = (y0 + i * gap) * S;
+      if (i < judge.count) drawEmoji(mctx, '⭐', x, y, 38 * S);
+      else {                                            // 아직 못 찾은 자리 = 빈 동그라미
+        mctx.beginPath(); mctx.arc(x, y, 13 * S, 0, 6.283);
+        mctx.fillStyle = '#fffdf7'; mctx.fill();
+        mctx.lineWidth = 3 * S; mctx.strokeStyle = '#d9cbb0'; mctx.stroke();
       }
-      mctx.restore();
     }
   }
 
@@ -143,28 +141,8 @@ export function initSpot({ toast, goHome }) {
     clear(ictx);
   }
 
-  function celebrate() {
-    const chars = ['⭐', '✨', '🎉', '💛', '🌟'];
-    party = [];
-    for (let i = 0; i < 24; i++) {
-      const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.6;
-      const sp = 6 + Math.random() * 9;
-      party.push({ ch: chars[i % chars.length], x: 500, y: 350,
-                   vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
-                   size: 28 + Math.random() * 26, life: 0 });
-    }
-    cancelAnimationFrame(raf);
-    const tick = () => {
-      party = party.filter(q => {
-        q.x += q.vx; q.y += q.vy; q.vy += 0.55; q.life += 0.016;
-        return q.life < 1;
-      });
-      if (!party.length) party = null;
-      drawMarks();
-      raf = party ? requestAnimationFrame(tick) : 0;
-    };
-    raf = requestAnimationFrame(tick);
-  }
+  /** 두 그림 사이에서 색종이가 터진다 (core/party.js) */
+  const celebrate = () => party(cMark, 500 * S + OX, 350 * S + OY);
 
   function finish() {
     if (!done.has(level.id)) {
@@ -208,32 +186,26 @@ export function initSpot({ toast, goHome }) {
       if (!judge || judge.solved) return;
       const pt = local(raw);
       stroke = [];
-      inkPrev = pt;
       clear(ictx);                        // 새 시도 = 새 획
+      ink.begin(8 * S);
+      ink.add(pt.x, pt.y, pt.p);
       const l = toLocal(pt);
       if (l) stroke.push(l);
     },
     onMove: (raws) => {
       if (!stroke) return;
       const pts = raws.map(local);
-      ictx.strokeStyle = '#ff8a3d';
-      ictx.lineCap = 'round'; ictx.lineJoin = 'round';
-      ictx.lineWidth = 7 * S;
       for (const pt of pts) {
-        if (inkPrev) {
-          ictx.beginPath();
-          ictx.moveTo(inkPrev.x, inkPrev.y);
-          ictx.lineTo(pt.x, pt.y);
-          ictx.stroke();
-        }
-        inkPrev = pt;
+        ink.add(pt.x, pt.y, pt.p);
         const l = toLocal(pt);
         if (l) stroke.push(l);
       }
+      clear(ictx);                        // 외곽선은 이어 그릴 수 없다 — 지우고 다시
+      ink.draw(ictx, '#ff8a3d');
     },
     onEnd: () => {
       const s = stroke;
-      stroke = null; inkPrev = null;
+      stroke = null;
       if (!s || !s.length || judge.solved) return;
       const hit = judge.feed(s);
       clear(ictx);                        // 획은 판정 후 사라진다
@@ -250,12 +222,12 @@ export function initSpot({ toast, goHome }) {
   /* ── 단계 이동 ────────────────────────────────────────── */
   function openLevel(i) {
     clearTimeout(advanceTimer);
-    cancelAnimationFrame(raf);
+    partyStop();
     li = Math.max(0, Math.min(SPOTS.length - 1, i));
     level = SPOTS[li];
     scene = buildSpot(level);
     judge = createSpot(scene.diffs);
-    stroke = null; party = null;
+    stroke = null;
     localStorage.setItem(DONE_KEY + ':at', level.id);
     $('spot-name').textContent = level.name;
     $('btn-spot-prev').disabled = li === 0;
@@ -274,7 +246,9 @@ export function initSpot({ toast, goHome }) {
       b.className = 'lvl' + (L.id === level?.id ? ' is-on' : '');
       b.dataset.lvl = L.id;
       b.dataset.hard = L.hard;
-      b.innerHTML = `<span class="ico">${L.ico}</span><span class="lbl">${L.name}</span>` +
+      // 장면 이모지는 Fluent SVG 로 (core/emoji.js) — 표에 없으면 글자 그대로
+      const pic = emojiSvg(L.ico, 28);
+      b.innerHTML = `<span class="ico${pic ? ' art' : ''}">${pic || L.ico}</span><span class="lbl">${L.name}</span>` +
                     (done.has(L.id) ? `<span class="star">${STAR}</span>` : '');
       b.addEventListener('click', () => { sfx.tap(); openLevel(i); });
       strip.appendChild(b);
@@ -282,9 +256,12 @@ export function initSpot({ toast, goHome }) {
   }
 
   $('btn-spot-home').addEventListener('click', () => { clearTimeout(advanceTimer); goHome(); });
-  $('btn-spot-again').addEventListener('click', () => { sfx.undo(); judge.reset(); party = null; redrawAll(); });
+  $('btn-spot-again').addEventListener('click', () => { sfx.undo(); judge.reset(); partyStop(); redrawAll(); });
   $('btn-spot-prev').addEventListener('click', () => { sfx.tap(); openLevel(li - 1); });
   $('btn-spot-next').addEventListener('click', () => { sfx.tap(); openLevel(li + 1); });
+
+  // 진행 별이 늦게 구워졌으면 그 자리를 다시 그린다
+  onEmojiReady(() => { if (W && judge) drawMarks(); });
 
   if (window.ResizeObserver) new ResizeObserver(doLayout).observe($('spot-stage'));
   window.addEventListener('resize', doLayout);

@@ -14,6 +14,7 @@ import { initMatch } from './match/index.js';
 import { initCount } from './count/index.js';
 import { unlock, sfx, setMuted, isMuted, audioState, say } from './core/audio.js';
 import { INTRO } from './core/intros.js';
+import { partyStop } from './core/party.js';
 import { OPT_IDS, optOn, toggleOpt } from './core/opts.js';
 import { works } from './core/store.js';
 import { icon, arrow, toolIcon, ACT_ICON } from './core/icons.js';
@@ -93,6 +94,7 @@ const SCREEN_OF = { coloring: 'coloring', photo: 'coloring',
                     spot: 'spot', hidden: 'hidden', match: 'match', count: 'count', video: 'video', music: 'music', sort: 'sort' };
 
 function show(name) {
+  partyStop();                       // 날리던 색종이가 다음 화면까지 따라오지 않게
   for (const s of document.querySelectorAll('.screen')) s.classList.remove('is-active');
   $('screen-' + (SCREEN_OF[name] || name)).classList.add('is-active');
 }

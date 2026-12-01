@@ -20,7 +20,8 @@
 
 import { fitPaper } from '../core/fit.js';
 import { attachPen, rng } from '../core/pen.js';
-import { BRUSHES, TOOL_ORDER, SPECIAL, STICKERS, stampText } from './brushes.js';
+import { BRUSHES, TOOL_ORDER, SPECIAL, STICKERS, FLOWERS, stampText } from './brushes.js';
+import { emojiSvg, preloadEmoji } from '../core/emoji.js';
 import { PAGES, drawPage, artBox } from './pages.js';
 import { floodFill, alphaMask, hexToRgba } from './fill.js';
 import { sfx, voice } from '../core/audio.js';
@@ -101,6 +102,9 @@ export function initColoring({ toast, goHome }) {
   let color = '#ff4d4d';
   let sizeIdx = 1;
   let sticker = '⭐';
+  /* 스티커·꽃 그림(Fluent SVG)을 미리 구워 둔다. 안 구워진 채로 찍으면 그 한 번만
+     기기 이모지로 나와서, 되돌리기 재생 때 다른 그림으로 바뀐다 (core/emoji.js). */
+  preloadEmoji([...STICKERS, ...FLOWERS]);
   let recent = JSON.parse(localStorage.getItem('recentColors') || '[]');
 
   /* 내 사진 밑그림 (외곽선 PNG). draw 가 이미지를 그리는 것 말고는
@@ -503,11 +507,15 @@ export function initColoring({ toast, goHome }) {
     if (tool === 'sticker') {
       dotEl.style.background = 'transparent';
       dotEl.style.boxShadow = 'none';
-      dotEl.textContent = sticker;
+      // Fluent SVG 로 보여 준다 — 찍히는 그림과 같아야 한다. 표에 없으면 글자 그대로.
+      dotEl.innerHTML = emojiSvg(sticker, 38) || sticker;
       dotEl.style.font = '34px/46px "Apple Color Emoji","Segoe UI Emoji",sans-serif';
       dotEl.style.textAlign = 'center';
+      dotEl.style.display = 'grid';
+      dotEl.style.placeItems = 'center';
     } else {
       dotEl.textContent = '';
+      dotEl.style.display = '';
       dotEl.style.background = color;
       dotEl.style.boxShadow = '0 0 0 3px #fff,0 2px 6px rgba(0,0,0,.2)';
     }
@@ -527,7 +535,9 @@ export function initColoring({ toast, goHome }) {
         b.className = 'sw' + (s === sticker ? ' is-on' : '');
         b.style.background = '#f6efe2';
         b.style.font = '26px/46px "Apple Color Emoji","Segoe UI Emoji",sans-serif';
-        b.textContent = s;
+        b.style.display = 'grid';
+        b.style.placeItems = 'center';
+        b.innerHTML = emojiSvg(s, 32) || s;
         b.addEventListener('click', () => {
           sticker = s; updateSwatchButton(); sfx.sticker(); closePopover();
         });

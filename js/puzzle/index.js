@@ -31,6 +31,7 @@ import { VIEW, PIC, SCAT, SNAP, buildPuzzle, tracePiece } from './cut.js';
 import { PICS, drawScene } from './pics.js';
 import { sfx, voice } from '../core/audio.js';
 import { photos } from '../core/store.js';
+import { party, partyStop } from '../core/party.js';
 
 const DPR = Math.min(window.devicePixelRatio || 1, 2);
 const DONE_KEY = 'puzzleDone';
@@ -54,7 +55,7 @@ export function initPuzzle({ toast, goHome }) {
   let order = [];                       // 그리는 순서 = 아래→위. 집으면 맨 위로
   let held = null, grab = { x: 0, y: 0 };
   let scene = null, bitmaps = new Map();
-  let party = null, raf = 0, advanceTimer = 0;
+  let advanceTimer = 0;
   let vox = null;
 
   /* 내 사진: id → { blob, url, img } */
@@ -179,16 +180,6 @@ export function initPuzzle({ toast, goHome }) {
   function drawDrag() {
     clear(dctx);
     if (held) drawPieceAt(dctx, held, held.pos.x, held.pos.y);
-    if (party) {
-      dctx.save();
-      dctx.textAlign = 'center'; dctx.textBaseline = 'middle';
-      for (const q of party) {
-        dctx.globalAlpha = Math.max(0, 1 - q.life);
-        dctx.font = `${q.size * S}px "Apple Color Emoji","Segoe UI Emoji",sans-serif`;
-        dctx.fillText(q.ch, q.x * S, q.y * S);
-      }
-      dctx.restore();
-    }
   }
 
   function redrawAll() {
@@ -197,29 +188,9 @@ export function initPuzzle({ toast, goHome }) {
   }
 
   /* ── 칭찬 ─────────────────────────────────────────────── */
-  function celebrate() {
-    const chars = ['⭐', '✨', '🎉', '💛', '🌟'];
-    party = [];
-    for (let i = 0; i < 24; i++) {
-      const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.6;
-      const sp = 6 + Math.random() * 9;
-      party.push({ ch: chars[i % chars.length],
-                   x: PIC.x + PIC.w / 2, y: PIC.y + PIC.h / 2,
-                   vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
-                   size: 28 + Math.random() * 26, life: 0 });
-    }
-    cancelAnimationFrame(raf);
-    const tick = () => {
-      party = party.filter(q => {
-        q.x += q.vx; q.y += q.vy; q.vy += 0.55; q.life += 0.016;
-        return q.life < 1;
-      });
-      if (!party.length) party = null;
-      drawDrag();
-      raf = party ? requestAnimationFrame(tick) : 0;
-    };
-    raf = requestAnimationFrame(tick);
-  }
+  /** 다 맞춘 그림 한가운데에서 색종이가 터진다 (core/party.js) */
+  const celebrate = () =>
+    party(cDrag, (PIC.x + PIC.w / 2) * S + OX, (PIC.y + PIC.h / 2) * S + OY);
 
   function finish() {
     if (!done.has(level.id)) {
@@ -378,14 +349,14 @@ export function initPuzzle({ toast, goHome }) {
   /* ── 단계 이동 ────────────────────────────────────────── */
   function openLevel(i) {
     clearTimeout(advanceTimer);
-    cancelAnimationFrame(raf);
+    partyStop();
     li = Math.max(0, Math.min(LV.length - 1, i));
     level = LV[li];
     // 열 때마다 새로 자른다 — 같은 그림이라도 매번 다른 조각이 나온다
     pieces = buildPuzzle(level, (Math.random() * 1e9) | 0);
     placed = new Set();
     order = [...pieces];
-    held = null; party = null;
+    held = null;
     vox?.stop(); vox = null;
     localStorage.setItem(DONE_KEY + ':at', level.id);
     $('puzzle-name').textContent = level.name;

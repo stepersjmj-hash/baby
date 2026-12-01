@@ -20,10 +20,10 @@ import { AREA, CARDS, CARD_W, CARD_H, LEVELS, buildCount, COUNT_SAY, GAE } from 
 import { fitPaper, setOrigin } from '../core/fit.js';
 import { sfx, say } from '../core/audio.js';
 import { STAR, picIcon } from '../core/icons.js';
+import { party, partyStop } from '../core/party.js';
 
 const DPR = Math.min(window.devicePixelRatio || 1, 2);
 const DONE_KEY = 'countDone';
-const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 
 export function initCount({ toast, goHome }) {
   const $ = (id) => document.getElementById(id);
@@ -41,7 +41,7 @@ export function initCount({ toast, goHome }) {
   let quiz = null;
   let marked = [];                      // 탭한 순서의 물건 번호들
   let solved = false, dimmed = null;
-  let party = null, raf = 0, advanceTimer = 0, dimTimer = 0;
+  let advanceTimer = 0, dimTimer = 0;
 
   /* ── 레이아웃 ─────────────────────────────────────────── */
 
@@ -132,16 +132,6 @@ export function initCount({ toast, goHome }) {
       mctx.textAlign = 'center'; mctx.textBaseline = 'middle';
       mctx.fillText(String(k + 1), bx * S, by * S + S);
     });
-    if (party) {
-      mctx.save();
-      mctx.textAlign = 'center'; mctx.textBaseline = 'middle';
-      for (const q of party) {
-        mctx.globalAlpha = Math.max(0, 1 - q.life);
-        mctx.font = `${q.size * S}px ${EMOJI_FONT}`;
-        mctx.fillText(q.ch, q.x * S, q.y * S);
-      }
-      mctx.restore();
-    }
   }
 
   function redrawAll() {
@@ -149,28 +139,8 @@ export function initCount({ toast, goHome }) {
     drawBoard(); drawMarks();
   }
 
-  function celebrate() {
-    const chars = ['⭐', '✨', '🎉', '💛', '🌟'];
-    party = [];
-    for (let i = 0; i < 24; i++) {
-      const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.6;
-      const sp = 6 + Math.random() * 9;
-      party.push({ ch: chars[i % chars.length], x: 500, y: 320,
-                   vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
-                   size: 28 + Math.random() * 26, life: 0 });
-    }
-    cancelAnimationFrame(raf);
-    const tick = () => {
-      party = party.filter(q => {
-        q.x += q.vx; q.y += q.vy; q.vy += 0.55; q.life += 0.016;
-        return q.life < 1;
-      });
-      if (!party.length) party = null;
-      drawMarks();
-      raf = party ? requestAnimationFrame(tick) : 0;
-    };
-    raf = requestAnimationFrame(tick);
-  }
+  /** 판 한가운데에서 색종이가 터진다 (core/party.js) */
+  const celebrate = () => party(cMark, 500 * S + OX, 320 * S + OY);
 
   /* ── 탭 (click — iOS 소리 권한이 확실한 유일한 경로) ────── */
   paper.addEventListener('click', (e) => {
@@ -235,11 +205,11 @@ export function initCount({ toast, goHome }) {
   function openLevel(i) {
     clearTimeout(advanceTimer);
     clearTimeout(dimTimer);
-    cancelAnimationFrame(raf);
+    partyStop();
     li = Math.max(0, Math.min(LEVELS.length - 1, i));
     level = LEVELS[li];
     quiz = buildCount(level);
-    marked = []; solved = false; dimmed = null; party = null;
+    marked = []; solved = false; dimmed = null;
     localStorage.setItem(DONE_KEY + ':at', level.id);
     // 무엇을 셀지 읽어 준다 — 여는 경로가 전부 click 이라 소리가 난다
     say(level.ask);

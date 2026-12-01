@@ -21,10 +21,10 @@ import { fitPaper, setOrigin } from '../core/fit.js';
 import { STAR } from '../core/icons.js';
 import { LEVELS, C, PIC, EMPTY, drawPic, hitRegion, createMatch } from './pics.js';
 import { sfx } from '../core/audio.js';
+import { party, partyStop } from '../core/party.js';
 
 const DPR = Math.min(window.devicePixelRatio || 1, 2);
 const DONE_KEY = 'matchDone';
-const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 const PAD = 22;                          // 판 안쪽 여백 (그림 로컬 400 이 판에 앉는 자리)
 
 /* 배치 두 가지 — 그림 칠할 판(R)이 더 크게 나오는 쪽을 고른다.
@@ -68,9 +68,8 @@ export function initMatch({ toast, goHome }) {
   const $ = (id) => document.getElementById(id);
 
   const paper = $('match-paper');
-  const cBoard = $('m-board'), cFx = $('m-fx');
+  const cBoard = $('m-board');
   const bctx = cBoard.getContext('2d');
-  const fctx = cFx.getContext('2d');
 
   let done = new Set();
   let W = 0, H = 0, S = 1, OX = 0, OY = 0;
@@ -78,7 +77,7 @@ export function initMatch({ toast, goHome }) {
   let lay = LAYOUTS.wide;
   let li = 0, level = LEVELS[0];
   let game = null, pick = null;          // 고른 팔레트 색 이름
-  let party = null, raf = 0, advanceTimer = 0;
+  let advanceTimer = 0;
 
   /* ── 레이아웃 ─────────────────────────────────────────── */
   function doLayout() {
@@ -92,7 +91,7 @@ export function initMatch({ toast, goHome }) {
     if (fit.W === W && fit.H === H && best.L === lay) return;
     lay = best.L;
     W = fit.W; H = fit.H; S = fit.S; OX = fit.OX; OY = fit.OY;
-    for (const cv of [cBoard, cFx]) {
+    for (const cv of [cBoard]) {
       cv.width = W; cv.height = H;                      // 크기를 넣으면 변환이 초기화된다
       setOrigin(cv.getContext('2d'), fit);
     }
@@ -148,47 +147,14 @@ export function initMatch({ toast, goHome }) {
     drawPalette();
   }
 
-  function drawFx() {
-    clear(fctx);
-    if (!party) return;
-    fctx.save();
-    fctx.textAlign = 'center'; fctx.textBaseline = 'middle';
-    for (const q of party) {
-      fctx.globalAlpha = Math.max(0, 1 - q.life);
-      fctx.font = `${q.size * S}px ${EMOJI_FONT}`;
-      fctx.fillText(q.ch, q.x * S, q.y * S);
-    }
-    fctx.restore();
-  }
-
   function redrawAll() {
     if (!W || !game) return;
-    drawBoard(); drawFx();
+    drawBoard();
   }
 
-  function celebrate() {
-    const chars = ['⭐', '✨', '🎉', '💛', '🌟'];
-    const cx = lay.R.x + lay.R.s / 2, cy = lay.R.y + lay.R.s / 2;
-    party = [];
-    for (let i = 0; i < 24; i++) {
-      const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.6;
-      const sp = 6 + Math.random() * 9;
-      party.push({ ch: chars[i % chars.length], x: cx, y: cy,
-                   vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
-                   size: 28 + Math.random() * 26, life: 0 });
-    }
-    cancelAnimationFrame(raf);
-    const tick = () => {
-      party = party.filter(q => {
-        q.x += q.vx; q.y += q.vy; q.vy += 0.55; q.life += 0.016;
-        return q.life < 1;
-      });
-      if (!party.length) party = null;
-      drawFx();
-      raf = party ? requestAnimationFrame(tick) : 0;
-    };
-    raf = requestAnimationFrame(tick);
-  }
+  /** 다 칠한 그림 한가운데에서 색종이가 터진다 (core/party.js) */
+  const celebrate = () =>
+    party(cBoard, (lay.R.x + lay.R.s / 2) * S + OX, (lay.R.y + lay.R.s / 2) * S + OY);
 
   function finish() {
     if (!done.has(level.id)) {
@@ -247,11 +213,11 @@ export function initMatch({ toast, goHome }) {
   /* ── 단계 이동 ────────────────────────────────────────── */
   function openLevel(i) {
     clearTimeout(advanceTimer);
-    cancelAnimationFrame(raf);
+    partyStop();
     li = Math.max(0, Math.min(LEVELS.length - 1, i));
     level = LEVELS[li];
     game = createMatch(level);
-    pick = null; party = null;
+    pick = null;
     localStorage.setItem(DONE_KEY + ':at', level.id);
     $('match-name').textContent = level.name;
     $('btn-match-prev').disabled = li === 0;
@@ -286,7 +252,7 @@ export function initMatch({ toast, goHome }) {
 
   $('btn-match-home').addEventListener('click', () => { clearTimeout(advanceTimer); goHome(); });
   $('btn-match-again').addEventListener('click', () => {
-    sfx.undo(); game.reset(); party = null; redrawAll();
+    sfx.undo(); game.reset(); partyStop(); redrawAll();
   });
   $('btn-match-prev').addEventListener('click', () => { sfx.tap(); openLevel(li - 1); });
   $('btn-match-next').addEventListener('click', () => { sfx.tap(); openLevel(li + 1); });

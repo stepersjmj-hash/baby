@@ -14,6 +14,8 @@
            되돌리기 후 다시 그려도 질감이 똑같이 재현된다.
    ============================================================ */
 
+import { drawEmoji } from '../core/emoji.js';
+
 const line = (ctx, a, b, w) => {
   ctx.lineWidth = Math.max(0.6, w);
   ctx.beginPath();
@@ -22,18 +24,11 @@ const line = (ctx, a, b, w) => {
   ctx.stroke();
 };
 
-const FLOWERS = ['🌸', '🌼', '🌺', '🌷', '🍀', '🌻', '💐'];
+export const FLOWERS = ['🌸', '🌼', '🌺', '🌷', '🍀', '🌻', '💐'];
 
-export function stampText(ctx, ch, x, y, size, rot) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(rot);
-  ctx.font = `${size}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(ch, 0, 0);
-  ctx.restore();
-}
+/* 스티커·꽃 도장 찍기. 이모지 글자를 받지만 그림은 Fluent Emoji SVG 다
+   (core/emoji.js) — 기기 글꼴로 찍으면 저장한 그림이 기기마다 달라진다. */
+export const stampText = (ctx, ch, x, y, size, rot) => drawEmoji(ctx, ch, x, y, size, rot);
 
 export const BRUSHES = {
 

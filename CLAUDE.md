@@ -16,6 +16,8 @@
 나머지 로드맵은 [docs/기획.md](docs/기획.md)에 있다.
 
 빌드 도구·의존성 없음. 순수 ES 모듈 + 캔버스. 정적 서버로 그냥 띄우면 된다.
+(npm 은 쓰지 않는다. 바깥 코드는 `js/vendor/` 에 **파일째 복사해 둔 두 개**뿐이다 —
+아래 "바깥 라이브러리" 참고.)
 
 ## 파일 구성
 
@@ -37,8 +39,16 @@ js/
     fit.js                종이 크기·배율·원점 — 그리는 화면들이 같이 쓴다
     audio.js              WebAudio 로 효과음 합성 (음원 파일 없음). 도구·활동마다 다른 소리
     store.js              IndexedDB — works(완성작) / drafts(그리다 만 그림) / photos(퍼즐용 사진)
+    party.js              칭찬 색종이 — 모든 활동 공용 (canvas-confetti 를 감싼다)
+    ink.js                펜 자국 — 필압에 따라 굵기가 달라지는 획 (perfect-freehand 를 감싼다)
+    emoji.js              이모지를 기기 글꼴 대신 Fluent Emoji SVG 로 그린다
+    fluent.js             그 SVG 70개 (생성 파일 — tools/make-emoji.mjs. 직접 고치지 말 것)
     trace.js              궤적 판정 엔진 — 따라 그리기·한글 획순·숫자·미로·점 잇기 공용
     dragdrop.js           드래그 판정 엔진 — 모양 분류가 쓴다 (기억력 카드·크기 순서도 같은 얼개)
+  vendor/                 ← 바깥 라이브러리 (파일째 복사. 고치지 말 것)
+    confetti.module.js    canvas-confetti 1.9.4 (ISC)
+    perfect-freehand.js   perfect-freehand 1.2.3 (MIT)
+    LICENSE.*.txt         위 둘 + Fluent Emoji(MIT) 의 라이선스 전문 — 지우지 말 것
   coloring/
     index.js              색칠 엔진: 레이어, 획 기록, 되돌리기, 내 사진 관리, UI 배선
     brushes.js            붓 종류별 그리기 로직
@@ -100,6 +110,7 @@ tools/make-icons.mjs      아이콘 생성기 (외부 패키지 없이 PNG 직�
 tools/make-voice.mjs      음성 팩 생성기 (맥 전용 — 유나 합성 + voice-src 교체 변환)
 tools/make-sketch.mjs     NAS 색칠 도안 생성기 (맥 전용 — sips 변환 + JS 감싸기)
 tools/make-music.mjs      NAS 노래 목록 생성기 (맥 전용 — music/list.js 를 만든다)
+tools/make-emoji.mjs      Fluent Emoji 생성기 (윈도우·맥 공통 — js/core/fluent.js 를 만든다)
 tools/selftest.js         색칠하기 자가 점검 (브라우저 콘솔에 붙여넣기)
 tools/selftest-trace.js   따라 그리기류 7코스 자가 점검 (진행 기록을 건드리지 않는다)
 tools/selftest-puzzle.js  조각 퍼즐 자가 점검 (위와 같음)
@@ -165,7 +176,26 @@ design_handoff_home_redesign/
   스테이지가 **같은 그림**이어야 한다 — 아이가 칩을 보고 무슨 문제인지 알고
   스테이지에서 그 물건을 센다. 그래서 방해꾼까지 25종을 다 그렸다.
   `count/levels.js` 의 `ico`·`decoys` 는 이제 이모지가 아니라 **picIcon 키**다.
-- 다른 그림 찾기 칩의 이모지는 아직 **콘텐츠**(그 장면)라 그대로 둔다.
+- 다른 그림 찾기 칩의 이모지는 **콘텐츠**(그 장면)라 데이터(`ico`)는 그대로 두고,
+  그림만 Fluent Emoji SVG 로 그린다 (아래 "이모지는 Fluent SVG 로").
+- **이모지는 Fluent SVG 로 그린다** (`core/emoji.js`). 스티커 32종 · 꽃 도장 7종 ·
+  선 긋기의 출발/도착 그림 · 다른 그림 찾기 칩 · 이름 쓰기의 가족 하트가 전부
+  이 길을 탄다. 기기 글꼴로 찍으면 아이패드·윈도우·안드로이드가 다 다르게 생겨서
+  **스티커를 붙여 저장한 그림이 기기마다 달라 보였다.**
+  - **데이터는 이모지 글자 그대로 둔다** (`STICKERS`, `lines.js` 의 `from/to` …).
+    `emojiSvg(ch)`·`drawEmoji(ctx, ch, …)` 가 표(`core/fluent.js`)에 있으면 SVG 로,
+    없으면 예전처럼 기기 글꼴로 그린다 — 표에 없는 이모지를 써도 깨지지 않는다.
+  - **이모지를 추가하려면** `tools/make-emoji.mjs` 의 `TABLE` 에 한 줄(이모지 →
+    fluentui-emoji 저장소의 assets 폴더 이름) 넣고 `node tools/make-emoji.mjs`.
+    앱이 쓰는데 표에 없는 이모지가 있으면 생성기가 경고한다.
+  - 캔버스에 찍으려면 이미지로 한 번 구워야 하고 그건 비동기다. 안 구워진 채로
+    찍으면 그 한 번만 기기 글꼴로 나온다. **색칠하기는 들어올 때 `preloadEmoji` 로
+    미리 굽는다** — 되돌리기 재생 때 같은 스티커가 다른 그림으로 바뀌면 안 된다.
+    다른 화면은 `onEmojiReady` 로 구워지는 대로 다시 그린다.
+  - 192px 이하는 구워 둔 비트맵을, 그보다 크면 SVG 이미지를 그대로 찍는다 —
+    꽃 도장은 한 획에 수십 개라 매번 벡터를 칠하면 느리고, 큰 스티커는 확대해도
+    또렷해야 한다.
+  - 토스트·사진 추가 칩(📷)·갤러리 버튼의 이모지는 HTML 글자 그대로다 (부모용).
 - **짝 칩 `.lvl.pair`** 은 한 칩에 두 글자를 얹는다 (영어: 위 대문자 · 아래 소문자).
   좁은 화면에서 칩 라벨을 숨기는 규칙에서 빠진다 — 여기서 아래 글자는 이름표가
   아니라 배울 내용이다. 레벨에 `lbl` 을 주면 러너가 이 칩으로 그린다.
@@ -173,7 +203,8 @@ design_handoff_home_redesign/
   `icons.js` 의 `STAGE_ART`, `'level'` 이면 그 단계의 칩 아이콘을 크게 쓴다(미로 목적지).
   한글·숫자·영어·이름은 연필→별, 미로는 주인공→목적지다.
   **선 긋기의 캐릭터 쌍(🐝→🌻)만 이모지로 남겼다** — UI 가 아니라
-  그 단계의 이야기라서다. 점 잇기는 도착이 곧 출발이라 그림을 안 그린다.
+  그 단계의 이야기라서다 (글자는 이모지지만 그림은 Fluent SVG 로 찍힌다).
+  점 잇기는 도착이 곧 출발이라 그림을 안 그린다.
 - **영상 보기는 숨김 기능이다.** `localStorage['haichu.video']` 가 `'on'` 일 때만
   홈 카드가 나온다 (`ACTIVITIES` 의 `hidden: true` + `buildHome()` 의 필터).
   그리기 앱에 영상이 늘 보이면 아이가 그것만 찾는다 — 부모가 설정에서 열어 준다.
@@ -642,6 +673,61 @@ L('m6', '자동차', 2, car)
 - 난이도 = 칸 수 · 팔레트 색 수 · 닮은 색: 하는 쓰는 색만, 중은 미끼 1~2개,
   상은 닮은 미끼(빨강↔분홍, 파랑↔보라). 칩 이름은 짧게("아이스크림" → "아이스콘").
 - 추가한 뒤 `tools/selftest-match.js` — `want` 표(난이도·칸·팔레트 수)도 함께 고칠 것.
+
+## 바깥 라이브러리 (js/vendor)
+
+npm 도 번들러도 없다. 바깥 코드는 **ESM 파일 하나짜리만** 골라 `js/vendor/` 에
+복사해 두고, 앱 코드는 그걸 직접 부르지 않고 `core/` 의 얇은 모듈을 거친다.
+CDN 은 쓰지 않는다 — 오프라인에서 죽는다.
+
+| 파일 | 감싼 모듈 | 하는 일 |
+| --- | --- | --- |
+| `confetti.module.js` (canvas-confetti 1.9.4, ISC) | `core/party.js` | 칭찬 색종이 |
+| `perfect-freehand.js` (1.2.3, MIT) | `core/ink.js` | 필압 따라 굵기가 달라지는 펜 자국 |
+| — (Fluent Emoji Flat, MIT) | `core/emoji.js` + `core/fluent.js` | 이모지 SVG |
+
+- **확장자는 `.js` 로 둔다.** 원본은 `.mjs` 인데, ES 모듈은 Content-Type 이
+  자바스크립트여야 로드되고 `.mjs` 를 그렇게 내주는지는 서버마다 다르다.
+- 받은 파일은 **고치지 않는다** (끝의 `sourceMappingURL` 줄만 지웠다 — 맵 파일이
+  없어 404 가 난다). 판올림은 같은 경로에 새 파일을 덮어쓰면 된다:
+  `https://cdn.jsdelivr.net/npm/canvas-confetti@<판>/dist/confetti.module.mjs`,
+  `https://cdn.jsdelivr.net/npm/perfect-freehand@<판>/dist/esm/index.mjs`.
+- 라이선스 전문(`LICENSE.*.txt`)을 같이 둔다. ISC·MIT 는 저작권 고지를 남겨야 한다.
+- 새 파일을 넣었으면 `sw.js` 의 `SHELL` 에도 넣을 것 (오프라인 캐시).
+
+**칭찬 색종이 `party(canvas, px, py)`** — 일곱 화면이 다 이걸 부른다. 예전엔
+화면마다 `celebrate()` 가 이모지(⭐✨🎉)를 날리는 코드를 복사해 들고 있었다.
+- 화면 전체를 덮는 캔버스 한 장에 그리고, **쉴 때는 `display:none`** 이다.
+  투명한 전체 화면 레이어가 늘 떠 있으면 그리는 동안 합성할 장이 하나 늘어난다.
+- `px, py` 는 그 캔버스의 픽셀 자리다 — **옮겨 둔 원점(OX/OY)을 더해서** 넘긴다
+  (`end.x * S + OX`).
+- 단계·화면을 옮길 때 `partyStop()` — `openLevel()` 들과 `main.js` 의 `show()` 가 부른다.
+- **`party()` 는 절대 던지지 않는다.** 부르는 `finish()` 가 그 뒤에 다음 단계
+  타이머를 건다 — 예외가 나면 다음 단계로 영영 안 넘어간다.
+- 워커는 끈다(`useWorker:false`). OffscreenCanvas 가 iPadOS 16.4 부터라서다.
+- 라이브러리는 캔버스를 CSS 픽셀로 잡아 레티나에서 흐리다. 그래서 크기를 직접
+  DPR 배로 잡고(`resize:false`) 속도·중력·크기에 DPR 을 곱해 준다.
+- ★ **화면 크기를 `window.innerWidth` 로 재지 말 것.** 0 을 주는 환경이 있어서
+  (앱 내장 미리보기에서 실제로 겪었다) 색종이가 아예 안 나왔다. 캔버스 제
+  `getBoundingClientRect()` 로 잰다.
+- ★ **따라 그리기의 `finish()` 는 `drawFx()` 를 직접 부른다.** 예전엔 반짝이
+  애니메이션이 돌면서 겸사겸사 다시 그려 줬는데, 색종이가 밖으로 나가면서 그게
+  없어져 **도착한 뒤에도 출발 그림(벌)이 그대로 남았다.**
+
+**펜 자국 `createInk()`** — 따라 그리기류 · 다른 그림 찾기 · 숨은그림찾기가 쓴다.
+- 라이브러리는 점 목록을 받아 획의 **외곽선 다각형**을 돌려줄 뿐이다. 그리는 건
+  `ink.js` 가 `Path2D` 에 담아 `fill` 한다.
+- **외곽선은 이어 그릴 수 없다** (점이 늘 때마다 끝 모양이 바뀐다). 그래서
+  움직일 때마다 **부르는 쪽이 지우고** `ink.draw()` 로 다시 그린다. 획이 길어져도
+  느려지지 않게 96점마다 앞부분을 굳혀 두고 꼬리만 다시 계산한다
+  (600점짜리 획이 움직임당 0.04ms).
+- **색은 불투명이어야 한다.** 굳힌 조각과 꼬리가 겹치는 자리가 반투명이면 진해진다.
+- 필압은 `pen.js` 가 주는 `p` 를 그대로 쓴다 (펜은 실측, 손가락은 속도로 흉내).
+  `simulatePressure` 는 끈다 — 켜면 라이브러리가 `p` 를 무시하고 속도로 다시 짐작한다.
+- 자석을 끈 미로는 인정된 획을 `inkKept`(1000×700 좌표 + p)로 들고 있다가
+  `keptPath()` 로 한 번만 외곽선을 만들어 둔다 (획이 늘거나 배율이 바뀌면 새로).
+- **색칠하기 붓에는 쓰지 않는다.** 거기는 획마다 시드 난수로 질감을 재생하는
+  구조라(`brushes.js` 의 `seg`) 외곽선을 통째로 다시 계산하는 방식과 안 맞는다.
 
 ## 소리
 

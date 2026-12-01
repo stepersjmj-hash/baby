@@ -24,10 +24,11 @@ import { PANEL, LIST, LEVELS, drawLevel, drawScene, targetsOf } from './scenes.j
 import { paint } from './objects.js';
 import { createSpot } from '../spot/judge.js';
 import { sfx } from '../core/audio.js';
+import { party, partyStop } from '../core/party.js';
+import { createInk } from '../core/ink.js';
 
 const DPR = Math.min(window.devicePixelRatio || 1, 2);
 const DONE_KEY = 'hiddenDone';
-const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 const TOL = 26;                 // 과녁 반지름에 더해 주는 여유 (물건끼리 가깝다)
 
 /* 목록 칸은 화면 모양 따라 두 자리 중 하나에 선다.
@@ -73,8 +74,9 @@ export function initHidden({ toast, goHome }) {
   const clear = (ctx) => ctx.clearRect(-OX, -OY, W, H);
   let li = 0, level = LEVELS[0];
   let judge = null;
-  let stroke = null, inkPrev = null;
-  let party = null, raf = 0, advanceTimer = 0;
+  let stroke = null;
+  const ink = createInk();              // 필압에 따라 굵기가 달라지는 자국 (core/ink.js)
+  let advanceTimer = 0;
 
   /* ── 레이아웃 ─────────────────────────────────────────── */
   function doLayout() {
@@ -171,16 +173,6 @@ export function initHidden({ toast, goHome }) {
       mctx.lineWidth = 4 * S; mctx.strokeStyle = '#7fd18a'; mctx.stroke();
       check(mctx, sl.x + sl.size - 14, sl.y + 14, 17);
     }
-    if (party) {
-      mctx.save();
-      mctx.textAlign = 'center'; mctx.textBaseline = 'middle';
-      for (const q of party) {
-        mctx.globalAlpha = Math.max(0, 1 - q.life);
-        mctx.font = `${q.size * S}px ${EMOJI_FONT}`;
-        mctx.fillText(q.ch, q.x * S, q.y * S);
-      }
-      mctx.restore();
-    }
   }
 
   function redrawAll() {
@@ -189,28 +181,8 @@ export function initHidden({ toast, goHome }) {
     clear(ictx);
   }
 
-  function celebrate() {
-    const chars = ['⭐', '✨', '🎉', '💛', '🌟'];
-    party = [];
-    for (let i = 0; i < 24; i++) {
-      const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.6;
-      const sp = 6 + Math.random() * 9;
-      party.push({ ch: chars[i % chars.length], x: PANEL.x + PANEL.w / 2, y: 350,
-                   vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
-                   size: 28 + Math.random() * 26, life: 0 });
-    }
-    cancelAnimationFrame(raf);
-    const tick = () => {
-      party = party.filter(q => {
-        q.x += q.vx; q.y += q.vy; q.vy += 0.55; q.life += 0.016;
-        return q.life < 1;
-      });
-      if (!party.length) party = null;
-      drawMarks();
-      raf = party ? requestAnimationFrame(tick) : 0;
-    };
-    raf = requestAnimationFrame(tick);
-  }
+  /** 그림판 한가운데에서 색종이가 터진다 (core/party.js) */
+  const celebrate = () => party(cMark, (PANEL.x + PANEL.w / 2) * S + OX, 350 * S + OY);
 
   function finish() {
     if (!done.has(level.id)) {
@@ -245,28 +217,26 @@ export function initHidden({ toast, goHome }) {
     onStart: (raw) => {
       if (!judge || judge.solved) return;
       const pt = local(raw);
-      stroke = []; inkPrev = pt;
+      stroke = [];
       clear(ictx);
+      ink.begin(8 * S);
+      ink.add(pt.x, pt.y, pt.p);
       const l = toLocal(pt);
       if (l) stroke.push(l);
     },
     onMove: (raws) => {
       if (!stroke) return;
-      ictx.strokeStyle = '#ff8a3d';
-      ictx.lineCap = 'round'; ictx.lineJoin = 'round';
-      ictx.lineWidth = 7 * S;
       for (const pt of raws.map(local)) {
-        if (inkPrev) {
-          ictx.beginPath(); ictx.moveTo(inkPrev.x, inkPrev.y); ictx.lineTo(pt.x, pt.y); ictx.stroke();
-        }
-        inkPrev = pt;
+        ink.add(pt.x, pt.y, pt.p);
         const l = toLocal(pt);
         if (l) stroke.push(l);
       }
+      clear(ictx);                        // 외곽선은 이어 그릴 수 없다 — 지우고 다시
+      ink.draw(ictx, '#ff8a3d');
     },
     onEnd: () => {
       const s = stroke;
-      stroke = null; inkPrev = null;
+      stroke = null;
       if (!s || !s.length || judge.solved) return;
       const hit = judge.feed(s);
       clear(ictx);
@@ -283,11 +253,11 @@ export function initHidden({ toast, goHome }) {
   /* ── 단계 이동 ────────────────────────────────────────── */
   function openLevel(i) {
     clearTimeout(advanceTimer);
-    cancelAnimationFrame(raf);
+    partyStop();
     li = Math.max(0, Math.min(LEVELS.length - 1, i));
     level = LEVELS[li];
     judge = createSpot(targetsOf(level), TOL);
-    stroke = null; party = null;
+    stroke = null;
     localStorage.setItem(DONE_KEY + ':at', level.id);
     $('hidden-name').textContent = level.name;
     $('btn-hidden-prev').disabled = li === 0;
@@ -321,7 +291,7 @@ export function initHidden({ toast, goHome }) {
   }
 
   $('btn-hidden-home').addEventListener('click', () => { clearTimeout(advanceTimer); goHome(); });
-  $('btn-hidden-again').addEventListener('click', () => { sfx.undo(); judge.reset(); party = null; redrawAll(); });
+  $('btn-hidden-again').addEventListener('click', () => { sfx.undo(); judge.reset(); partyStop(); redrawAll(); });
   $('btn-hidden-prev').addEventListener('click', () => { sfx.tap(); openLevel(li - 1); });
   $('btn-hidden-next').addEventListener('click', () => { sfx.tap(); openLevel(li + 1); });
 

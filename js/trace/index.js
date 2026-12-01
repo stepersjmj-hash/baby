@@ -7,7 +7,8 @@
    한 줄 넣으면 된다 — 화면도 HTML 도 건드릴 필요 없다.
 
    레이어 4장 (CSS 로 겹쳐 두고 GPU 가 합성한다)
-     t-fx    ④ 출발/도착 그림, 획 번호, 점 번호, 칭찬 반짝이
+     t-fx    ④ 출발/도착 그림, 획 번호, 점 번호
+                (칭찬 색종이는 여기가 아니라 core/party.js 의 전체 화면 캔버스)
      t-fill  ③ 지나온 길 (무지개로 채워진다)
      t-guide ② 길 + 점선, 미로 벽, 점 잇기의 점  ← 단계가 바뀔 때만
      t-ink   ① 아이가 실제로 그은 자국
@@ -22,6 +23,9 @@ import { STAR, lvlIcon, STAGE_ART } from '../core/icons.js';
 import { buildLevel, createTracer } from '../core/trace.js';
 import { sfx, voice, say } from '../core/audio.js';
 import { optOn, setOpt } from '../core/opts.js';
+import { party, partyStop } from '../core/party.js';
+import { createInk, inkInto } from '../core/ink.js';
+import { drawEmoji, emojiSvg, onEmojiReady } from '../core/emoji.js';
 import { LINES } from './lines.js';
 import { HANGUL } from './hangul.js';
 import { NUMBERS } from './numbers.js';
@@ -33,7 +37,8 @@ import { NAMES } from './names.js';
 /* 스테이지 위 그림(art): 출발점을 타고 가는 그림 · 도착점에서 기다리는 그림.
    'level' 이면 그 단계의 칩 아이콘을 크게 쓴다(미로의 목적지).
    art 가 없는 코스(선 긋기·점 잇기)는 level.from/to 이모지를 그대로 쓴다 —
-   🐝→🌻 같은 캐릭터 쌍은 UI 가 아니라 그 단계의 이야기다. */
+   🐝→🌻 같은 캐릭터 쌍은 UI 가 아니라 그 단계의 이야기다.
+   글자는 이모지지만 그림은 Fluent Emoji SVG 로 찍는다 (core/emoji.js). */
 const PEN_STAR = { from: 'pen', to: 'star' };
 
 /* 코스 정의. guide:false 면 길을 그려 주지 않는다(미로·점 잇기). */
@@ -68,14 +73,8 @@ const ICON = 62;        // 출발/도착 그림 크기
 const INK = '#ded2b8';       // 아이가 그은 자국 (자석 켜짐 — 획마다 지워진다)
 const INK_KEEP = '#a8926a';  // 자석 꺼짐 — 지나온 길이 그대로 남으니 진하게
 
-const emoji = (ctx, ch, x, y, size) => {
-  ctx.save();
-  ctx.font = `${size}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(ch, x, y);
-  ctx.restore();
-};
+const emoji = drawEmoji;
+const INK_W = 8;             // 자국 굵기 (보통 필압일 때. 꾹 누르면 1.5배까지)
 
 export function initPractice({ toast, goHome }) {
   const $ = (id) => document.getElementById(id);
@@ -99,7 +98,7 @@ export function initPractice({ toast, goHome }) {
   const clear = (ctx) => ctx.clearRect(-OX, -OY, W, H);
   let li = 0, level = built[0], tracer = null;
   let filled = [];                      // 획별로 어디까지 칠했는지
-  let drawing = false, party = null;
+  let drawing = false;
   let raf = 0, advanceTimer = 0, lastBeep = 0;
 
   /* 안내말("이름을 써 보자")을 이미 한 코스들 — 세션당 한 번만 말한다.
@@ -256,19 +255,33 @@ export function initPractice({ toast, goHome }) {
     }
   }
 
+  /* 자국은 필압에 따라 굵기가 달라지는 획이다 (core/ink.js).
+     외곽선은 이어 그릴 수 없어서 움직일 때마다 지우고 다시 그린다. */
+  const ink = createInk();
+  const inkPts = (path) => path.map(q => [q.x * S, q.y * S, q.p ?? 0.5]);
+
+  /* 자석을 껐을 때 남겨 둔 획들. 그릴 때마다 외곽선을 다시 계산하면
+     아까우니 한 번 만든 걸 들고 있는다 (획이 늘거나 배율이 바뀌면 새로) */
+  let keptC = { ref: null, n: -1, S: 0, path: null };
+  function keptPath() {
+    if (keptC.ref !== inkKept || keptC.n !== inkKept.length || keptC.S !== S) {
+      const path = new Path2D();
+      for (const k of inkKept) inkInto(path, inkPts(k), (INK_W + 1) * S);
+      keptC = { ref: inkKept, n: inkKept.length, S, path };
+    }
+    return keptC.path;
+  }
+
   /** 자석을 껐을 때의 자국. 인정된 획들 + 지금 긋는 획을 통째로 다시 그린다
-      (되돌리기·화면 크기 변경 때만 부른다 — 그리는 중에는 이어 그린다) */
+      (되돌리기·화면 크기 변경 때 부른다) */
   function drawInk() {
     clear(ictx);
-    ictx.strokeStyle = INK_KEEP;
-    ictx.lineCap = 'round'; ictx.lineJoin = 'round';
-    ictx.lineWidth = 8 * S;
-    for (const path of [...inkKept, inkNow]) {
-      if (path.length < 2) continue;
-      ictx.beginPath();
-      ictx.moveTo(path[0].x * S, path[0].y * S);
-      for (let i = 1; i < path.length; i++) ictx.lineTo(path[i].x * S, path[i].y * S);
-      ictx.stroke();
+    ictx.fillStyle = INK_KEEP;
+    ictx.fill(keptPath());
+    if (inkNow.length > 1) {
+      const now = new Path2D();
+      inkInto(now, inkPts(inkNow), (INK_W + 1) * S);
+      ictx.fill(now);
     }
   }
 
@@ -324,7 +337,7 @@ export function initPractice({ toast, goHome }) {
   const stamp = (ctx, im, x, y, size) =>
     ctx.drawImage(im, x - size / 2, y - size / 2, size, size);
 
-  /** 출발/도착 그림, 획 번호, 칭찬 반짝이 */
+  /** 출발/도착 그림, 획 번호 */
   function drawFx(now = performance.now()) {
     clear(xctx);
     const si = Math.min(tracer.stroke, level.paths.length - 1);
@@ -392,14 +405,6 @@ export function initPractice({ toast, goHome }) {
         xctx.restore();
       }
     }
-
-    if (party) {
-      for (const q of party.bits) {
-        xctx.globalAlpha = Math.max(0, 1 - q.life);
-        emoji(xctx, q.ch, q.x * S, q.y * S, q.size * S);
-      }
-      xctx.globalAlpha = 1;
-    }
   }
 
   function redrawAll() {
@@ -413,45 +418,28 @@ export function initPractice({ toast, goHome }) {
     animate();
   }
 
-  /* ── 애니메이션 (반짝이 · 출발점 두근거림) ────────────────
+  /* ── 애니메이션 (출발점 두근거림 · ✗ 옅어지기) ─────────────
      상태는 절대 여기에 기대지 않는다. 백그라운드 탭이면 rAF 가 안 돌아
      멈추지만, 판정과 진행은 전부 포인터 이벤트 쪽에서 끝난다. */
   function needsAnim() {
-    return !!party || !!xmark || (!tracer.finished && tracer.index === 0 && !drawing);
+    return !!xmark || (!tracer.finished && tracer.index === 0 && !drawing);
   }
 
   function animate() {
     cancelAnimationFrame(raf);
     if (!needsAnim()) return;
     const tick = () => {
-      if (party) {
-        party.bits = party.bits.filter(q => {
-          q.x += q.vx; q.y += q.vy; q.vy += 0.55; q.life += 0.016;
-          return q.life < 1;
-        });
-        if (!party.bits.length) party = null;
-      }
       drawFx();
       raf = needsAnim() ? requestAnimationFrame(tick) : 0;
     };
     raf = requestAnimationFrame(tick);
   }
 
+  /** 도착점에서 색종이가 터진다 (core/party.js — 모든 활동 공용) */
   function celebrate() {
     const p = level.paths[level.paths.length - 1];
     const end = p[p.length - 1];
-    const chars = ['⭐', '✨', '🎉', '💛', '🌟'];
-    party = { bits: [] };
-    for (let i = 0; i < 22; i++) {
-      const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4;
-      const sp = 6 + Math.random() * 9;
-      party.bits.push({
-        ch: chars[i % chars.length], x: end.x, y: end.y,
-        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
-        size: 28 + Math.random() * 26, life: 0
-      });
-    }
-    animate();
+    party(cFx, end.x * S + OX, end.y * S + OY);
   }
 
   /* ── 펜 입력 ──────────────────────────────────────────── */
@@ -499,6 +487,7 @@ export function initPractice({ toast, goHome }) {
     // 전체 이름은 📣 버튼으로 듣는다.
     if (course.lang && !course.full) sayOnLift = level.say ?? level.name;
     celebrate();
+    drawFx();                         // 출발 그림을 치운다 (도착했으니 도착 그림만 남는다)
     toast('잘했어요! 🎉');
     clearTimeout(advanceTimer);
     advanceTimer = setTimeout(() => {                 // 다음 단계로 자동으로 넘어간다
@@ -526,7 +515,6 @@ export function initPractice({ toast, goHome }) {
     drawFx();
   }
 
-  let inkPrev = null;
   /* 펜은 캔버스 픽셀로 들어온다. 컨텍스트 원점을 옮겨 뒀으므로
      들어오는 자리에서 한 번만 같이 옮겨 주면 아래는 그대로다. */
   const local = (pt) => ({ ...pt, x: pt.x - OX, y: pt.y - OY });
@@ -540,36 +528,40 @@ export function initPractice({ toast, goHome }) {
       // 길이 그대로 남아야 하므로 지우지 않고 이어 붙인다.
       if (strict) { inkNow = []; inkOk = 0; xmark = null; }
       else clear(ictx);
-      inkPrev = pt;
+      ink.begin((strict ? INK_W + 1 : INK_W) * S);
+      ink.add(pt.x, pt.y, pt.p);
       vox?.stop();
       vox = course.voice ? voice(course.voice) : null;
       voxAt = performance.now(); voxPt = pt;
       feed(pt);
-      if (strict) { inkNow.push({ x: pt.x / S, y: pt.y / S }); inkOk = 0; }
+      if (strict) { inkNow.push({ x: pt.x / S, y: pt.y / S, p: pt.p }); inkOk = 0; }
       animate();
     },
     onMove: (raws) => {
       if (!drawing) return;
       const pts = raws.map(local);
-      ictx.strokeStyle = strict ? INK_KEEP : INK;     // 불투명 — 겹쳐도 진해지지 않는다
-      ictx.lineCap = 'round'; ictx.lineJoin = 'round';
-      ictx.lineWidth = (strict ? 8 : 7) * S;
       for (const pt of pts) {
-        if (inkPrev) {
-          ictx.beginPath();
-          ictx.moveTo(inkPrev.x, inkPrev.y);
-          ictx.lineTo(pt.x, pt.y);
-          ictx.stroke();
-        }
-        inkPrev = pt;
+        ink.add(pt.x, pt.y, pt.p);
         const r = feed(pt);
         if (strict) {
-          inkNow.push({ x: pt.x / S, y: pt.y / S });
+          inkNow.push({ x: pt.x / S, y: pt.y / S, p: pt.p });
           // 길 위에 있었던 마지막 자리를 기억해 둔다 — 펜을 뗄 때
           // 여기까지만 남기고 되돌린다 (스스로 돌아 나오면 그냥 갱신된다)
           if (r.on) inkOk = inkNow.length - 1;
         }
         if (r.allDone) break;
+      }
+      // 자국을 다시 그린다. 색은 불투명이어야 한다 — 굳힌 조각과 꼬리가
+      // 겹치는 자리가 진해지면 안 된다 (core/ink.js).
+      // 다 끝난 뒤(자석 켜짐)에는 finish() 가 지운 채로 둔다.
+      if (strict) {
+        clear(ictx);
+        ictx.fillStyle = INK_KEEP;
+        ictx.fill(keptPath());
+        ink.draw(ictx, INK_KEEP);
+      } else if (!tracer.finished) {
+        clear(ictx);
+        ink.draw(ictx, INK);
       }
       const last = pts[pts.length - 1];
       if (last) {
@@ -581,7 +573,7 @@ export function initPractice({ toast, goHome }) {
       }
     },
     onEnd: () => {
-      drawing = false; inkPrev = null; voxPt = null;
+      drawing = false; voxPt = null;
       vox?.stop(); vox = null;
       if (strict) endStrict();
       // 터치 기기(아이패드)에서는 pointerup 직후 원천 이벤트인 touchend 가
@@ -601,7 +593,7 @@ export function initPractice({ toast, goHome }) {
     li = Math.max(0, Math.min(built.length - 1, i));
     level = built[li];
     tracer = createTracer(level.paths, { tol: level.tol ?? course.tol });
-    party = null;
+    partyStop();
     drawing = false;
     sayOnLift = null;
     vox?.stop(); vox = null;
@@ -646,7 +638,7 @@ export function initPractice({ toast, goHome }) {
 
   function again() {
     tracer.reset();
-    party = null;
+    partyStop();
     inkKept = []; inkNow = []; inkOk = 0; xmark = null;
     dotsHit = 0;
     clearTimeout(advanceTimer);
@@ -703,7 +695,9 @@ function tryFace(chip, name) {
       // 선 긋기·미로 칩은 SVG 가 있다 (icons.js 의 LVL_PATHS).
       // 한글·숫자·영어는 글자 자체가 아이콘이라 L.ico 를 그대로 쓴다.
       const art = lvlIcon(courseId, L.id, course.chip ?? 32);
-      b.innerHTML = `<span class="ico${art ? ' art' : ''}">${art || L.ico}</span>` +
+      // 그 밖의 이모지(이름 쓰기의 가족 하트)는 Fluent SVG 로 — 없으면 글자 그대로.
+      const pic = art || emojiSvg(L.ico, 28);
+      b.innerHTML = `<span class="ico${pic ? ' art' : ''}">${pic || L.ico}</span>` +
                     `<span class="lbl">${L.lbl ?? L.name}</span>` +
                     (done.has(L.id) ? `<span class="star">${STAR}</span>` : '');
       b.addEventListener('click', () => {
@@ -723,6 +717,9 @@ function tryFace(chip, name) {
       strip.appendChild(b);
     });
   }
+
+  // 출발·도착 그림이 늦게 구워졌으면 그 자리를 다시 그린다
+  onEmojiReady(() => { if (W && tracer) drawFx(); });
 
   // 아이패드: 펜을 떼면 pointerup 다음에 원천 touchend 가 온다.
   // 완성 읽기는 여기서 동기로 한다 — iOS 는 click/touchend 같은 원천

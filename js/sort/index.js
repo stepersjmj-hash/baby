@@ -18,6 +18,7 @@ import { createDrag } from '../core/dragdrop.js';
 import { sfx, say } from '../core/audio.js';
 import { STAR, picIcon } from '../core/icons.js';
 import { VIEW, AREA, BIN, LEVELS, buildSort } from './levels.js';
+import { party, partyStop } from '../core/party.js';
 
 const DPR = Math.min(window.devicePixelRatio || 1, 2);
 
@@ -42,7 +43,7 @@ export function initSort({ toast, goHome }) {
 
   let li = 0, level = LEVELS[0], board = null, drag = null;
   let done = new Set(JSON.parse(localStorage.getItem('sortDone') || '[]'));
-  let held = null, party = null, raf = 0, advanceTimer = 0;
+  let held = null, advanceTimer = 0;
 
   function doLayout() {
     const fit = fitPaper($('sort-stage'), paper, BOX, DPR);
@@ -135,17 +136,6 @@ export function initSort({ toast, goHome }) {
       if (held && held.item.id === it.id) continue;
       drawItem(bctx, it, it.x, it.y);
     }
-
-    if (party) {
-      bctx.save();
-      bctx.textAlign = 'center'; bctx.textBaseline = 'middle';
-      for (const q of party) {
-        bctx.globalAlpha = Math.max(0, 1 - q.life);
-        bctx.font = `${q.size * S}px "Apple Color Emoji","Segoe UI Emoji",sans-serif`;
-        bctx.fillText(q.ch, q.x * S, q.y * S);
-      }
-      bctx.restore();
-    }
   }
 
   function drawDrag() {
@@ -157,31 +147,8 @@ export function initSort({ toast, goHome }) {
   const redrawAll = () => { if (W) { drawBoard(); drawDrag(); } };
 
   /* ── 칭찬 ─────────────────────────────────────────────── */
-  function celebrate() {
-    party = [];
-    for (let i = 0; i < 20; i++) {
-      const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, sp = 6 + Math.random() * 8;
-      party.push({ ch: ['⭐', '✨', '🎉'][i % 3], x: VIEW.w / 2, y: 300,
-                   vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
-                   size: 26 + Math.random() * 22, life: 0 });
-    }
-    animate();
-  }
-  function animate() {
-    if (raf) return;
-    const tick = () => {
-      raf = 0;
-      if (!party) return;
-      party = party.filter(q => {
-        q.x += q.vx; q.y += q.vy; q.vy += 0.55; q.life += 0.016;
-        return q.life < 1;
-      });
-      if (!party.length) party = null;
-      drawBoard();
-      if (party) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-  }
+  /** 판 한가운데에서 색종이가 터진다 (core/party.js) */
+  const celebrate = () => party(cBoard, (VIEW.w / 2) * S + OX, 300 * S + OY);
 
   function finish() {
     if (!done.has(level.id)) {
@@ -246,7 +213,8 @@ export function initSort({ toast, goHome }) {
       left: board.items, right: board.bins, reuseRight: true, grab: 1.15,
       accepts: (it, bin) => it.bin === bin.at
     });
-    held = null; party = null;
+    held = null;
+    partyStop();
     localStorage.setItem('sortAt', level.id);
     $('sort-name').textContent = level.name;
     $('btn-sort-prev').disabled = li === 0;

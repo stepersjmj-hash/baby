@@ -6,7 +6,7 @@
      예전 캐시를 계속 쓴다 (가장 자주 겪는 함정).
    ============================================================ */
 
-const VERSION = 'v59';
+const VERSION = 'v60';
 const CACHE = `ainori-${VERSION}`;
 
 const SHELL = [
@@ -26,6 +26,12 @@ const SHELL = [
   './js/core/intros.js',
   './js/core/opts.js',
   './js/core/store.js',
+  './js/core/party.js',
+  './js/core/ink.js',
+  './js/core/emoji.js',
+  './js/core/fluent.js',
+  './js/vendor/confetti.module.js',
+  './js/vendor/perfect-freehand.js',
   './js/coloring/index.js',
   './js/coloring/brushes.js',
   './js/coloring/fill.js',

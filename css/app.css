@@ -311,7 +311,6 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 #h-mark{z-index:2}
 #h-ink{z-index:3}
 #m-board{z-index:1}
-#m-fx{z-index:2;pointer-events:none}
 
 /* 세어보기 레이어 */
 #cn-board{z-index:1}
