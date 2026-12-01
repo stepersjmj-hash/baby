@@ -28,7 +28,8 @@ import { attachPen } from '../core/pen.js';
 import { fitPaper, setOrigin } from '../core/fit.js';
 import { STAR } from '../core/icons.js';
 import { VIEW, PIC, SCAT, SNAP, buildPuzzle, tracePiece } from './cut.js';
-import { PICS, drawScene } from './pics.js';
+import { PICS, PIC_ART, drawScene } from './pics.js';
+import { preloadArt, onArtReady } from '../core/art.js';
 import { sfx, voice } from '../core/audio.js';
 import { photos } from '../core/store.js';
 import { party, partyStop } from '../core/party.js';
@@ -417,6 +418,19 @@ export function initPuzzle({ toast, goHome }) {
   $('btn-puzzle-next').addEventListener('click', () => { sfx.tap(); openLevel(li + 1); });
 
   if (window.ResizeObserver) new ResizeObserver(doLayout).observe($('puzzle-stage'));
+  /* 장면의 주인공은 Fluent 그림(assets/art)이다. 화면을 열기 전에 미리 읽어
+     두고, 늦게 온 그림이 있으면 판·조각·칩을 다시 굽는다 (한 번에 몰아서). */
+  preloadArt(PIC_ART);
+  let artTimer = 0;
+  onArtReady(() => {
+    clearTimeout(artTimer);
+    artTimer = setTimeout(() => {
+      if (!document.getElementById('screen-puzzle')?.classList.contains('is-active')) return;
+      if (level && !level.photo) { bake(); redrawAll(); }
+      buildStrip();
+    }, 60);
+  });
+
   window.addEventListener('resize', doLayout);
   window.addEventListener('orientationchange', () => setTimeout(doLayout, 250));
 

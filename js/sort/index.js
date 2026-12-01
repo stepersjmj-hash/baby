@@ -16,7 +16,15 @@ import { attachPen } from '../core/pen.js';
 import { fitPaper, setOrigin } from '../core/fit.js';
 import { createDrag } from '../core/dragdrop.js';
 import { sfx, say } from '../core/audio.js';
-import { STAR, picIcon } from '../core/icons.js';
+import { STAR } from '../core/icons.js';
+import { drawArt, artHtml, onArtReady } from '../core/art.js';
+
+/** 색을 밝게(+)·어둡게(-). amt 는 -1~1 */
+function shade(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (c) => Math.round(amt > 0 ? c + (255 - c) * amt : c * (1 + amt));
+  return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
+}
 import { VIEW, AREA, BIN, LEVELS, buildSort } from './levels.js';
 import { party, partyStop } from '../core/party.js';
 
@@ -57,30 +65,28 @@ export function initSort({ toast, goHome }) {
     redrawAll();
   }
 
-  /* ── 그림 굽기 (SVG 는 캔버스에 바로 못 찍는다) ────────── */
-  const artCache = new Map();
-  function pic(key) {
-    let im = artCache.get(key);
-    if (!im) {
-      im = new Image();
-      im.onload = () => { if (W) redrawAll(); };
-      im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
-        picIcon(key, 128).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
-      artCache.set(key, im);
-    }
-    return (im.complete && im.naturalWidth) ? im : null;
-  }
+  /* 그림은 assets/art 의 Fluent Color SVG — 읽히는 대로 다시 그린다 */
+  onArtReady(() => { if (W) redrawAll(); });
 
   /** 물건 하나를 그린다 (도형은 직접, 사물은 그림) */
   function drawItem(ctx, it, x, y, k = 1) {
     const r = it.r * k;
     if (it.kind === 'pic') {
-      const im = pic(it.key);
-      if (im) ctx.drawImage(im, (x - r) * S, (y - r) * S, r * 2 * S, r * 2 * S);
+      drawArt(ctx, it.key, x * S, y * S, r * 2 * S);
       return;
     }
+    /* 도형도 그림(Fluent Color)과 어울리게 말랑하게 — 왼쪽 위가 밝고 오른쪽
+       아래가 어두운 둥근 빛 + 아래로 깔리는 그림자. 가운데 색이 원래 색이라
+       색깔로 나누는 문제의 단서는 그대로다. */
     ctx.save();
-    ctx.fillStyle = it.color;
+    const g = ctx.createRadialGradient((x - r * 0.35) * S, (y - r * 0.45) * S, r * 0.1 * S,
+                                       x * S, y * S, r * 1.25 * S);
+    g.addColorStop(0, shade(it.color, 0.45));
+    g.addColorStop(0.55, it.color);
+    g.addColorStop(1, shade(it.color, -0.22));
+    ctx.fillStyle = g;
+    ctx.shadowColor = 'rgba(90,60,20,.22)';
+    ctx.shadowBlur = 8 * S * k; ctx.shadowOffsetY = 4 * S * k;
     ctx.beginPath();
     if (it.sh === 'circle') ctx.arc(x * S, y * S, r * S, 0, 6.283);
     else if (it.sh === 'square') {
@@ -235,7 +241,7 @@ export function initSort({ toast, goHome }) {
       b.className = 'lvl' + (L.id === level?.id ? ' is-on' : '');
       b.dataset.lvl = L.id;
       b.dataset.hard = L.hard;
-      b.innerHTML = `<span class="ico art">${picIcon(L.ico, 34)}</span>` +
+      b.innerHTML = `<span class="ico art">${artHtml(L.ico, 34)}</span>` +
                     `<span class="lbl">${L.name}</span>` +
                     (done.has(L.id) ? `<span class="star">${STAR}</span>` : '');
       b.addEventListener('click', () => { sfx.tap(); openLevel(i); });

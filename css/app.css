@@ -4,6 +4,8 @@
    =========================================================== */
 
 :root{
+  --font:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard",
+         "Malgun Gothic",system-ui,sans-serif;
   --paper:#fffdf7;
   --bg:#fdf1d6;
   --bg2:#ffe3b0;
@@ -29,13 +31,31 @@
    전체화면 오버레이가 그대로 남아 모든 터치를 먹어 버린다. */
 [hidden]{display:none !important}
 
+/* ── 제목 글꼴: 주아 (Jua, SIL OFL — assets/fonts/OFL-Jua.txt) ──
+   동글동글한 글씨라 아이 앱의 "얼굴" 인 제목·카드 이름·숫자에만 쓴다.
+   본문(설명·안내)은 읽기 쉬운 기기 글꼴 그대로다.
+   앱이 쓰는 글자만 남긴 판이다 — 문구를 추가하면 node tools/make-font.mjs.
+   ★ 주아는 굵기가 하나뿐이다. font-weight:800 이 걸린 채로 쓰면 브라우저가
+     가짜 굵게를 만들어 획이 뭉개지므로, 주아를 쓰는 곳은 굵기를 400 으로
+     되돌리고 font-synthesis 도 끈다. */
+@font-face{
+  font-family:"Jua";
+  src:url("../assets/fonts/jua.woff2") format("woff2");
+  font-weight:400;font-style:normal;font-display:swap;
+}
+.home-head h1,.card .name,.group-name,.panel-head h2,.sheet-inner h2,.lvl-name,
+.toast,.home-btn.is-pill,.rbtn.wide,.page-card .name,.hand-card .nm,.opt-card .nm,
+.video-empty{
+  font-family:"Jua",var(--font);
+  font-weight:400 !important;font-synthesis:none;
+}
+
 html,body{
   margin:0;padding:0;height:100%;width:100%;
   overflow:hidden;overscroll-behavior:none;
   background:var(--bg);
   color:var(--ink);
-  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard",
-              "Malgun Gothic",system-ui,sans-serif;
+  font-family:var(--font);
   -webkit-user-select:none;user-select:none;
   -webkit-touch-callout:none;
   touch-action:manipulation;
@@ -338,7 +358,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 }
 .lvl .ico{font-size:26px;line-height:1}
 .lvl .ico.art{display:flex;align-items:center;justify-content:center}   /* SVG 아이콘 칩 */
-.lvl .ico.art svg{display:block}
+.lvl .ico.art svg,.lvl .ico.art img{display:block}
+.art-img{pointer-events:none;-webkit-user-drag:none}   /* Fluent Color 그림 (core/art.js) */
 .lvl .lbl{font-size:10px;font-weight:800;opacity:.55}
 /* 대문자·소문자를 같이 보여 주는 칩 (영어 쓰기). 아래 글자가 이름표가
    아니라 배울 내용이라, 작게 흐리게 두지 않고 좁은 화면에서도 남긴다 */

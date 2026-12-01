@@ -248,7 +248,7 @@ export function initPractice({ toast, goHome }) {
           gctx.strokeStyle = '#cbb896'; gctx.lineWidth = 3 * S; gctx.stroke();
         }
         gctx.fillStyle = (hit || next) ? '#fff' : '#8a7a5c';
-        gctx.font = `800 ${22 * S}px system-ui,sans-serif`;
+        gctx.font = `${22 * S}px Jua,system-ui,-apple-system,sans-serif`;
         gctx.textAlign = 'center'; gctx.textBaseline = 'middle';
         gctx.fillText(String(i + 1), x * S, y * S + S);
       });
@@ -358,7 +358,7 @@ export function initPractice({ toast, goHome }) {
         xctx.fillStyle = i < tracer.stroke ? '#bda981' : '#ff8a3d';
         xctx.beginPath(); xctx.arc(a.x * S, a.y * S, R * S, 0, 6.283); xctx.fill();
         xctx.fillStyle = '#fff';
-        xctx.font = `800 ${R * 1.3 * S}px system-ui,sans-serif`;
+        xctx.font = `${R * 1.3 * S}px Jua,system-ui,-apple-system,sans-serif`;
         xctx.textAlign = 'center'; xctx.textBaseline = 'middle';
         xctx.fillText(String(i + 1), a.x * S, a.y * S + S);
       }

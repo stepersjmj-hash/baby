@@ -173,6 +173,24 @@ node tools/make-emoji.mjs
 
 표에 없는 이모지는 그 자리만 기기 이모지로 나온다 (깨지지는 않는다).
 
+### 콘텐츠 그림·제목 글꼴 — `tools/make-art.mjs` · `tools/make-font.mjs`
+
+세어보기·모양 분류의 물건과 조각 퍼즐의 주인공은 Fluent Emoji 의 **Color**
+판(그라데이션이 든 입체 느낌 벡터)이다. `assets/art/<이름>.svg` 로 받아 둔다.
+새 그림은 `tools/make-art.mjs` 의 표에 한 줄 넣고 (그리고 `sw.js` 의 `ART` 에 한 줄):
+
+```bash
+node tools/make-art.mjs
+```
+
+제목·카드 이름·숫자는 동글동글한 **주아(Jua)** 글꼴이다. 용량을 줄이려고
+앱에 나오는 글자만 남겨 두었으니, 화면 문구를 추가했다면 한 번 돌린다
+(파이썬 `pip install fonttools brotli` 필요):
+
+```bash
+node tools/make-font.mjs
+```
+
 ### 내 사진 — 앱 안에서
 
 - **색칠하기**: 그림 고르기 끝의 📷 — 사진의 외곽선만 따서 밑그림이 된다
@@ -192,4 +210,5 @@ node tools/make-emoji.mjs
 
 - [canvas-confetti](https://github.com/catdad/canvas-confetti) (ISC) — 칭찬 색종이
 - [perfect-freehand](https://github.com/steveruizok/perfect-freehand) (MIT) — 필압 따라 굵기가 달라지는 펜 자국
-- [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (MIT, Microsoft) — 스티커·캐릭터 그림
+- [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (MIT, Microsoft) — 스티커·캐릭터 그림(Flat), 세어보기·모양 분류·퍼즐 그림(Color, `assets/art/`)
+- [주아 Jua](https://fonts.google.com/specimen/Jua) (SIL OFL 1.1, 우아한형제들) — 제목 글꼴 (`assets/fonts/`, 라이선스 전문 `OFL-Jua.txt`)

@@ -43,6 +43,8 @@ js/
     ink.js                펜 자국 — 필압에 따라 굵기가 달라지는 획 (perfect-freehand 를 감싼다)
     emoji.js              이모지를 기기 글꼴 대신 Fluent Emoji SVG 로 그린다
     fluent.js             그 SVG 70개 (생성 파일 — tools/make-emoji.mjs. 직접 고치지 말 것)
+    art.js                콘텐츠 그림 — assets/art 의 Fluent Color SVG 를 칩(<img>)·캔버스에
+                          (세어보기·모양 분류의 물건, 조각 퍼즐의 주인공)
     trace.js              궤적 판정 엔진 — 따라 그리기·한글 획순·숫자·미로·점 잇기 공용
     dragdrop.js           드래그 판정 엔진 — 모양 분류가 쓴다 (기억력 카드·크기 순서도 같은 얼개)
   vendor/                 ← 바깥 라이브러리 (파일째 복사. 고치지 말 것)
@@ -105,12 +107,16 @@ icon-512.png              매니페스트 아이콘 · og:image (불투명)
                           여섯 다 tools/make-icons.mjs 로 생성 (직접 편집하지 말 것)
                           ★ 전부 저장소 루트다 — 자리를 옮기지 말 것 (아래 설명)
 assets/voice/             음성 팩 (클립 169개 + manifest) — make-voice.mjs 로 생성
+assets/art/               콘텐츠 그림 45개 (Fluent Emoji Color SVG, MIT) — make-art.mjs 로 받는다
+assets/fonts/             제목 글꼴 주아(Jua, OFL) — 앱이 쓰는 글자만 남긴 woff2 + 라이선스
 tools/serve.mjs           개발용 정적 서버 (윈도우/맥 공통, LAN 주소 출력)
 tools/make-icons.mjs      아이콘 생성기 (외부 패키지 없이 PNG 직접 인코딩)
 tools/make-voice.mjs      음성 팩 생성기 (맥 전용 — 유나 합성 + voice-src 교체 변환)
 tools/make-sketch.mjs     NAS 색칠 도안 생성기 (맥 전용 — sips 변환 + JS 감싸기)
 tools/make-music.mjs      NAS 노래 목록 생성기 (맥 전용 — music/list.js 를 만든다)
 tools/make-emoji.mjs      Fluent Emoji 생성기 (윈도우·맥 공통 — js/core/fluent.js 를 만든다)
+tools/make-art.mjs        콘텐츠 그림 생성기 (윈도우·맥 공통 — assets/art/*.svg 를 받는다)
+tools/make-font.mjs       제목 글꼴 생성기 (윈도우·맥 공통 — pip install fonttools brotli 필요)
 tools/selftest.js         색칠하기 자가 점검 (브라우저 콘솔에 붙여넣기)
 tools/selftest-trace.js   따라 그리기류 7코스 자가 점검 (진행 기록을 건드리지 않는다)
 tools/selftest-puzzle.js  조각 퍼즐 자가 점검 (위와 같음)
@@ -149,8 +155,9 @@ design_handoff_home_redesign/
   `ACT_ICON`(홈 카드 — 그룹 색을 인자로 받는 선 아이콘) · `icon(name)`(트레이·헤더
   선 아이콘) · `toolIcon(id)`(색칠 도구 10종 — 도구마다 제 색을 가진 **채움** 아이콘) ·
   `lvlIcon(코스, 단계id)`(단계 칩 — 선 긋기 22종은 **그 단계가 그릴 선**을 제 색
-  선으로, 미로 14종은 목적지를 채움으로) · `picIcon(이름)`(콘텐츠 그림 25종 —
-  점 잇기와 세어보기가 **칩과 스테이지에 같은 그림**을 쓴다).
+  선으로, 미로 14종은 목적지를 채움으로) · `picIcon(이름)`(손그림 콘텐츠 그림 26종 —
+  지금은 **점 잇기 칩**만 쓴다. 세어보기·모양 분류는 Fluent Color 그림
+  `core/art.js` 로 옮겼다 — 아래 참고).
   없는 키면 빈 문자열이라 러너가 `level.ico` 로 되돌아간다.
   여기에 스테이지 위 그림 `STAGE_ART` 가 더해진다.
   - **나선 계열(나선·달팽이집·큰 나선)만 굵기 2.6이다.** 감긴 간격이 4 안팎이라
@@ -172,10 +179,34 @@ design_handoff_home_redesign/
   (선 긋기 1~8 쉬움 · 9~15 보통 · 16~22 어려움 / 점 잇기는 점 개수로 ~7 · 8~10 · 11~).
 - 단계 칩은 `.lvl` 하나를 네 화면이 공유한다. 퍼즐 칩은 그 문제의 그림을 캔버스로
   줄여 넣는다(`drawScene`) — 아이콘보다 정보가 많고 내 사진 퍼즐도 그대로 된다.
-- **세어보기·점 잇기는 이모지를 버리고 `picIcon` 으로 갔다.** 세어보기는 칩과
-  스테이지가 **같은 그림**이어야 한다 — 아이가 칩을 보고 무슨 문제인지 알고
-  스테이지에서 그 물건을 센다. 그래서 방해꾼까지 25종을 다 그렸다.
-  `count/levels.js` 의 `ico`·`decoys` 는 이제 이모지가 아니라 **picIcon 키**다.
+- **세어보기·모양 분류의 물건은 Fluent Color 그림이다** (`core/art.js`,
+  `assets/art/<키>.svg`). 칩과 스테이지가 **같은 그림**이어야 한다 — 아이가
+  칩을 보고 무슨 문제인지 알고 스테이지에서 그 물건을 센다.
+  `count/levels.js` 의 `ico`·`decoys` 와 모양 분류의 사물은 **art 키**다
+  (예전 손그림 `picIcon` 과 키 이름이 같다 — 점 잇기 칩은 그대로 `picIcon` 을
+  쓴다. 점으로 잇는 윤곽과 칩 그림이 같은 모양이어야 해서다).
+  - 손으로 그린 납작한 도형보다 Color 판이 훨씬 또렷하다 (그라데이션·부드러운
+    그림자가 든 벡터라 3D 판처럼 보이면서 얼마나 키워도 안 뭉갠다).
+    3D 판은 256px PNG 뿐이라 레티나 퍼즐 크기에서 흐려서 안 썼다.
+  - **HTML 에 `<svg>` 로 인라인하지 말 것.** Color 판은 그라데이션·필터를 id 로
+    가리켜서, 같은 그림이 두 번 들어가고 앞엣것이 숨은 화면(display:none)에
+    있으면 그림이 빈다. 칩은 `artHtml()` 의 `<img>` 로 넣는다.
+  - 캔버스에는 `drawArt()` 가 **크기별 비트맵을 한 번 구워** 찍는다 —
+    SVG 를 그대로 찍으면 매번 블러 필터를 다시 계산해 끌기 화면이 버벅인다.
+  - 그림은 비동기로 읽힌다. 화면은 `onArtReady` 로 다시 그린다.
+- **모양 분류의 도형**(동그라미·네모·세모)도 그림과 어울리게 둥근 빛
+  그라데이션 + 그림자로 칠한다 (`sort/index.js` 의 `shade`). 가운데 색이
+  원래 색이라 색깔로 나누는 문제의 단서는 그대로다.
+- **제목 글꼴은 주아(Jua)다** (`assets/fonts/jua.woff2`, SIL OFL). 홈 제목 ·
+  카드 이름 · 그룹 이름 · 단계 이름 · 토스트 · 세어보기 질문과 숫자 카드 ·
+  점 번호에만 쓰고, 설명·안내 같은 본문은 기기 글꼴 그대로다.
+  - 앱이 쓰는 글자만 남긴 판이다(812자, 155KB). **문구를 추가하면
+    `node tools/make-font.mjs`** — 안 돌리면 새 글자만 기기 글꼴로 나온다.
+  - 주아는 굵기가 하나뿐이라 주아를 쓰는 곳은 `font-weight:400` +
+    `font-synthesis:none` 이다 (800 이 걸리면 가짜 굵게로 획이 뭉개진다).
+    캔버스 글꼴도 굵기 없이 `Jua,system-ui,…` 로 적는다.
+  - 캔버스는 글꼴이 받아지기 전에 그리면 기기 글꼴로 굳는다 — 세어보기는
+    `document.fonts.load` 뒤에 한 번 더 그린다. `index.html` 이 preload 한다.
 - 다른 그림 찾기 칩의 이모지는 **콘텐츠**(그 장면)라 데이터(`ico`)는 그대로 두고,
   그림만 Fluent Emoji SVG 로 그린다 (아래 "이모지는 Fluent SVG 로").
 - **이모지는 Fluent SVG 로 그린다** (`core/emoji.js`). 스티커 32종 · 꽃 도장 7종 ·
@@ -510,20 +541,25 @@ for (const p of P.PAGES) {
 
 ## 조각 퍼즐 그림 추가하기
 
-`js/puzzle/pics.js` 의 `PICS` 에 넣는다. **그림은 캔버스로 직접 그린다**
-(이모지 아님 — 세어보기·다른 그림 찾기와 같은 이유로 교체했다. 이모지
-버전은 git 히스토리 7f9103c). 큰 주인공 하나 + 배경 소품 두어 개가
-조각을 알아보기 제일 좋다 — 소품이 많으면 조각마다 비슷해진다.
+`js/puzzle/pics.js` 의 `PICS` 에 넣는다. **배경(하늘·땅·바다·건물)은 캔버스로
+직접 그리고, 주인공과 소품은 Fluent Color 그림(`art(c, 키, x, y, 크기)`)을
+찍는다** (기기 이모지 글꼴은 쓰지 않는다 — iOS 가 큰 이모지를 못 찍는다.
+손으로 그린 주인공 버전은 git 히스토리 e1a8c8a). 큰 주인공 하나 + 배경 소품
+두어 개가 조각을 알아보기 제일 좋다 — 소품이 많으면 조각마다 비슷해진다.
 
 ```js
-function drawDino(c) { … }              // 좌표계는 판과 같은 560×420 (SCENE)
-P('dino', '공룡', 2, drawDino)
+function drawDino(c) { sky(…); ground(…); shadow(c, 300, 366, 110); art(c, 'dino', 292, 268, 270); }
+P('dino', '공룡', 2, drawDino, ['dino'])   // 마지막 배열 = 쓰는 art 키 (미리 읽기용)
 ```
 
-- 파일 위쪽의 `disc`·`ell`·`rr`·`poly`·`line`·`sky`·`ground`·`cloud`·
-  `sun`·`star`·`eye`·`leaf` 를 조합해 그린다. `drawScene()` 이 요청받은
-  크기(판이든 76×56 칩이든)에 맞춰 눌러 주므로 크기는 신경 쓸 필요 없다.
-- **아이 눈에 무엇인지 바로 읽혀야 한다.** 실제로 다시 그린 것들:
+- 배경은 파일 위쪽의 `disc`·`ell`·`rr`·`poly`·`sky`·`ground`·`cloud`·
+  `star`·`grass`·`bubbles` 로, 땅에 선 그림 밑에는 `shadow()` 를 깐다.
+  `drawScene()` 이 요청받은 크기(판이든 76×56 칩이든)에 맞춰 눌러 주므로
+  크기는 신경 쓸 필요 없다.
+- 새 art 키는 `tools/make-art.mjs` 의 표에 한 줄 + `sw.js` 의 `ART` 에 한 줄.
+- 그림은 비동기로 읽힌다. 화면은 들어오기 전에 `PIC_ART` 를 미리 읽고,
+  늦게 온 그림이 있으면 판·조각·칩을 다시 굽는다 (`onArtReady`).
+- **아이 눈에 무엇인지 바로 읽혀야 한다.** 손그림 시절 다시 그린 것들:
   뭉친 야자수 잎(브로콜리로 보였다) · 길게 뻗친 복어 가시(해로 보였다) ·
   몸통과 같은 회색인 코끼리 코(묻혀서 안 보였다).
 
@@ -556,9 +592,10 @@ L('c16', '바나나', 'banana', 2, 149)                 // 중: 6~10개
 L('c17', '사탕만', 'candy', 3, 151, ['donut', 'cupcake'])   // 상: 방해꾼 섞임
 ```
 
-- **그림 이름은 `core/icons.js` 의 `picIcon` 키다.** 새 물건을 넣으려면
-  거기에 "말랑 채움" SVG 를 한 줄 더한다 (이모지는 쓰지 않는다 — 칩과
-  스테이지가 같은 그림이어야 하고, 기기마다 달라지면 안 된다).
+- **그림 이름은 art 키다** (`assets/art/<키>.svg`). 새 물건을 넣으려면
+  `tools/make-art.mjs` 의 표에 한 줄(키 → Fluent 폴더 이름) + `sw.js` 의 `ART`
+  에 한 줄, 그리고 `node tools/make-art.mjs` (기기 이모지는 쓰지 않는다 —
+  칩과 스테이지가 같은 그림이어야 하고, 기기마다 달라지면 안 된다).
 - **조사는 손으로 쓰지 말 것.** `ask` 의 이/가는 `josa()` 가 받침으로
   계산한다. 손으로 쓰면 "별가 몇 개일까?" 가 나오고, 음성 클립까지
   그대로 녹음돼 버린다 (실제로 그랬다). 이름만 넣으면 된다.
@@ -587,7 +624,7 @@ L('s7', '색깔 넷', 'balloon', 3, 71, 'color',
   가 나오고 음성 클립까지 그대로 녹음된다 (세어보기 조사와 같은 함정).
 - **흔드는 폭은 칸 크기의 비율이 아니라 "칸 안에 물건이 들어가는 만큼"이다**
   (`jit()`). 비율로 흔들면 물건이 칸보다 클 때 이웃과 겹치고 영역 밖으로 나간다.
-- 사물은 `core/icons.js` 의 `picIcon` 키다 (이모지를 쓰지 않는다).
+- 사물은 art 키다 (`assets/art` — 세어보기와 같다. 기기 이모지는 쓰지 않는다).
 - 추가한 뒤 `tools/selftest-sort.js` 로 확인한다.
 
 ## 다른 그림 찾기 문제 추가하기
@@ -685,6 +722,8 @@ CDN 은 쓰지 않는다 — 오프라인에서 죽는다.
 | `confetti.module.js` (canvas-confetti 1.9.4, ISC) | `core/party.js` | 칭찬 색종이 |
 | `perfect-freehand.js` (1.2.3, MIT) | `core/ink.js` | 필압 따라 굵기가 달라지는 펜 자국 |
 | — (Fluent Emoji Flat, MIT) | `core/emoji.js` + `core/fluent.js` | 이모지 SVG |
+| — (Fluent Emoji Color, MIT) | `core/art.js` + `assets/art/*.svg` | 콘텐츠 그림 (세어보기·모양 분류·퍼즐) |
+| — (주아 Jua, SIL OFL 1.1) | `css/app.css` 의 `@font-face` + `assets/fonts/` | 제목 글꼴 |
 
 - **확장자는 `.js` 로 둔다.** 원본은 `.mjs` 인데, ES 모듈은 Content-Type 이
   자바스크립트여야 로드되고 `.mjs` 를 그렇게 내주는지는 서버마다 다르다.

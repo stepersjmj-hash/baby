@@ -44,7 +44,8 @@ High-fidelity. 색·타이포·간격·SVG path 모두 최종값.
 - 아이콘 타일 tint: `#fff0e0` / `#e9f7ea` / `#e8f1fc` / `#f6efe2`, 라인 아이콘 stroke: `#e8762a` / `#4da55c` / `#4d84c4` / `#a08b5f`
 - 그림자: 카드 `0 4px 14px rgba(120,84,30,.14)` · 헤더 버튼 `.16`
 - radius: 카드 22 · 타일 16~22 · pill 999 · 터치 타겟 ≥56px
-- 글꼴: 기존 스택 유지 (`-apple-system, …, 'Apple SD Gothic Neo', 'Pretendard', 'Malgun Gothic', system-ui, sans-serif`)
+- 글꼴: 본문은 기존 스택 유지 (`-apple-system, …, 'Apple SD Gothic Neo', 'Pretendard', 'Malgun Gothic', system-ui, sans-serif`).
+  제목·카드 이름·그룹 이름·단계 이름·토스트는 **주아(Jua, OFL)** 400 — 2026-12 품질 개선에서 더함 (`assets/fonts/jua.woff2`)
 
 ## 홈 화면 (screen-home)
 구조: 헤더 / 카테고리 그룹 스크롤 영역 / 푸터(install-hint).

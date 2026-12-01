@@ -19,7 +19,8 @@
 import { AREA, CARDS, CARD_W, CARD_H, LEVELS, buildCount, COUNT_SAY, GAE } from './levels.js';
 import { fitPaper, setOrigin } from '../core/fit.js';
 import { sfx, say } from '../core/audio.js';
-import { STAR, picIcon } from '../core/icons.js';
+import { STAR } from '../core/icons.js';
+import { drawArt, artHtml, onArtReady } from '../core/art.js';
 import { party, partyStop } from '../core/party.js';
 
 const DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -64,35 +65,23 @@ export function initCount({ toast, goHome }) {
     redrawAll();
   }
 
-  /* 그림은 SVG 라 캔버스에 바로 못 찍는다 — 이미지로 한 번 구워 캐시한다.
-     ★ 이미지로 쓰는 SVG 에는 xmlns 가 있어야 한다 (없으면 조용히 로드 실패). */
-  const artCache = new Map();
-  function pic(key) {
-    let im = artCache.get(key);
-    if (!im) {
-      im = new Image();
-      im.onload = () => { if (W) redrawAll(); };
-      im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
-        picIcon(key, 128).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
-      artCache.set(key, im);
-    }
-    return (im.complete && im.naturalWidth) ? im : null;
-  }
+  /* 그림은 assets/art 의 Fluent Color SVG — 읽히는 대로 다시 그린다 */
+  onArtReady(() => redrawAll());
+  /* 질문·숫자 카드는 제목 글꼴(주아)로 쓴다. 캔버스는 글꼴이 다 받아지기
+     전에 그리면 기기 글꼴로 굳어 버리므로, 받아지면 한 번 더 그린다. */
+  document.fonts?.load('20px Jua').then(() => redrawAll(), () => {});
 
   /* ── 그리기 ───────────────────────────────────────────── */
   function drawBoard() {
     clear(bctx);
     // 질문은 소리로 읽어 주지만 화면에도 적는다 — 부모가 같이 볼 때 쓴다
     bctx.fillStyle = '#8a7a5c';
-    bctx.font = `800 ${30 * S}px system-ui,-apple-system,sans-serif`;
+    bctx.font = `${30 * S}px Jua,system-ui,-apple-system,sans-serif`;
     bctx.textAlign = 'center'; bctx.textBaseline = 'middle';
     bctx.fillText(level.ask, 500 * S, 120 * S);
 
-    const z = quiz.size * 1.15 * S;      // 아이콘은 상자 안에 여백이 있어 조금 키운다
-    for (const it of quiz.items) {
-      const im = pic(it.e);
-      if (im) bctx.drawImage(im, it.x * S - z / 2, it.y * S - z / 2, z, z);
-    }
+    const z = quiz.size * 1.02 * S;      // Fluent 그림은 상자를 거의 꽉 채운다
+    for (const it of quiz.items) drawArt(bctx, it.e, it.x * S, it.y * S, z);
 
     quiz.choices.forEach((n, k) => {                     // 숫자 카드
       const { x, y } = CARDS[k];
@@ -109,7 +98,7 @@ export function initCount({ toast, goHome }) {
       bctx.strokeStyle = solved && n === quiz.answer ? '#3fb950' : '#e6dac2';
       bctx.stroke();
       bctx.fillStyle = '#3a2f22';
-      bctx.font = `800 ${64 * S}px system-ui,-apple-system,sans-serif`;
+      bctx.font = `${64 * S}px Jua,system-ui,-apple-system,sans-serif`;
       bctx.textAlign = 'center'; bctx.textBaseline = 'middle';
       bctx.fillText(String(n), x * S, y * S + 2 * S);
       bctx.restore();
@@ -128,7 +117,7 @@ export function initCount({ toast, goHome }) {
       mctx.fillStyle = '#ff8a3d';
       mctx.beginPath(); mctx.arc(bx * S, by * S, 19 * S, 0, 6.283); mctx.fill();
       mctx.fillStyle = '#fff';
-      mctx.font = `800 ${22 * S}px system-ui,sans-serif`;
+      mctx.font = `${22 * S}px Jua,system-ui,-apple-system,sans-serif`;
       mctx.textAlign = 'center'; mctx.textBaseline = 'middle';
       mctx.fillText(String(k + 1), bx * S, by * S + S);
     });
@@ -230,7 +219,7 @@ export function initCount({ toast, goHome }) {
       b.className = 'lvl' + (L.id === level?.id ? ' is-on' : '');
       b.dataset.lvl = L.id;
       b.dataset.hard = L.hard;
-      b.innerHTML = `<span class="ico art">${picIcon(L.ico, 34)}</span>` +
+      b.innerHTML = `<span class="ico art">${artHtml(L.ico, 34)}</span>` +
                     `<span class="lbl">${L.name}</span>` +
                     (done.has(L.id) ? `<span class="star">${STAR}</span>` : '');
       b.addEventListener('click', () => { sfx.tap(); openLevel(i); });

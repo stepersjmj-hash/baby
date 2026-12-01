@@ -6,10 +6,21 @@
      예전 캐시를 계속 쓴다 (가장 자주 겪는 함정).
    ============================================================ */
 
-const VERSION = 'v60';
+const VERSION = 'v61';
 const CACHE = `ainori-${VERSION}`;
 
+/* 콘텐츠 그림 (tools/make-art.mjs 가 받은 Fluent Color SVG) */
+const ART = [
+  'apple', 'ball', 'balloon', 'bird', 'blossom', 'boat', 'bug', 'bus', 'butterfly', 'car',
+  'chick', 'cloud', 'cookie', 'coral', 'crab', 'crown', 'cupcake', 'dino', 'donut', 'duck',
+  'elephant', 'fish', 'flower', 'giraffe', 'glow', 'heart', 'house',
+  'leaf', 'lemon', 'lion', 'moon', 'octopus', 'palm', 'parasol', 'pear', 'planet',
+  'rocket', 'shell', 'star', 'strawberry', 'sun', 'taxi', 'tree', 'tulip',
+  'volcano'
+];
+
 const SHELL = [
+  ...ART.map((k) => `./assets/art/${k}.svg`),
   './',
   './index.html',
   './manifest.webmanifest',
@@ -30,6 +41,8 @@ const SHELL = [
   './js/core/ink.js',
   './js/core/emoji.js',
   './js/core/fluent.js',
+  './js/core/art.js',
+  './assets/fonts/jua.woff2',
   './js/vendor/confetti.module.js',
   './js/vendor/perfect-freehand.js',
   './js/coloring/index.js',
