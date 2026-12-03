@@ -34,7 +34,7 @@ const PAD = 22;                          // 판 안쪽 여백 (그림 로컬 400
    원본이 작아도 된다 — 칸이 크고 색이 또렷해서 견주는 데는 충분하다.
    ★ 자가 점검과 공용이라 내보낸다. */
 export const LAYOUTS = {
-  wide: { L: { x: 24, y: 24, s: 360 }, pal: { x: 24, y: 400, w: 360, h: 144 },
+  wide: { L: { x: 24, y: 24, s: 352 }, pal: { x: 24, y: 388, w: 360, h: 156 },
           R: { x: 412, y: 24, s: 520 } },
   tall: { L: { x: 24, y: 24, s: 300 }, pal: { x: 344, y: 24, w: 220, h: 300 },
           R: { x: 24, y: 344, s: 540 } }
@@ -49,9 +49,10 @@ for (const lay of Object.values(LAYOUTS)) {
 
 /** 팔레트 i 번째 색 자리 (가운데 정렬 격자) */
 export function swatchOf(i, n, pal) {
-  /* 색이 많으면(10색) 가로 배치의 팔레트 띠에 두 줄로 안 들어간다 — 들어갈 때까지
-     방울을 조금씩 줄인다. 줄 수가 정해지면 줄마다 고르게 나눈다(5+5, 4+4). */
-  const gap = 14;
+  /* 색이 많으면(10~16색) 팔레트 띠에 안 들어간다 — 들어갈 때까지 방울을 조금씩
+     줄인다. 줄 수가 정해지면 줄마다 고르게 나눈다(5+5, 6+6+4).
+     16색이면 가로 배치에서 방울 44 · 사이 12 로 세 줄이다. */
+  const gap = n > 12 ? 12 : 14;
   let size = 64, cols = 1, rows = n;
   for (; size > 40; size -= 2) {
     cols = Math.max(1, Math.min(n, Math.floor((pal.w + gap) / (size + gap))));

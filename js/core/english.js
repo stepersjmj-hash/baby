@@ -49,8 +49,9 @@ export const EN_NAME = {
 
   // 같은 색 칠하기
   '아이스콘': 'Ice cream', '무지개': 'Rainbow', '화분': 'Flower pot',
-  '거북이': 'Turtle', '케이크': 'Cake', '열기구': 'Hot air balloon',
-  '로봇': 'Robot',
+  '거북이': 'Turtle', '우주': 'Space', '무당벌레': 'Ladybug', '소방차': 'Fire truck',
+  '캠핑': 'Camping', '잠수함': 'Submarine', '기린': 'Giraffe', '부엉이': 'Owl',
+  // (고양이·성·공룡은 다른 놀이 쪽에 있다)
 
   // 세어서 잇기 — 테마 (꽃밭·농장·동물원은 위에 있다)
   '곤충': 'Bugs', '과일': 'Fruits', '바다': 'The sea', '동물': 'Animals',

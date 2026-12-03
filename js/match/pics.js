@@ -1,5 +1,5 @@
 /* ============================================================
-   match/pics.js — 같은 색 칠하기 그림 15개
+   match/pics.js — 같은 색 칠하기 그림 20개
    ------------------------------------------------------------
    그림 하나 = 칸(region) 목록 + 팔레트.
      칸   { path: Path2D, color: 팔레트 번호 }   — 그리는 순서가 곧 위아래
@@ -12,7 +12,8 @@
      중  집(6칸·5색+미끼 1) · 나비(7칸·4색+미끼 2) — 같은 색이 여러 칸
      상  무지개(7칸·5색+미끼 3) — 빨강·분홍, 파랑·보라처럼 닮은 색이 섞인다
          물고기·자동차(8칸) · 화분·로켓(9칸) · 거북이(10칸) — 팔레트 6~8색
-         케이크·열기구(12칸) · 기차(13칸) · 바닷가(14칸) · 로봇(15칸) — 팔레트 10색
+         우주(13칸) · 무당벌레(14) · 소방차(15) · 고양이(16) · 성·캠핑(17) ·
+         잠수함·기린(18) · 공룡(19) · 부엉이(20칸) — 팔레트 10~16색
 
    ★ 흰색은 목표 색으로 쓰지 않는다 — 안 칠한 칸이 흰색이라, 흰 칸은
      처음부터 "맞은" 것처럼 보인다.
@@ -21,12 +22,15 @@
 export const C = {
   red: '#ef4b4b', orange: '#ff9a3c', yellow: '#ffd23f', green: '#5cbf5a',
   blue: '#4a8fe8', sky: '#9fd8f5', purple: '#a46fe0', pink: '#ff92c2',
-  brown: '#9a6a43', gray: '#a7adb8', mint: '#8fe3c4', tan: '#e8b46a'
+  brown: '#9a6a43', gray: '#a7adb8', mint: '#8fe3c4', tan: '#e8b46a',
+  lime: '#b8dc4a', forest: '#2f8f4e', teal: '#2cb5a8', navy: '#34519e',
+  lavender: '#cfb8f0', black: '#4a4a54'
 };
 /* 색 이름 — 자가 점검·디버깅용 (화면에는 글자를 쓰지 않는다) */
 export const COLOR_NAME = {
   red: '빨강', orange: '주황', yellow: '노랑', green: '초록', blue: '파랑', sky: '하늘',
-  purple: '보라', pink: '분홍', brown: '갈색', gray: '회색', mint: '민트', tan: '살구'
+  purple: '보라', pink: '분홍', brown: '갈색', gray: '회색', mint: '민트', tan: '살구',
+  lime: '연두', forest: '진초록', teal: '청록', navy: '남색', lavender: '연보라', black: '검정'
 };
 
 const TAU = Math.PI * 2;
@@ -263,16 +267,9 @@ const turtle = {
          P(p => { p.moveTo(188, 78); p.quadraticCurveTo(200, 88, 212, 78); })]
 };
 
-/* ── 11~15. 칸 12~15개 · 팔레트 10색 (상) ─────────────────
-   팔레트가 열 색이라 쓰는 색 거의 전부에 닮은 짝이 있다
-   (하늘↔파랑↔민트, 빨강↔분홍↔주황, 살구↔노랑↔갈색). */
-/** 아래가 물결인 크림 띠 — 케이크 */
-const frosting = (x0, x1, y0, y1, n, d) => P(p => {
-  p.moveTo(x0, y0); p.lineTo(x1, y0); p.lineTo(x1, y1);
-  const w = (x1 - x0) / n;
-  for (let k = n; k > 0; k--) p.quadraticCurveTo(x0 + (k - 0.5) * w, y1 + d, x0 + (k - 1) * w, y1);
-  p.closePath();
-});
+/* ── 16~25. 칸 13~20개 · 팔레트 10~16색 (상) ─────────────
+   쓰는 색마다 닮은 짝이 팔레트에 있다 (초록↔연두↔진초록, 파랑↔남색↔하늘,
+   보라↔연보라, 빨강↔분홍, 갈색↔살구). 안쪽 작은 칸은 반지름 20 넘게 잡았다. */
 /** 몽실 구름 — 테두리 하나로 (원을 겹치면 안쪽에 선이 남는다) */
 const cloud = (x, y) => P(p => {
   p.moveTo(x - 46, y + 18); p.lineTo(x + 46, y + 18);
@@ -282,128 +279,311 @@ const cloud = (x, y) => P(p => {
   p.bezierCurveTo(x - 66, y + 2, x - 64, y + 18, x - 46, y + 18);
   p.closePath();
 });
-/** 부채꼴 — 파라솔 한 조각 */
-const wedge = (cx, cy, r, a0, a1) => P(p => { p.moveTo(cx, cy); p.arc(cx, cy, r, a0, a1); p.closePath(); });
+/** 아래가 볼록한 땅 · 위가 볼록한 언덕 — y0 부터 바닥까지 */
+const hill = (y0, dy) => P(p => {
+  p.moveTo(0, y0); p.quadraticCurveTo(200, y0 - dy, 400, y0); p.lineTo(400, 400); p.lineTo(0, 400);
+  p.closePath();
+});
+/** 아치 문·창 — 아래가 네모, 위가 반원 */
+const arch = (x, y, w, h) => P(p => {
+  p.moveTo(x, y + h); p.lineTo(x, y + w / 2); p.arc(x + w / 2, y + w / 2, w / 2, Math.PI, 0);
+  p.lineTo(x + w, y + h); p.closePath();
+});
 
-/* 11. 생일 케이크 (12칸) — 초 셋 · 불꽃 셋 · 두 단 · 딸기 */
-const cake = {
-  palette: ['pink', 'brown', 'sky', 'tan', 'red', 'blue', 'green', 'yellow', 'gray', 'orange'],  // orange 미끼
+/* 16. 우주 (13칸) — 고리 행성 · 지구 · 달 · 혜성 · 비행접시 */
+const space = {
+  palette: ['navy', 'blue', 'sky', 'green', 'lime', 'yellow', 'orange', 'tan', 'gray', 'purple'],
   regions: [
-    { color: 'gray', path: oval(200, 350, 172, 32) },               // 접시
-    { color: 'red', path: rect(140, 98, 20, 66) },                  // 초 셋
-    { color: 'blue', path: rect(190, 98, 20, 66) },
-    { color: 'green', path: rect(240, 98, 20, 66) },
-    { color: 'yellow', path: oval(150, 82, 13, 21) },               // 불꽃 셋
-    { color: 'yellow', path: oval(200, 82, 13, 21) },
-    { color: 'yellow', path: oval(250, 82, 13, 21) },
-    { color: 'sky', path: rect(112, 160, 176, 80) },                // 위층
-    { color: 'tan', path: frosting(112, 288, 160, 184, 4, 14) },    // 위층 크림
-    { color: 'pink', path: rect(70, 236, 260, 114) },               // 아래층
-    { color: 'brown', path: frosting(70, 330, 236, 266, 5, 16) },   // 아래층 초콜릿
-    { color: 'red', path: circle(200, 310, 23) }                    // 딸기
-  ],
-  deco: [circle(150, 214, 6), circle(200, 214, 6), circle(250, 214, 6),
-         line([190, 292], [200, 284], [210, 292])]
-};
-
-/* 12. 열기구 (12칸) — 풍선은 바깥부터 빨강·주황·노랑 겹 */
-const balloon = {
-  palette: ['red', 'orange', 'yellow', 'blue', 'brown', 'tan', 'sky', 'purple', 'mint', 'green'],
-  regions: [
-    { color: 'purple', path: poly([0, 352], [90, 232], [196, 352]) },              // 산 둘
-    { color: 'mint', path: poly([220, 352], [330, 222], [400, 296], [400, 352]) },
-    { color: 'green', path: P(p => {                                // 땅
-      p.moveTo(0, 340); p.quadraticCurveTo(200, 312, 400, 340); p.lineTo(400, 400); p.lineTo(0, 400);
-      p.closePath();
+    { color: 'navy', path: rect(0, 0, 400, 400) },                  // 밤하늘
+    { color: 'orange', path: poly([226, 46], [150, 10], [172, 40], [140, 52], [228, 78]) },  // 혜성 꼬리
+    { color: 'yellow', path: circle(240, 60, 21) },                 // 혜성 머리
+    { color: 'gray', path: circle(332, 92, 38) },                   // 달
+    { color: 'orange', path: circle(140, 150, 60) },                // 행성
+    { color: 'tan', path: P(p => {                                  // 고리 (가운데 구멍)
+      p.ellipse(140, 150, 112, 30, -0.3, 0, TAU);
+      p.moveTo(140 + 74 * Math.cos(-0.3), 150 + 74 * Math.sin(-0.3));   // 새 테두리 — 안 끊으면 이음선이 생긴다
+      p.ellipse(140, 150, 74, 14, -0.3, TAU, 0, true);
     }) },
-    { color: 'sky', path: cloud(70, 46) },                          // 구름 둘
-    { color: 'sky', path: cloud(334, 190) },
-    { color: 'yellow', path: circle(348, 52, 30) },                 // 해
-    { color: 'blue', path: poly([142, 226], [258, 226], [234, 278], [166, 278]) },   // 풍선 아래 치마
-    { color: 'red', path: oval(200, 128, 112, 116) },               // 풍선 세 겹
-    { color: 'orange', path: oval(200, 128, 74, 116) },
-    { color: 'yellow', path: oval(200, 128, 34, 116) },
-    { color: 'brown', path: rect(168, 300, 64, 54) },               // 바구니 · 테
-    { color: 'tan', path: rect(162, 290, 76, 18) }
+    { color: 'blue', path: circle(302, 292, 72) },                  // 지구 · 땅 둘
+    { color: 'green', path: oval(280, 266, 28, 34, 0.4) },
+    { color: 'green', path: oval(334, 318, 26, 22, -0.3) },
+    { color: 'yellow', path: star(196, 252, 32, 14) },              // 별 둘
+    { color: 'yellow', path: star(60, 372, 30, 13) },
+    { color: 'sky', path: P(p => { p.ellipse(100, 292, 38, 36, 0, Math.PI, TAU); p.closePath(); }) },  // 접시 뚜껑
+    { color: 'purple', path: oval(100, 302, 74, 22) }               // 비행접시
   ],
-  deco: [line([172, 278], [174, 290]), line([228, 278], [226, 290]),
-         line([186, 318], [186, 352]), line([214, 318], [214, 352])]
+  deco: [circle(318, 80, 9), circle(346, 104, 7), circle(70, 302, 7), circle(100, 306, 7), circle(130, 302, 7)]
 };
 
-/* 13. 기차 (13칸) — 기관차 + 화물칸, 바퀴 넷 */
-const train = {
-  palette: ['red', 'orange', 'yellow', 'blue', 'sky', 'green', 'gray', 'brown', 'pink', 'purple'],  // pink·purple 미끼
+/* 17. 무당벌레 (14칸) — 잎 위에 앉은 모습을 위에서 */
+const ladybug = {
+  palette: ['red', 'orange', 'pink', 'black', 'gray', 'yellow', 'green', 'lime', 'forest', 'brown', 'navy'],
   regions: [
-    { color: 'brown', path: rect(0, 300, 400, 20) },                // 철길
-    { color: 'sky', path: circle(220, 72, 25) },                    // 연기 둘
-    { color: 'sky', path: circle(268, 40, 21) },
-    { color: 'gray', path: poly([198, 180], [188, 104], [236, 104], [226, 180]) },   // 굴뚝
-    { color: 'red', path: rect(36, 128, 104, 140) },                // 운전칸
-    { color: 'orange', path: rect(26, 112, 124, 22) },              // 지붕
-    { color: 'yellow', path: rect(62, 150, 52, 46) },               // 창
-    { color: 'blue', path: rect(140, 176, 122, 92) },               // 보일러
-    { color: 'green', path: rect(274, 188, 114, 80) },              // 화물칸
-    { color: 'gray', path: circle(82, 280, 30) },                   // 바퀴 넷
-    { color: 'gray', path: circle(196, 280, 30) },
-    { color: 'gray', path: circle(304, 284, 24) },
-    { color: 'gray', path: circle(360, 284, 24) }
-  ],
-  deco: [line([180, 176], [180, 268]), line([222, 176], [222, 268]), line([262, 248], [274, 248]),
-         circle(82, 280, 9), circle(196, 280, 9), circle(304, 284, 7), circle(360, 284, 7)]
-};
-
-/* 14. 바닷가 (14칸) — 하늘·바다·모래 위에 배·파라솔·공·양동이·불가사리 */
-const beach = {
-  palette: ['sky', 'blue', 'tan', 'yellow', 'red', 'brown', 'green', 'pink', 'orange', 'mint'],
-  regions: [
-    { color: 'sky', path: rect(0, 0, 400, 190) },                   // 하늘
-    { color: 'blue', path: rect(0, 182, 400, 92) },                 // 바다
-    { color: 'tan', path: P(p => {                                  // 모래
-      p.moveTo(0, 262); p.quadraticCurveTo(200, 236, 400, 262); p.lineTo(400, 400); p.lineTo(0, 400);
-      p.closePath();
+    { color: 'green', path: P(p => {                                // 잎
+      p.moveTo(30, 360); p.bezierCurveTo(14, 190, 200, 56, 384, 50);
+      p.bezierCurveTo(380, 250, 230, 380, 30, 360); p.closePath();
     }) },
-    { color: 'yellow', path: circle(334, 66, 34) },                 // 해
-    { color: 'brown', path: poly([56, 226], [172, 226], [154, 254], [76, 254]) },  // 배 · 돛
-    { color: 'pink', path: poly([114, 220], [114, 126], [170, 214]) },
-    { color: 'brown', path: rect(223, 176, 10, 172) },              // 파라솔 기둥
-    { color: 'red', path: wedge(228, 182, 92, Math.PI, Math.PI * 4 / 3) },        // 파라솔 세 조각
-    { color: 'yellow', path: wedge(228, 182, 92, Math.PI * 4 / 3, Math.PI * 5 / 3) },
-    { color: 'red', path: wedge(228, 182, 92, Math.PI * 5 / 3, Math.PI * 2) },
-    { color: 'green', path: circle(316, 330, 36) },                 // 비치볼
-    { color: 'yellow', path: oval(316, 330, 14, 36) },
-    { color: 'mint', path: poly([38, 300], [102, 300], [94, 362], [46, 362]) },   // 양동이
-    { color: 'orange', path: star(164, 346, 34, 15) }               // 불가사리
+    { color: 'black', path: circle(148, 50, 21) },                  // 더듬이 끝 둘
+    { color: 'black', path: circle(252, 50, 21) },
+    { color: 'black', path: circle(200, 124, 52) },                 // 머리
+    { color: 'red', path: P(p => { p.arc(200, 240, 106, Math.PI / 2, Math.PI * 3 / 2); p.closePath(); }) },  // 날개 둘
+    { color: 'red', path: P(p => { p.arc(200, 240, 106, -Math.PI / 2, Math.PI / 2); p.closePath(); }) },
+    { color: 'black', path: circle(150, 200, 21) },                 // 점 여섯
+    { color: 'black', path: circle(130, 266, 21) },
+    { color: 'black', path: circle(168, 306, 21) },
+    { color: 'black', path: circle(250, 200, 21) },
+    { color: 'black', path: circle(270, 266, 21) },
+    { color: 'black', path: circle(232, 306, 21) },
+    { color: 'yellow', path: circle(177, 103, 19) },                // 눈 둘
+    { color: 'yellow', path: circle(223, 103, 19) }
   ],
-  deco: [line([112, 226], [112, 122]),
-         P(p => { p.moveTo(42, 300); p.quadraticCurveTo(70, 266, 98, 300); }),
-         ...[...Array(6)].map((_, i) => {
-           const a = Math.PI * (0.85 + i * 0.3);
-           return line([334 + Math.cos(a) * 44, 66 + Math.sin(a) * 44], [334 + Math.cos(a) * 56, 66 + Math.sin(a) * 56]);
+  deco: [line([182, 80], [158, 64]), line([218, 80], [242, 64]),
+         line([40, 352], [92, 304]), line([306, 128], [376, 58])]
+};
+
+/* 18. 소방차 (15칸) — 사다리 · 경광등 · 바퀴 둘 */
+const firetruck = {
+  palette: ['red', 'pink', 'orange', 'yellow', 'tan', 'sky', 'blue', 'navy', 'gray', 'black', 'brown'],
+  regions: [
+    { color: 'yellow', path: circle(60, 62, 34) },                  // 해
+    { color: 'gray', path: rect(0, 332, 400, 68) },                 // 길
+    { color: 'gray', path: rect(40, 164, 216, 26) },                // 사다리
+    { color: 'blue', path: rr(300, 118, 44, 34, 10) },              // 경광등
+    { color: 'red', path: rect(30, 188, 246, 116) },                // 짐칸
+    { color: 'red', path: rr(268, 146, 108, 158, 16) },             // 운전칸
+    { color: 'sky', path: rr(288, 166, 68, 58, 10) },               // 창
+    { color: 'orange', path: rr(46, 202, 72, 52, 8) },              // 문 둘
+    { color: 'orange', path: rr(130, 202, 72, 52, 8) },
+    { color: 'yellow', path: circle(240, 228, 26) },                // 호스 감개
+    { color: 'yellow', path: rect(30, 262, 346, 18) },              // 띠
+    { color: 'black', path: circle(100, 310, 40) },                 // 바퀴 둘 · 휠 둘
+    { color: 'black', path: circle(304, 310, 40) },
+    { color: 'gray', path: circle(100, 310, 21) },
+    { color: 'gray', path: circle(304, 310, 21) }
+  ],
+  deco: [...[62, 92, 122, 152, 182, 212, 242].map(x => ({ path: line([x, 164], [x, 190]), clip: 2 })),
+         circle(240, 228, 10), line([336, 236], [350, 236]),
+         ...[...Array(8)].map((_, i) => {
+           const a = i / 8 * TAU;
+           return line([60 + Math.cos(a) * 42, 62 + Math.sin(a) * 42], [60 + Math.cos(a) * 54, 62 + Math.sin(a) * 54]);
          })]
 };
 
-/* 15. 로봇 (15칸) — 같은 색이 양쪽 짝(귀·눈·팔·다리)으로 */
-const robot = {
-  palette: ['red', 'gray', 'yellow', 'pink', 'orange', 'blue', 'sky', 'green', 'purple', 'mint'],  // mint 미끼
+/* 19. 고양이 (16칸) — 방석 위에 앉아 털실 공과 */
+const cat = {
+  palette: ['orange', 'tan', 'brown', 'pink', 'red', 'yellow', 'green', 'lime', 'blue', 'sky', 'purple', 'lavender'],
   regions: [
-    { color: 'red', path: circle(200, 36, 18) },                    // 안테나 공
-    { color: 'orange', path: rect(98, 110, 26, 48) },               // 귀 둘
-    { color: 'orange', path: rect(276, 110, 26, 48) },
-    { color: 'gray', path: rr(120, 76, 160, 112, 22) },             // 머리
-    { color: 'yellow', path: circle(165, 124, 21) },                // 눈 둘
-    { color: 'yellow', path: circle(235, 124, 21) },
-    { color: 'pink', path: rr(156, 156, 88, 20, 9) },               // 입
-    { color: 'gray', path: rect(142, 322, 42, 50) },                // 다리 둘
-    { color: 'gray', path: rect(216, 322, 42, 50) },
-    { color: 'purple', path: rr(66, 210, 42, 96, 18) },             // 팔 둘
-    { color: 'purple', path: rr(292, 210, 42, 96, 18) },
-    { color: 'blue', path: rr(108, 198, 184, 132, 22) },            // 몸통
-    { color: 'sky', path: rr(138, 224, 124, 74, 12) },              // 가슴 판
-    { color: 'red', path: circle(176, 261, 20) },                   // 단추 둘
-    { color: 'green', path: circle(224, 261, 20) }
+    { color: 'purple', path: rr(56, 300, 288, 72, 30) },            // 방석
+    { color: 'orange', path: P(p => {                               // 꼬리
+      p.moveTo(258, 318); p.bezierCurveTo(352, 330, 372, 250, 330, 196);
+      p.quadraticCurveTo(342, 178, 358, 188); p.bezierCurveTo(400, 256, 374, 356, 262, 348);
+      p.closePath();
+    }) },
+    { color: 'blue', path: circle(64, 262, 38) },                   // 털실 공
+    { color: 'orange', path: poly([106, 124], [114, 14], [192, 82]) },   // 귀 둘
+    { color: 'orange', path: poly([294, 124], [286, 14], [208, 82]) },
+    { color: 'pink', path: poly([124, 106], [128, 44], [172, 86]) },     // 귀 속 둘
+    { color: 'pink', path: poly([276, 106], [272, 44], [228, 86]) },
+    { color: 'orange', path: oval(200, 262, 92, 82) },              // 몸
+    { color: 'tan', path: oval(200, 284, 50, 50) },                 // 배
+    { color: 'tan', path: oval(158, 336, 32, 20) },                 // 앞발 둘
+    { color: 'tan', path: oval(242, 336, 32, 20) },
+    { color: 'orange', path: oval(200, 150, 96, 76) },              // 머리
+    { color: 'green', path: oval(160, 140, 19, 23) },               // 눈 둘
+    { color: 'green', path: oval(240, 140, 19, 23) },
+    { color: 'red', path: rr(146, 214, 108, 22, 11) },              // 목걸이 · 방울
+    { color: 'yellow', path: circle(200, 248, 20) }
   ],
-  deco: [line([200, 54], [200, 76]), circle(169, 124, 7), circle(231, 124, 7),
-         line([200, 188], [200, 198])]
+  deco: [line([160, 126], [160, 154]), line([240, 126], [240, 154]),
+         poly([190, 172], [210, 172], [200, 184]),
+         P(p => { p.moveTo(200, 184); p.quadraticCurveTo(196, 196, 184, 196); p.moveTo(200, 184); p.quadraticCurveTo(204, 196, 216, 196); }),
+         line([148, 184], [104, 178]), line([148, 194], [106, 202]),
+         line([252, 184], [296, 178]), line([252, 194], [294, 202]),
+         line([150, 346], [150, 330]), line([166, 346], [166, 330]),
+         line([234, 346], [234, 330]), line([250, 346], [250, 330]),
+         { path: P(p => { p.arc(64, 262, 24, -2.4, 0.6); }), clip: 2 },
+         { path: line([30, 240], [96, 290]), clip: 2 }]
+};
+
+/* 20. 성 (17칸) — 탑 둘 · 깃발 둘 · 성벽 위 톱니 셋 */
+const castle = {
+  palette: ['pink', 'red', 'purple', 'lavender', 'blue', 'sky', 'yellow', 'orange', 'brown', 'tan', 'green', 'lime', 'gray'],
+  regions: [
+    { color: 'sky', path: cloud(200, 68) },                         // 구름
+    { color: 'green', path: hill(332, 24) },                        // 풀밭
+    { color: 'tan', path: poly([164, 340], [236, 340], [272, 400], [128, 400]) },   // 길
+    { color: 'yellow', path: poly([82, 4], [136, 24], [82, 44]) },  // 깃발 둘
+    { color: 'yellow', path: poly([322, 4], [376, 24], [322, 44]) },
+    { color: 'pink', path: rect(40, 140, 80, 200) },                // 탑 둘
+    { color: 'pink', path: rect(280, 140, 80, 200) },
+    { color: 'lavender', path: rect(124, 166, 34, 28) },            // 톱니 셋
+    { color: 'lavender', path: rect(183, 166, 34, 28) },
+    { color: 'lavender', path: rect(242, 166, 34, 28) },
+    { color: 'lavender', path: rect(120, 190, 160, 150) },          // 성벽
+    { color: 'purple', path: poly([28, 146], [80, 48], [132, 146]) },    // 지붕 둘
+    { color: 'purple', path: poly([268, 146], [320, 48], [372, 146]) },
+    { color: 'brown', path: arch(160, 262, 80, 78) },               // 문
+    { color: 'sky', path: arch(62, 190, 36, 48) },                  // 창 셋
+    { color: 'sky', path: arch(302, 190, 36, 48) },
+    { color: 'sky', path: circle(200, 222, 22) }
+  ],
+  deco: [line([80, 48], [80, 4]), line([320, 48], [320, 4]),
+         line([200, 302], [200, 340]), circle(188, 312, 4), circle(212, 312, 4),
+         line([80, 208], [80, 238]), line([320, 208], [320, 238]),
+         line([60, 280], [100, 280]), line([300, 280], [340, 280])]
+};
+
+/* 21. 캠핑 (17칸) — 산 · 텐트 · 소나무 · 모닥불 · 호수 */
+const camping = {
+  palette: ['sky', 'blue', 'yellow', 'orange', 'red', 'pink', 'purple', 'lavender', 'green', 'forest', 'lime', 'brown', 'tan', 'gray'],
+  regions: [
+    { color: 'sky', path: rect(0, 0, 400, 270) },                   // 하늘
+    { color: 'yellow', path: circle(62, 58, 32) },                  // 해
+    { color: 'gray', path: cloud(250, 50) },                        // 구름
+    { color: 'purple', path: poly([0, 262], [110, 108], [236, 262]) },   // 산 둘
+    { color: 'lavender', path: poly([168, 262], [300, 96], [400, 210], [400, 262]) },
+    { color: 'green', path: hill(262, 20) },                        // 풀밭
+    { color: 'blue', path: oval(58, 372, 56, 22) },                 // 호수
+    { color: 'red', path: poly([170, 110], [222, 132], [170, 154]) },    // 깃발
+    { color: 'orange', path: poly([66, 342], [170, 168], [274, 342]) },  // 텐트 · 문
+    { color: 'brown', path: poly([138, 342], [170, 250], [202, 342]) },
+    { color: 'brown', path: rect(338, 226, 24, 64) },               // 나무 기둥
+    { color: 'forest', path: poly([308, 240], [350, 160], [392, 240]) },  // 솔잎 둘
+    { color: 'forest', path: poly([316, 196], [350, 120], [384, 196]) },
+    { color: 'brown', path: poly([262, 378], [268, 360], [322, 382], [316, 400]) },  // 장작 둘 (V 자로 — 엇갈리면 아래 것이 가려진다)
+    { color: 'brown', path: poly([380, 378], [374, 360], [320, 382], [326, 400]) },
+    { color: 'orange', path: P(p => {                               // 불꽃 바깥 · 안
+      p.moveTo(321, 372); p.bezierCurveTo(282, 362, 290, 320, 321, 292);
+      p.bezierCurveTo(352, 320, 360, 362, 321, 372); p.closePath();
+    }) },
+    { color: 'yellow', path: P(p => {
+      p.moveTo(321, 366); p.bezierCurveTo(298, 358, 304, 334, 321, 316);
+      p.bezierCurveTo(338, 334, 344, 358, 321, 366); p.closePath();
+    }) }
+  ],
+  deco: [line([170, 168], [170, 106]), line([170, 250], [170, 342]),
+         ...[...Array(8)].map((_, i) => {
+           const a = i / 8 * TAU;
+           return line([62 + Math.cos(a) * 40, 58 + Math.sin(a) * 40], [62 + Math.cos(a) * 50, 58 + Math.sin(a) * 50]);
+         })]
+};
+
+/* 22. 잠수함 (18칸) — 바닷속. 창 셋 · 프로펠러 둘 · 물고기 둘 */
+const fishShape = (x, y, dir) => P(p => {
+  p.ellipse(x, y, 32, 19, 0, 0, TAU);
+  p.moveTo(x - dir * 26, y); p.lineTo(x - dir * 54, y - 20); p.lineTo(x - dir * 54, y + 20); p.closePath();
+});
+const seaweed = (x) => poly([x - 10, 370], [x - 18, 330], [x, 296], [x - 10, 262], [x + 6, 266],
+                            [x + 16, 296], [x, 330], [x + 8, 370]);
+const submarine = {
+  palette: ['blue', 'navy', 'sky', 'teal', 'mint', 'green', 'lime', 'yellow', 'orange', 'red', 'pink', 'tan', 'brown', 'gray'],
+  regions: [
+    { color: 'blue', path: rect(0, 0, 400, 400) },                  // 바다
+    { color: 'tan', path: hill(340, 30) },                          // 모래
+    { color: 'green', path: seaweed(22) },                          // 해초 둘
+    { color: 'green', path: seaweed(372) },
+    { color: 'gray', path: oval(112, 364, 38, 22) },                // 돌
+    { color: 'orange', path: star(262, 364, 32, 14) },              // 불가사리
+    { color: 'gray', path: poly([220, 112], [220, 50], [266, 50], [266, 70], [238, 70], [238, 112]) },  // 잠망경
+    { color: 'yellow', path: rr(168, 98, 84, 64, 14) },             // 망루
+    { color: 'orange', path: oval(46, 184, 14, 28) },               // 프로펠러 둘
+    { color: 'orange', path: oval(46, 236, 14, 28) },
+    { color: 'yellow', path: rr(70, 150, 264, 120, 60) },           // 몸통
+    { color: 'sky', path: circle(132, 208, 23) },                   // 창 셋
+    { color: 'sky', path: circle(202, 208, 23) },
+    { color: 'sky', path: circle(272, 208, 23) },
+    { color: 'red', path: fishShape(330, 64, -1) },                 // 물고기 둘 (왼쪽·오른쪽 보기)
+    { color: 'pink', path: fishShape(86, 96, 1) },
+    { color: 'sky', path: circle(306, 124, 21) },                   // 물방울 둘
+    { color: 'sky', path: circle(144, 44, 21) }
+  ],
+  deco: [line([60, 210], [74, 210]), line([96, 252], [308, 252]),
+         circle(318, 58, 5), circle(98, 90, 5)]
+};
+
+/* 23. 기린 (18칸) — 나무 옆에 선 기린. 무늬 다섯 */
+const giraffe = {
+  palette: ['yellow', 'orange', 'tan', 'red', 'pink', 'brown', 'green', 'forest', 'lime', 'teal', 'mint', 'sky', 'blue', 'gray', 'purple'],
+  regions: [
+    { color: 'sky', path: cloud(80, 54) },                          // 구름
+    { color: 'orange', path: circle(350, 50, 32) },                 // 해
+    { color: 'green', path: hill(330, 26) },                        // 풀밭
+    { color: 'brown', path: poly([326, 330], [334, 200], [352, 200], [360, 330]) },  // 나무 기둥 · 잎
+    { color: 'forest', path: oval(344, 176, 54, 40) },
+    { color: 'lime', path: oval(40, 350, 44, 26) },                 // 덤불
+    { color: 'yellow', path: rr(98, 260, 24, 104, 10) },            // 다리 넷
+    { color: 'yellow', path: rr(134, 266, 24, 100, 10) },
+    { color: 'yellow', path: rr(190, 266, 24, 100, 10) },
+    { color: 'yellow', path: rr(226, 260, 24, 104, 10) },
+    { color: 'yellow', path: poly([200, 236], [236, 96], [276, 104], [252, 256]) },  // 목
+    { color: 'yellow', path: oval(172, 250, 92, 50) },              // 몸
+    { color: 'yellow', path: oval(262, 92, 44, 28, 0.25) },         // 머리
+    { color: 'orange', path: circle(128, 244, 22) },                // 무늬 다섯
+    { color: 'orange', path: circle(186, 236, 22) },
+    { color: 'orange', path: circle(152, 276, 21) },
+    { color: 'orange', path: oval(238, 186, 15, 24, 0.25) },
+    { color: 'orange', path: oval(246, 148, 15, 23, 0.25) }
+  ],
+  deco: [line([240, 70], [232, 46]), line([258, 66], [256, 42]), circle(232, 44, 6), circle(256, 40, 6),
+         circle(278, 86, 5), P(p => { p.moveTo(290, 104); p.quadraticCurveTo(298, 110, 304, 104); }),
+         P(p => { p.moveTo(82, 250); p.quadraticCurveTo(64, 270, 70, 300); })]
+};
+
+/* 24. 공룡 (19칸) — 등판이 주황·노랑으로 번갈아, 뒤에 화산 */
+const dino = {
+  palette: ['green', 'forest', 'lime', 'teal', 'mint', 'yellow', 'orange', 'red', 'pink', 'brown', 'tan', 'sky', 'gray', 'black', 'purple'],
+  regions: [
+    { color: 'brown', path: poly([10, 334], [74, 184], [126, 184], [190, 334]) },  // 화산 · 용암
+    { color: 'red', path: P(p => { p.moveTo(72, 188); p.quadraticCurveTo(100, 112, 128, 188); p.closePath(); }) },
+    { color: 'yellow', path: circle(346, 56, 34) },                 // 해
+    { color: 'lime', path: hill(334, 22) },                         // 풀밭
+    { color: 'green', path: poly([122, 248], [22, 210], [122, 302]) },   // 꼬리
+    ...[[140, 50, 'orange'], [180, 62, 'yellow'], [220, 68, 'orange'], [260, 62, 'yellow'], [292, 46, 'orange']]
+      .map(([x, h, color]) => {                                     // 등판 다섯
+        const base = 270 - 62 * Math.sqrt(1 - ((x - 220) / 120) ** 2);
+        return { color, path: poly([x - 22, base + 12], [x, base - h], [x + 22, base + 12]) };
+      }),
+    { color: 'forest', path: rr(128, 296, 36, 66, 12) },            // 다리 넷
+    { color: 'forest', path: rr(176, 300, 36, 62, 12) },
+    { color: 'forest', path: rr(244, 300, 36, 62, 12) },
+    { color: 'forest', path: rr(290, 296, 36, 66, 12) },
+    { color: 'green', path: oval(220, 270, 120, 62) },              // 몸
+    { color: 'tan', path: oval(214, 298, 86, 26) },                 // 배
+    { color: 'teal', path: circle(176, 248, 21) },                  // 무늬 둘
+    { color: 'teal', path: circle(254, 244, 21) },
+    { color: 'green', path: oval(350, 244, 44, 32, -0.2) }          // 머리
+  ],
+  deco: [circle(362, 232, 7), P(p => { p.moveTo(356, 258); p.quadraticCurveTo(370, 266, 386, 254); })]
+};
+
+/* 25. 부엉이 (20칸) — 밤 나뭇가지 위. 달 · 별 둘 · 잎 둘 */
+const owl = {
+  palette: ['navy', 'blue', 'sky', 'purple', 'lavender', 'pink', 'red', 'orange', 'yellow', 'tan',
+            'brown', 'green', 'forest', 'lime', 'gray', 'black'],
+  regions: [
+    { color: 'navy', path: rect(0, 0, 400, 400) },                  // 밤하늘
+    { color: 'yellow', path: circle(332, 70, 40) },                 // 달 · 별 둘
+    { color: 'yellow', path: star(58, 58, 32, 14) },
+    { color: 'yellow', path: star(328, 362, 32, 14) },
+    { color: 'purple', path: poly([120, 116], [110, 34], [168, 78]) },   // 귀깃 둘
+    { color: 'purple', path: poly([280, 116], [290, 34], [232, 78]) },
+    { color: 'brown', path: poly([0, 300], [400, 268], [400, 304], [0, 338]) },  // 나뭇가지 · 잎 둘
+    { color: 'green', path: oval(56, 290, 36, 18, -0.4) },
+    { color: 'green', path: oval(364, 254, 34, 18, 0.4) },
+    { color: 'purple', path: oval(200, 188, 96, 112) },             // 몸
+    { color: 'blue', path: oval(114, 214, 30, 68, 0.25) },          // 날개 둘
+    { color: 'blue', path: oval(286, 214, 30, 68, -0.25) },
+    { color: 'lavender', path: oval(200, 238, 58, 60) },            // 배
+    { color: 'yellow', path: circle(160, 145, 38) },                // 눈 둘 · 눈동자 둘
+    { color: 'yellow', path: circle(240, 145, 38) },
+    { color: 'black', path: circle(166, 150, 20) },
+    { color: 'black', path: circle(234, 150, 20) },
+    { color: 'orange', path: poly([176, 170], [224, 170], [200, 220]) },  // 부리
+    { color: 'orange', path: rr(148, 284, 46, 26, 12) },            // 발 둘
+    { color: 'orange', path: rr(206, 284, 46, 26, 12) }
+  ],
+  deco: [circle(318, 60, 8), circle(342, 88, 6),
+         P(p => { p.moveTo(172, 250); p.quadraticCurveTo(186, 262, 200, 250); p.quadraticCurveTo(214, 262, 228, 250); })]
 };
 
 const L = (id, name, hard, pic) => ({ id, name, hard, ...pic });
@@ -417,12 +597,17 @@ export const LEVELS = [
   L('m7', '자동차', 3, car),
   L('m8', '화분', 3, flowerpot),
   L('m9', '로켓', 3, rocket),
-  L('m10', '거북이', 3, turtle),
-  L('m11', '케이크', 3, cake),
-  L('m12', '열기구', 3, balloon),
-  L('m13', '기차', 3, train),
-  L('m14', '바닷가', 3, beach),
-  L('m15', '로봇', 3, robot)
+  L('m10', '거북이', 3, turtle),   // ↓ m11~m15(케이크·열기구·기차·바닷가·로봇)는 뺐다 — id 는 다시 쓰지 않는다
+  L('m16', '우주', 3, space),
+  L('m17', '무당벌레', 3, ladybug),
+  L('m18', '소방차', 3, firetruck),
+  L('m19', '고양이', 3, cat),
+  L('m20', '성', 3, castle),
+  L('m21', '캠핑', 3, camping),
+  L('m22', '잠수함', 3, submarine),
+  L('m23', '기린', 3, giraffe),
+  L('m24', '공룡', 3, dino),
+  L('m25', '부엉이', 3, owl)
 ];
 
 export const PIC = 400;           // 그림 로컬 좌표 한 변
