@@ -34,7 +34,7 @@ import { NUMBERS } from './numbers.js';
 import { ENGLISH } from './english.js';
 import { MAZES, newMazes } from './maze.js';
 import { DOTS } from './dots.js';
-import { NAMES } from './names.js';
+import { NAMES, BOARD, PILLAR, NAME_BOX, DESIGN_PX } from './names.js';
 
 /* 스테이지 위 그림: 출발점을 타고 가는 그림 · 도착점에서 기다리는 그림.
    단계의 level.from/to 가 먼저고(선 긋기 🐝→🌻, 미로 🐭→🧀), 없으면 코스의
@@ -63,14 +63,87 @@ const COURSES = {
      연필과 겹친다. 선은 단색(ink)에 가늘게, 점과 번호가 주인공이다. */
   dots:   { levels: DOTS,    guide: false, tol: 60, key: 'dotsDone',   voice: null,
             chip: 34, from: '✏️', ink: '#ffb27a', fill: 10, en: true },
-  /* 이름 쓰기: 음절 블록이 작아 길·표시를 가늘게(road/fill/icon/badge),
-     full 이면 열 때 이름을 미리 읽지 않고(intro 만) 완성 후 📣 로 듣는다 */
-  names:  { levels: NAMES,   guide: true,  tol: 28, key: 'namesDone',  voice: 'write',
+  /* 이름 쓰기 (3c "한 글자씩"): syl 이면 단계 하나(이름)가 음절 여럿이고
+     한 번에 한 음절만 큰 판에 그린다. box 는 진행 기둥 + 판 고정 상자.
+     full 이면 열 때 이름을 미리 읽지 않고(intro 만) 완성 후 📣 로 듣는다.
+     brush 면 4c "붓 끝" 이다 — 길이 시작은 굵고 끝은 가는 붓 획이고, 진행은
+     먹색 붓 획이 자란다 (road = R, 나머지 치수는 R 의 비율). */
+  names:  { levels: NAMES,   guide: true,  tol: 32, key: 'namesDone',  voice: 'write',
             ...PEN_STAR, lang: 'ko-KR', full: true, intro: '이름을 써 보자',
-            road: 34, fill: 24, icon: 44, badge: 12, photos: true }
+            syl: true, box: NAME_BOX, brush: true,
+            road: 57, icon: 50, badge: 19, photos: true }
 };
 
 const DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+/* ── 붓 획 (4c "붓 끝" — design_handoff_home_redesign/글자가이드 4c 붓끝.md) ──
+   시작은 굵고(w0) 끝은 가늘게(w1). 열린 획은 t^1.4 로 끝에서 빨리 가늘어지고,
+   닫힌 획(ㅇ·ㅎ 의 동그라미 — 첫 점과 끝 점이 2 안쪽)은 절반만 가늘어진다.
+   좌표는 1000×700 단위 그대로 다루고, 그릴 때 배율을 곱한다. */
+const BRUSH = {
+  road: '#f1e5cd', dash: '#c9b18a', ink: '#8a5f3a',
+  cur: '#ff8a3d', next: '#d9c8a6'
+};
+const brushCache = new WeakMap();
+/** 경로(점 목록)를 3 간격으로 다시 찍고, 누적 길이도 들고 있는다 */
+function brushOf(path) {
+  let b = brushCache.get(path);
+  if (b) return b;
+  const r = [[path[0].x, path[0].y]];
+  for (let i = 1; i < path.length; i++) {
+    const x0 = path[i - 1].x, y0 = path[i - 1].y, x1 = path[i].x, y1 = path[i].y;
+    const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / 3));
+    for (let k = 1; k <= n; k++) r.push([x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n]);
+  }
+  const cum = [0];                                      // 원래 점까지의 길이 (진행률 → 붓 길이)
+  for (let i = 1; i < path.length; i++)
+    cum.push(cum[i - 1] + Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y));
+  const a = path[0], z = path[path.length - 1];
+  b = { r, cum, closed: Math.hypot(z.x - a.x, z.y - a.y) < 2 };
+  brushCache.set(path, b);
+  return b;
+}
+/** 붓 획의 외곽 다각형 + 둥근 머리. upto(0~1) 까지만 — 진행 채움에 쓴다 */
+function brushShape(b, w0, w1, upto = 1) {
+  const { r, closed } = b, n = r.length - 1;
+  const last = Math.max(1, Math.round(n * upto));
+  const L = [], R = [];
+  for (let i = 0; i <= last; i++) {
+    const a = r[Math.max(0, i - 1)], c = r[Math.min(n, i + 1)];
+    const ang = Math.atan2(c[1] - a[1], c[0] - a[0]) + Math.PI / 2;
+    const t = i / n;
+    const w = (closed ? w0 - (w0 - w1) * 0.5 * t : w0 - (w0 - w1) * Math.pow(t, 1.4)) / 2;
+    L.push([r[i][0] + Math.cos(ang) * w, r[i][1] + Math.sin(ang) * w]);
+    R.push([r[i][0] - Math.cos(ang) * w, r[i][1] - Math.sin(ang) * w]);
+  }
+  return { poly: L.concat(R.reverse()), head: [r[0][0], r[0][1], w0 / 2] };
+}
+/** 캔버스에 붓 획을 채운다 (k = 배율) */
+function fillBrush(ctx, shape, k) {
+  const { poly, head } = shape;
+  ctx.beginPath();
+  ctx.moveTo(poly[0][0] * k, poly[0][1] * k);
+  for (const p of poly) ctx.lineTo(p[0] * k, p[1] * k);
+  ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.arc(head[0] * k, head[1] * k, head[2] * k, 0, 6.283); ctx.fill();
+}
+/** 다 쓴 글자를 SVG 로 — 진행 기둥의 작은 칸에 넣는다 (길 + 먹 붓 획) */
+function brushSvg(paths, R) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const p of paths) for (const q of p) {
+    x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y);
+  }
+  const pad = R * 0.6, w = x1 - x0 + pad * 2, h = y1 - y0 + pad * 2, s = Math.max(w, h);
+  const vx = (x0 + x1) / 2 - s / 2, vy = (y0 + y1) / 2 - s / 2;
+  const f = (n) => n.toFixed(1);
+  const draw = (shape, fill) =>
+    `<path d="M${shape.poly.map(p => f(p[0]) + ' ' + f(p[1])).join('L')}Z" fill="${fill}"/>` +
+    `<circle cx="${f(shape.head[0])}" cy="${f(shape.head[1])}" r="${f(shape.head[2])}" fill="${fill}"/>`;
+  let g = '';
+  for (const p of paths) { const b = brushOf(p); g += draw(brushShape(b, R, (b.closed ? 0.74 : 0.48) * R), BRUSH.road); }
+  for (const p of paths) { const b = brushOf(p); g += draw(brushShape(b, 0.70 * R, (b.closed ? 0.52 : 0.26) * R), BRUSH.ink); }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f(vx)} ${f(vy)} ${f(s)} ${f(s)}">${g}</svg>`;
+}
 const ROAD = 62;        // 길 너비 (1000×700 좌표 단위)
 const FILL = 44;        // 채워지는 선 너비
 const ICON = 62;        // 출발/도착 그림 크기
@@ -92,7 +165,11 @@ export function initPractice({ toast, goHome }) {
 
   // 코스별로 한 번만 구워 둔다 (경로 리샘플링은 다시 할 이유가 없다)
   const baked = {};
-  for (const [id, c] of Object.entries(COURSES)) baked[id] = c.levels.map(L => buildLevel(L));
+  // 음절로 나뉜 코스(이름 쓰기)는 음절마다 굽는다 — syls[k] 가 판 하나다
+  const bake = (c) => c.levels.map(L => c.syl
+    ? { ...L, syls: L.syllables.map(s => buildLevel({ ...s, id: L.id + ':' + s.ch, name: s.ch })) }
+    : buildLevel(L));
+  for (const [id, c] of Object.entries(COURSES)) baked[id] = bake(c);
 
   let course = COURSES.trace, courseId = 'trace', built = baked.trace;
   let done = new Set();
@@ -101,6 +178,10 @@ export function initPractice({ toast, goHome }) {
   let OX = 0, OY = 0;                   // 내용을 종이 가운데로 옮기는 원점
   const clear = (ctx) => ctx.clearRect(-OX, -OY, W, H);
   let li = 0, level = built[0], tracer = null;
+  /* entry = 칩 하나(별·진행 기록의 단위). 보통은 level 과 같고, 이름 쓰기만
+     entry = 이름 · level = 지금 쓰는 음절(entry.syls[si]) 이다. */
+  let entry = built[0];
+  let si = 0, sylDone = new Set(), sylTimer = 0;
   let filled = [];                      // 획별로 어디까지 칠했는지
   let drawing = false;
   let raf = 0, advanceTimer = 0, lastBeep = 0;
@@ -158,6 +239,7 @@ export function initPractice({ toast, goHome }) {
   const boxPad = () => Math.max(course.road ?? ROAD, course.icon ?? ICON) / 2 + 12;
 
   function courseBox(id = courseId) {
+    if (COURSES[id].box) return COURSES[id].box;
     if (boxes[id]) return boxes[id];
     const pts = [];
     for (const L of baked[id]) pts.push(...pointsOf(L));
@@ -169,12 +251,14 @@ export function initPractice({ toast, goHome }) {
     if (!fit) return;                                  // 아직 화면에 안 붙었다
     // 크기는 코스 전체 상자로 정하고(단계마다 글자가 커졌다 작아졌다 하면
     // 안 된다), 자리는 이 단계의 상자로 잡는다 — 늘 종이 한가운데.
-    const b = boxOf(pointsOf(level), boxPad());
+    // 이름 쓰기는 고정 상자 — 음절이 바뀔 때 판·기둥이 움직이면 안 된다.
+    const b = course.box ?? boxOf(pointsOf(level), boxPad());
     fit.OX = Math.round(fit.W / 2 - (b.x + b.w / 2) * fit.S);
     fit.OY = Math.round(fit.H / 2 - (b.y + b.h / 2) * fit.S);
 
     const same = fit.W === W && fit.H === H && fit.S === S && fit.OX === OX && fit.OY === OY;
     W = fit.W; H = fit.H; S = fit.S; OX = fit.OX; OY = fit.OY;
+    placeNameUI();
     if (same) return;
     for (const cv of [cGuide, cFill, cInk, cFx]) {
       cv.width = W; cv.height = H;                     // 크기를 넣으면 변환이 초기화된다
@@ -222,7 +306,21 @@ export function initPractice({ toast, goHome }) {
       }
     }
 
-    if (course.guide) {                                 // 따라갈 길 + 점선
+    if (course.guide && course.brush) {
+      /* 이름 쓰기(4c 붓 끝): 붓 모양 길을 전부 깔고, 그 위에 가운데 점선.
+         점선 치수는 시안(R 46 에서 굵기 3.5 · 2/10)을 R 에 비례해 키운다.
+         다 쓴 획의 점선은 먹 붓 획이 덮는다. */
+      const R = roadW(), k = R / 46;
+      gctx.fillStyle = BRUSH.road;
+      for (const p of level.paths) {
+        const b = brushOf(p);
+        fillBrush(gctx, brushShape(b, R, (b.closed ? 0.74 : 0.48) * R), S);
+      }
+      gctx.setLineDash([2 * k * S, 10 * k * S]);
+      gctx.strokeStyle = BRUSH.dash; gctx.lineWidth = 3.5 * k * S;
+      for (const p of level.paths) { pathTo(gctx, p, 0, p.length - 1); gctx.stroke(); }
+      gctx.setLineDash([]);
+    } else if (course.guide) {                          // 따라갈 길 + 점선
       for (const p of level.paths) {
         pathTo(gctx, p, 0, p.length - 1);
         gctx.strokeStyle = '#f0e7d3'; gctx.lineWidth = roadW() * S; gctx.stroke();
@@ -291,6 +389,7 @@ export function initPractice({ toast, goHome }) {
 
   /** 새로 지나온 구간만 덧칠한다 */
   function paintProgress() {
+    if (course.brush) return paintBrush();
     fctx.lineCap = 'round'; fctx.lineJoin = 'round';
     fctx.lineWidth = fillW() * S;
     const upto = Math.min(tracer.stroke, level.paths.length - 1);
@@ -310,6 +409,21 @@ export function initPractice({ toast, goHome }) {
     }
   }
 
+  /** 4c 붓 끝: 먹색 붓 획이 시작점부터 자란다. 외곽선은 이어 그릴 수 없어서
+      (끝으로 갈수록 가늘어지는 모양이 진행에 따라 달라진다) 통째로 다시 칠한다 —
+      획 몇 개 · 점 수백 개라 가볍다 */
+  function paintBrush() {
+    clear(fctx);
+    fctx.fillStyle = BRUSH.ink;
+    const R = roadW(), upto = Math.min(tracer.stroke, level.paths.length - 1);
+    for (let i = 0; i <= upto; i++) {
+      const p = level.paths[i], b = brushOf(p);
+      const frac = i < tracer.stroke ? 1 : b.cum[tracer.index] / b.cum[b.cum.length - 1];
+      if (!(frac > 0)) continue;
+      fillBrush(fctx, brushShape(b, 0.70 * R, (b.closed ? 0.52 : 0.26) * R, frac), S);
+    }
+  }
+
   /** 출발/도착 그림, 획 번호 */
   function drawFx(now = performance.now()) {
     clear(xctx);
@@ -319,7 +433,36 @@ export function initPractice({ toast, goHome }) {
     // 획이 여러 개면 획 번호를 붙인다 (한글·숫자 획순의 핵심 안내).
     // ㄷ·ㄹ·ㅌ·ㅅ·5 처럼 획의 시작점이 겹치는 글자가 있어서, 겹치면
     // 그 획을 따라 조금 밀어 놓는다 — 번호가 포개지면 획순을 못 읽는다.
-    if (level.paths.length > 1) {
+    if (course.syl) {
+      /* 이름 쓰기(4c): 아직 안 쓴 획마다 시작점에 번호 — 지금 획은 주황, 남은 획은
+         베이지. 다 쓴 획은 번호를 뗀다(먹 붓 획이 남는다). 아직 안 그었으면
+         연필 대신 번호가 "여기서 시작" 이다 (연필은 움직이기 시작하면 나온다).
+         뒤 획부터 그려서 지금 획 번호가 맨 위에 온다. */
+      if (!tracer.finished) {
+        const R = badgeR(), k = roadW() / 46;
+        xctx.font = `800 ${R * 1.2 * S}px system-ui,-apple-system,sans-serif`;
+        xctx.textAlign = 'center'; xctx.textBaseline = 'middle';
+        xctx.lineWidth = 3 * k * S; xctx.strokeStyle = '#fff';
+        // ㅈ·ㅅ 처럼 두 획이 한 점에서 갈라지면 번호가 포개진다 — 뒤 획 번호를
+        // 그 획을 따라 조금 밀어 둔다 (지금 획 번호는 늘 제자리)
+        const at = [], placed = [];
+        for (let i = tracer.stroke; i < level.paths.length; i++) {
+          const p2 = level.paths[i];
+          let j = 0;
+          while (j < p2.length - 1 &&
+                 placed.some(b => Math.hypot(b.x - p2[j].x, b.y - p2[j].y) < R * 2.2)) j++;
+          placed.push(at[i] = p2[j]);
+        }
+        for (let i = level.paths.length - 1; i >= tracer.stroke; i--) {
+          const a = at[i];
+          xctx.fillStyle = i === tracer.stroke ? BRUSH.cur : BRUSH.next;
+          xctx.beginPath(); xctx.arc(a.x * S, a.y * S, R * S, 0, 6.283);
+          xctx.fill(); xctx.stroke();
+          xctx.fillStyle = '#fff';
+          xctx.fillText(String(i + 1), a.x * S, a.y * S + 0.08 * R * S);
+        }
+      }
+    } else if (level.paths.length > 1) {
       const R = badgeR(), placed = [];
       for (let i = 0; i < level.paths.length; i++) {
         const p2 = level.paths[i];
@@ -339,7 +482,10 @@ export function initPractice({ toast, goHome }) {
 
     const goal = p[p.length - 1];
     const goalName = level.to ?? course.to;
-    if (goalName) emoji(xctx, goalName, goal.x * S, goal.y * S, iconSz() * S);
+    // 이름 쓰기는 시작점 번호가 안내라서, 끝이 시작과 겹치는 획(ㅇ·짧은 ㅎ 꼭지)이면
+    // 도착 별을 빼서 번호를 가리지 않게 한다
+    const hideGoal = course.syl && Math.hypot(goal.x - p[0].x, goal.y - p[0].y) < badgeR() * 3;
+    if (goalName && !hideGoal) emoji(xctx, goalName, goal.x * S, goal.y * S, iconSz() * S);
 
     if (!tracer.finished) {
       const head = tracer.head();
@@ -349,7 +495,8 @@ export function initPractice({ toast, goHome }) {
         xctx.strokeStyle = '#3fb950'; xctx.lineWidth = 5 * S;
         xctx.beginPath(); xctx.arc(head.x * S, head.y * S, iconSz() * 0.72 * S * pulse, 0, 6.283); xctx.stroke();
       }
-      emoji(xctx, level.from ?? course.from ?? '✏️', head.x * S, head.y * S, iconSz() * S);
+      if (!(course.syl && tracer.index === 0))
+        emoji(xctx, level.from ?? course.from ?? '✏️', head.x * S, head.y * S, iconSz() * S);
     }
 
     /* 잘못 간 자리의 ✗ — 자석을 껐을 때만 나온다. 1.4초 동안 옅어진다 */
@@ -426,20 +573,34 @@ export function initPractice({ toast, goHome }) {
         drawGuide();
       }
     }
-    if (r.strokeDone || r.allDone) {
-      // 이름 쓰기: 방금 끝낸 획이 글자의 마지막 획이면 그 글자를 읽는다
-      const just = (r.allDone ? level.paths.length : tracer.stroke) - 1;
-      if (course.full && level.sylSay?.[just]) sayOnLift = level.sylSay[just];
-    }
     if (r.strokeDone && !r.allDone) sfx.strokeDone(tracer.stroke, level.paths.length);
-    if (r.allDone) finish();
+    if (r.allDone) course.syl ? sylFinish() : finish();
     else if (r.advanced || r.strokeDone) drawFx();
     return r;
   }
 
+  /** 이름 쓰기: 음절 하나를 다 썼다. 그 글자를 읽고(펜을 뗄 때), 기둥의 칸을
+      "완료" 로 바꾸고, 잠깐 보여 준 뒤 글자가 그 칸으로 줄어들며 들어간다.
+      남은 음절이 없으면 이름 완성(finish). */
+  function sylFinish() {
+    sayOnLift = level.name;                     // 음절 글자 ("주")
+    sylDone.add(si);
+    paintPillar();
+    const n = entry.syls.length;
+    let next = -1;
+    for (let d = 1; d < n && next < 0; d++) if (!sylDone.has((si + d) % n)) next = (si + d) % n;
+    if (next < 0) { finish(); return; }
+    if (!strict) clear(ictx);
+    vox?.stop(); vox = null;
+    sfx.strokeDone(sylDone.size, n);
+    drawFx();
+    clearTimeout(sylTimer);
+    sylTimer = setTimeout(() => { flyToTile(si); openSyl(next); }, 420);
+  }
+
   function finish() {
-    if (!done.has(level.id)) {
-      done.add(level.id);
+    if (!done.has(entry.id)) {
+      done.add(entry.id);
       localStorage.setItem(course.key, JSON.stringify([...done]));
       buildStrip();
     }
@@ -451,9 +612,10 @@ export function initPractice({ toast, goHome }) {
     // 펜을 떼는 pointerup(제스처 안)에서 읽도록 표시만 해 둔다.
     // 이름 쓰기(full)는 마지막 글자 읽기(feed 에서 예약됨)를 두고,
     // 전체 이름은 📣 버튼으로 듣는다.
-    if (course.lang && !course.full) sayOnLift = level.say ?? level.name;
+    if (course.lang && !course.full) sayOnLift = entry.say ?? entry.name;
     celebrate();
     drawFx();                         // 출발 그림을 치운다 (도착했으니 도착 그림만 남는다)
+    paintPillar();                    // 이름 쓰기: 큰 얼굴 옆에 별
     toast('잘했어요! 🎉');
     clearTimeout(advanceTimer);
     advanceTimer = setTimeout(() => {                 // 다음 단계로 자동으로 넘어간다
@@ -554,14 +716,12 @@ export function initPractice({ toast, goHome }) {
   });
 
   /* ── 단계 이동 ────────────────────────────────────────── */
-  function openLevel(i) {
-    clearTimeout(advanceTimer);
-    li = Math.max(0, Math.min(built.length - 1, i));
-    level = built[li];
+  /** 지금 판(level)을 새로 깐다 — 단계를 열 때, 이름 쓰기는 음절을 옮길 때도 */
+  function loadTarget() {
+    level = course.syl ? entry.syls[si] : entry;
     tracer = createTracer(level.paths, { tol: level.tol ?? course.tol });
     partyStop();
     drawing = false;
-    sayOnLift = null;
     vox?.stop(); vox = null;
     inkKept = []; inkNow = []; inkOk = 0; xmark = null;
     dotsHit = 0;
@@ -574,7 +734,26 @@ export function initPractice({ toast, goHome }) {
       }
       return best;
     }).filter((v, i) => i > 0);                           // 1번 점은 출발점이라 뺀다
-    localStorage.setItem(course.key + ':at', level.id);
+  }
+
+  /** 이름 쓰기: k 번째 음절로 판을 바꾼다 (자동으로 넘어갈 때 · 기둥 칸을 눌렀을 때) */
+  function openSyl(k) {
+    clearTimeout(sylTimer);
+    si = k;
+    loadTarget();
+    paintPillar();
+    layout();
+    redrawAll();
+  }
+
+  function openLevel(i) {
+    clearTimeout(advanceTimer); clearTimeout(sylTimer);
+    li = Math.max(0, Math.min(built.length - 1, i));
+    entry = built[li];
+    si = 0; sylDone = new Set();
+    sayOnLift = null;
+    loadTarget();
+    localStorage.setItem(course.key + ':at', entry.id);
     // 단계를 열면 무엇을 쓸지 먼저 읽어 준다 ("기역" → 아이가 따라 쓴다).
     // 여는 경로(홈 카드·칩·◀▶)가 전부 click 이라 iOS 소리 권한이 있고,
     // 여기서 한 번 성공하면 세션이 풀려 완성 읽기(비동기)도 나온다.
@@ -584,28 +763,31 @@ export function initPractice({ toast, goHome }) {
     // quiet = 홈 카드가 방금 안내말("숫자를 써 보자")을 했다는 뜻. 그 위로
     // 글자를 읽으면 방금 한 말이 잘린다 (클립은 새로 틀 때 앞엣것을 끊는다).
     if (course.lang && !quiet) {
-      if (!course.full) say(level.say ?? level.name, course.lang);
+      if (!course.full) say(entry.say ?? entry.name, course.lang);
       else if (course.intro && !introSaid.has(courseId)) {
         introSaid.add(courseId);
         say(course.intro, course.lang);
       }
     }
     // 생각 놀이(미로·점 잇기)는 칩 이름을 영어로 읽는다 — 안내말이 끝난 뒤에.
-    if (course.en) sayAfter(enName(level.name), 'en-US');
+    if (course.en) sayAfter(enName(entry.name), 'en-US');
     const sayBtn = $('btn-trace-say');
     sayBtn.hidden = !course.full;
     sayBtn.disabled = false;                    // 언제든 눌러서 들을 수 있다
-    $('trace-name').textContent = level.name;
+    $('trace-name').textContent = entry.name;
     $('btn-trace-prev').disabled = li === 0;
     $('btn-trace-next').disabled = li === built.length - 1;
     for (const el of document.querySelectorAll('#trace-strip .lvl'))
-      el.classList.toggle('is-on', el.dataset.lvl === level.id);
+      el.classList.toggle('is-on', el.dataset.lvl === entry.id);
+    buildPillar();
     layout();                                   // 이 단계에 맞춰 자리를 다시 잡는다
     redrawAll();
   }
 
   function again() {
     tracer.reset();
+    clearTimeout(sylTimer);
+    if (course.syl) { sylDone.delete(si); paintPillar(); }   // 이름 쓰기: 지금 음절만 지운다
     partyStop();
     inkKept = []; inkNow = []; inkOk = 0; xmark = null;
     dotsHit = 0;
@@ -631,22 +813,123 @@ const FACE_BASE = 'https://stepersjmj.synology.me:28443/mjimage/upload/face/';
 const FACE_EXT = ['jpg', 'png'];
 const faceURL = (name, k) => FACE_BASE + encodeURIComponent(name) + '.' + FACE_EXT[k];
 
-/** 사진이 있으면 칩의 아이콘을 그 사진으로 갈아 끼운다 (없으면 아무 일 없음) */
-function tryFace(chip, name) {
-  let k = 0;
-  const im = new Image();
-  im.className = 'thumb face';
-  im.alt = '';
-  im.onload = () => {
-    chip.querySelector('.ico')?.replaceWith(im);
-    // 얼굴이 붙으면 이름 글자는 뺀다. 글자를 못 읽는 나이라 얼굴이
-    // 훨씬 잘 통하고, 뺀 자리만큼 사진을 크게 쓸 수 있다.
-    chip.querySelector('.lbl')?.remove();
-    chip.classList.add('has-face');
-  };
-  im.onerror = () => { if (++k < FACE_EXT.length) im.src = faceURL(name, k); };
-  im.src = faceURL(name, 0);
+/* 한 사람의 사진 주소를 한 번만 알아낸다 (jpg → png). 칩과 진행 기둥의
+   큰 얼굴이 같이 쓴다. 없으면(null) 기억하지 않는다 — NAS 가 잠깐 꺼져
+   있었을 수 있으니 다음에 칩을 다시 만들 때 또 물어본다. */
+const faceCache = new Map();
+function faceSrc(name) {
+  if (!faceCache.has(name)) faceCache.set(name, new Promise(res => {
+    let k = 0;
+    const im = new Image();
+    im.onload = () => res(im.src);
+    im.onerror = () => { if (++k < FACE_EXT.length) im.src = faceURL(name, k); else res(null); };
+    im.src = faceURL(name, 0);
+  }).then(src => { if (!src) faceCache.delete(name); return src; }));
+  return faceCache.get(name);
 }
+
+/** 얼굴 동그라미(el)에 사진을 얹는다. 없으면 색 원 + 이름 끝 두 글자 그대로 */
+function faceInto(el, name) {
+  el.dataset.who = name;
+  el.querySelector('.face-img')?.remove();
+  faceSrc(name).then(src => {
+    if (!src || el.dataset.who !== name) return;        // 그사이 다른 사람으로 바뀌었다
+    const im = new Image();
+    im.className = 'face-img'; im.alt = ''; im.src = src;
+    el.querySelector('.face-img')?.remove();
+    el.append(im);
+  });
+}
+
+/** 얼굴 동그라미 마크업 — 가족 링(--ring) · 대신 쓰는 색(--face) · 끝 두 글자 */
+const faceHtml = (L, cls) =>
+  `<span class="face ${cls}" style="--ring:${L.ring};--face:${L.face}"><span class="face-txt">${L.short}</span></span>`;
+
+  /* ── 이름 쓰기: 진행 기둥 · 판 (3c) ───────────────────────
+     기둥 = 큰 얼굴 + 음절 칸(완료 / 지금 / 남음). 판 = 글자 뒤 둥근 크림 판.
+     둘 다 DOM 이다 — 판을 길 레이어(t-guide)에 칠하면 그 아래 아이 자국
+     (t-ink)이 통째로 가려진다. 자리는 layout() 이 캔버스 좌표로 맞춰 준다. */
+  const pillar = $('trace-pillar'), board = $('trace-board');
+  const pFace = pillar.querySelector('.np-face'), pTiles = pillar.querySelector('.np-tiles');
+  // 기둥을 누르는 건 그리기가 아니다 — 종이(attachPen)로 내려가지 않게
+  pillar.addEventListener('pointerdown', (e) => e.stopPropagation());
+  pillar.querySelector('.np-star').innerHTML = STAR;
+
+  function buildPillar() {
+    pillar.hidden = board.hidden = !course.syl;
+    if (!course.syl) return;
+    pFace.style.setProperty('--ring', entry.ring);
+    pFace.style.setProperty('--face', entry.face);
+    pFace.querySelector('.face-txt').textContent = entry.short;
+    faceInto(pFace, entry.name);
+    pTiles.innerHTML = '';
+    entry.syls.forEach((s, k) => {
+      const t = document.createElement('button');
+      t.type = 'button'; t.className = 'np-tile'; t.textContent = s.name;
+      t.addEventListener('click', () => {
+        sfx.tap();
+        say(s.name, course.lang);                 // click 안이라 iOS 에서도 소리가 난다
+        sayOnLift = null;
+        sylDone.delete(k);                        // 다 쓴 글자를 골랐으면 다시 쓰는 것이다
+        openSyl(k);
+      });
+      pTiles.appendChild(t);
+    });
+    paintPillar();
+  }
+
+  function paintPillar() {
+    if (!course.syl) return;
+    [...pTiles.children].forEach((t, k) => {
+      // 다 쓴 칸은 먹 붓 글자(4c), 나머지는 주아 글자 — 작은 칸에선 붓 길이 뭉개진다
+      const on = sylDone.has(k);
+      if (on !== t.classList.contains('is-done'))
+        t.innerHTML = on ? brushSvg(entry.syls[k].paths, roadW()) : entry.syls[k].name;
+      t.classList.toggle('is-done', on);
+      t.classList.toggle('is-cur', k === si && !sylDone.has(k));
+    });
+    pillar.classList.toggle('is-done', done.has(entry.id));
+  }
+
+  /** 캔버스 좌표(1000×700)의 기둥·판 자리를 CSS px 로 옮긴다 */
+  function placeNameUI() {
+    if (!course.syl || !W) return;
+    const u = S / DPR;                              // 좌표 1 = CSS px
+    board.style.left = (OX / DPR + BOARD.x * u) + 'px';
+    board.style.top = (OY / DPR + BOARD.y * u) + 'px';
+    board.style.width = board.style.height = (BOARD.s * u) + 'px';
+    board.style.borderRadius = (BOARD.r * u) + 'px';
+    board.style.borderWidth = Math.max(2, 4 * u) + 'px';
+    // 기둥은 시안 px 그대로 만들어 두고 키운다 (시안 1px = 좌표 DESIGN_PX)
+    pillar.style.left = (OX / DPR + PILLAR.x * u) + 'px';
+    pillar.style.top = (OY / DPR + PILLAR.y * u) + 'px';
+    pillar.style.transform = `translate(-50%,-50%) scale(${DESIGN_PX * u})`;
+  }
+
+  /** 다 쓴 글자가 기둥의 제 칸으로 줄어들며 들어간다 (0.35초).
+      지나온 길(t-fill) 한 장을 찍어 떠 보내고, 그 뒤에서 다음 음절이 열린다. */
+  function flyToTile(k) {
+    const tile = pTiles.children[k];
+    if (!tile || !W || !Element.prototype.animate) return;
+    const snap = document.createElement('canvas');
+    snap.width = W; snap.height = H; snap.className = 'np-fly';
+    snap.getContext('2d').drawImage(cFill, 0, 0);
+    paper.appendChild(snap);
+    const pr = paper.getBoundingClientRect(), tr = tile.getBoundingClientRect();
+    const u = S / DPR;
+    const cx = OX / DPR + (BOARD.x + BOARD.s / 2) * u, cy = OY / DPR + (BOARD.y + BOARD.s / 2) * u;
+    const tx = tr.left - pr.left + tr.width / 2, ty = tr.top - pr.top + tr.height / 2;
+    const k2 = (tr.width * 0.8) / (BOARD.s * u);
+    snap.style.transformOrigin = `${cx}px ${cy}px`;
+    const a = snap.animate([
+      { transform: 'none', opacity: 1 },
+      { transform: `translate(${tx - cx}px, ${ty - cy}px) scale(${k2})`, opacity: 0.2 }
+    ], { duration: 350, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' });
+    a.onfinish = a.oncancel = () => snap.remove();
+    // 탭이 숨으면 애니메이션 시계가 멈춰 onfinish 가 안 온다 — 그러면 다 쓴 글자가
+    // 다음 음절 위에 겹친 채 남는다. 시간이 지나면 그냥 걷는다.
+    setTimeout(() => snap.remove(), 700);
+  }
 
   function buildStrip() {
     const strip = $('trace-strip');
@@ -657,7 +940,8 @@ function tryFace(chip, name) {
       // lbl 이 따로 있으면 짝을 보여 주는 칩이다 (영어: 위 A, 아래 a).
       // 좁은 화면에서 라벨을 숨기는 규칙에서 .pair 는 빠진다 — 소문자가
       // 이름표가 아니라 내용이라 사라지면 안 된다.
-      b.className = 'lvl' + (L.lbl ? ' pair' : '') + (L.id === level?.id ? ' is-on' : '');
+      b.className = 'lvl' + (L.lbl ? ' pair' : '') + (course.photos ? ' face-chip' : '') +
+                    (L.id === entry?.id ? ' is-on' : '');
       b.dataset.lvl = L.id;
       if (L.hard) b.dataset.hard = L.hard;      // 난이도 색 띠 (선 긋기만 있다)
       // 선 긋기·미로 칩은 SVG 가 있다 (icons.js 의 LVL_PATHS).
@@ -667,9 +951,12 @@ function tryFace(chip, name) {
                                       : lvlIcon(courseId, L.id, course.chip ?? 32);
       // 그 밖의 이모지(이름 쓰기의 가족 하트)도 Color 그림으로 — 없으면 Flat, 그것도 없으면 글자.
       const pic = art || emojiArtHtml(L.ico, 28);
-      b.innerHTML = `<span class="ico${pic ? ' art' : ''}">${pic || L.ico}</span>` +
-                    `<span class="lbl">${L.lbl ?? L.name}</span>` +
-                    (done.has(L.id) ? `<span class="star">${STAR}</span>` : '');
+      const star = done.has(L.id) ? `<span class="star">${STAR}</span>` : '';
+      /* 이름 쓰기 칩 = 얼굴 칩. 이름 글자는 빼고 둥근 얼굴(사진, 없으면 색 원 +
+         끝 두 글자)만 — 가족은 얼굴 둘레 색 링으로 가른다 (3c) */
+      b.innerHTML = course.photos ? faceHtml(L, 'chip-face') + star
+        : `<span class="ico${pic ? ' art' : ''}">${pic || L.ico}</span>` +
+          `<span class="lbl">${L.lbl ?? L.name}</span>` + star;
       b.addEventListener('click', () => {
         sfx.tap();
         /* 사진 칩은 누른 그 자리에서 이름을 읽어 준다 — 얼굴과 이름을
@@ -683,7 +970,7 @@ function tryFace(chip, name) {
         }
         openLevel(i);
       });
-      if (course.photos) tryFace(b, L.name);
+      if (course.photos) faceInto(b.querySelector('.face'), L.name);
       strip.appendChild(b);
     });
   }
@@ -704,13 +991,13 @@ function tryFace(chip, name) {
   // 아래 이름표를 누르면 읽어 준다 — 아이가 듣고 싶을 때 다시 듣는 용도이자,
   // 터치 안에서 도는 가장 확실한 TTS 경로다
   $('trace-name').addEventListener('click', () => {
-    if (course.lang) say(level.say ?? level.name, course.lang);
+    if (course.lang) say(entry.say ?? entry.name, course.lang);
   });
 
   // 📣 전체 듣기 — 언제든 누르면 전체 이름을 읽어 준다
   $('btn-trace-say').addEventListener('click', () => {
     sfx.tap();
-    say(level.say ?? level.name, course.lang ?? 'ko-KR');
+    say(entry.say ?? entry.name, course.lang ?? 'ko-KR');
   });
 
   /* 자석 버튼 — 미로에서만 나온다 (course.magnetKey).
@@ -736,7 +1023,7 @@ function tryFace(chip, name) {
                  : '자석을 켰어요 — 길에서 벗어나도 괜찮아요');
   });
 
-  $('btn-trace-home').addEventListener('click', () => { clearTimeout(advanceTimer); goHome(); });
+  $('btn-trace-home').addEventListener('click', () => { clearTimeout(advanceTimer); clearTimeout(sylTimer); goHome(); });
   $('btn-trace-again').addEventListener('click', again);
   $('btn-trace-prev').addEventListener('click', () => { sfx.tap(); openLevel(li - 1); });
   $('btn-trace-next').addEventListener('click', () => { sfx.tap(); openLevel(li + 1); });
@@ -762,7 +1049,7 @@ function tryFace(chip, name) {
       // 열 때마다 새로 만드는 코스(미로)는 여기서 다시 굽는다
       if (course.fresh) {
         course.levels = course.fresh();
-        baked[courseId] = course.levels.map(L => buildLevel(L));
+        baked[courseId] = bake(course);
         delete boxes[courseId];                 // 상자도 다시 재 둔다
       }
       built = baked[courseId];
@@ -777,7 +1064,7 @@ function tryFace(chip, name) {
         const next = built.findIndex(L => !done.has(L.id));
         if (next >= 0) i = next;
       }
-      level = built[i];
+      entry = level = built[i];
       buildStrip();
       openLevel(i);
       quiet = false;                            // 다음부터(칩·◀▶)는 평소대로 읽는다

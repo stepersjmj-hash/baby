@@ -45,7 +45,7 @@
 }
 .home-head h1,.card .name,.group-name,.panel-head h2,.sheet-inner h2,.lvl-name,
 .toast,.home-btn.is-pill,.rbtn.wide,.page-card .name,.hand-card .nm,.opt-card .nm,.act-chip .nm,
-.video-empty,.av-opt .nm{
+.video-empty,.av-opt .nm,.face-txt,.np-tile{
   font-family:"Jua",var(--font);
   font-weight:400 !important;font-synthesis:none;
 }
@@ -383,10 +383,42 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .lvl.pair .ico{font-size:23px}
 .lvl.pair .lbl{font-size:19px;opacity:.75;line-height:1.05}
 .lvl .star{position:absolute;top:-4px;right:-4px;font-size:15px}
-/* 이름 칩의 얼굴 사진 — 가로 썸네일(퍼즐)과 달리 정사각으로 자른다.
-   사진이 붙은 칩은 이름 글자를 빼므로(trace/index.js) 그만큼 크게 쓴다. */
-.lvl .thumb.face{width:42px;height:42px;border-radius:12px}
-.lvl.has-face .thumb.face{width:56px;height:56px;border-radius:15px}
+/* ── 이름 쓰기 (3c "한 글자씩") ──
+   얼굴 = 둥근 사진. 사진이 없으면 사람마다 정한 색 원(--face) + 이름 끝 두 글자.
+   가족은 얼굴 둘레 색 링(--ring)으로 가른다 — 예전 칩 아래 색 띠 대신. */
+.face{
+  position:relative;flex-shrink:0;border-radius:50%;background:var(--face);
+  display:flex;align-items:center;justify-content:center;color:#fff;
+}
+.face .face-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+                border-radius:50%;pointer-events:none;-webkit-user-drag:none}
+.lvl .chip-face{width:52px;height:52px;box-shadow:0 0 0 3px var(--ring)}
+.chip-face .face-txt{font-size:20px}
+.lvl.face-chip .star{z-index:1}
+
+/* 글자 뒤 판 — 캔버스 아래(z 0)에 깐다. 길 레이어에 칠하면 아이 자국이 가려진다 */
+.name-board{position:absolute;z-index:0;box-sizing:border-box;
+            background:#fff8ec;border:4px solid #f0e2cc;pointer-events:none}
+/* 왼쪽 진행 기둥 — 크기는 시안 px 그대로 두고 러너가 scale 로 맞춘다 */
+.name-pillar{position:absolute;z-index:5;display:flex;flex-direction:column;
+             align-items:center;gap:14px;transform-origin:50% 50%}
+.np-face{width:120px;height:120px;box-shadow:0 0 0 5px #fff,0 0 0 8px var(--ring)}
+.np-face .face-txt{font-size:48px}
+.np-face .np-star{position:absolute;top:-10px;right:-14px;width:40px;height:40px;
+                  z-index:1;display:none}
+.np-face .np-star svg{width:100%;height:100%}
+.name-pillar.is-done .np-star{display:block}
+.np-tiles{display:flex;flex-direction:column;gap:10px;align-items:center}
+.np-tile{
+  width:70px;height:70px;border-radius:20px;box-sizing:border-box;
+  background:#f6efe2;border:3px solid transparent;color:#c9b88f;
+  font-size:40px;line-height:1;padding:0;cursor:pointer;
+  transition:background .2s,border-color .2s,color .2s;
+}
+.np-tile.is-done{background:#fff8ec;border-color:#eadfca}
+.np-tile svg{display:block;width:100%;height:100%;pointer-events:none}   /* 다 쓴 글자 = 먹 붓 획 (4c) */
+.np-tile.is-cur{background:var(--sel-bg);border-color:var(--sel-br);color:#3a2f22}
+.np-fly{position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none}
 .lvl .thumb{width:38px;height:28px;object-fit:cover;border-radius:8px;display:block;
             pointer-events:none;background:#e9dfca}
 .lvl.is-on{background:var(--sel-bg);border-color:var(--sel-br)}
@@ -476,8 +508,9 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   .lvl{width:56px;min-width:56px}
   .tool .lbl,.lvl .lbl{display:none}
   .lvl.pair .lbl{display:block;font-size:17px}
-  /* 칩이 56 으로 좁아지므로 얼굴도 같이 줄인다 (안 그러면 칩 밖으로 넘친다) */
-  .lvl.has-face .thumb.face{width:48px;height:48px;border-radius:13px}
+  /* 칩이 56 으로 좁아지므로 얼굴도 같이 줄인다 (링까지 칩 안에 들어가게) */
+  .lvl .chip-face{width:44px;height:44px}
+  .chip-face .face-txt{font-size:17px}
   .lvl-name{min-width:80px;font-size:17px}
   :root{--tap:60px}
 }

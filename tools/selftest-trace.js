@@ -11,7 +11,9 @@
     '한글':    [(await import('/js/trace/hangul.js' + q)).HANGUL, 40],
     '숫자':    [(await import('/js/trace/numbers.js' + q)).NUMBERS, 40],
     '영어':    [(await import('/js/trace/english.js' + q)).ENGLISH, 40],
-    '이름':    [(await import('/js/trace/names.js' + q)).NAMES, 28],
+    // 이름 쓰기는 음절 하나가 판 하나다 (3c "한 글자씩") — 음절마다 시험한다
+    '이름':    [(await import('/js/trace/names.js' + q)).NAMES.flatMap(N =>
+                  N.syllables.map(s => ({ ...s, name: N.name + '·' + s.ch }))), 32],
     '미로':    [(await import('/js/trace/maze.js' + q)).MAZES, 40],
     '점 잇기': [(await import('/js/trace/dots.js' + q)).DOTS, 60]
   };
@@ -129,7 +131,29 @@
              (bad.length ? `FAIL → ${bad.join(' ')}` : 'OK (해답이 벽을 안 지난다)'));
   }
 
-  // 6) 화면 — 지금 열려 있는 코스의 단계 칩과 캔버스
+  // 6) 이름 쓰기 — 자모 사이(가운데 선끼리)가 블록의 0.12 이상 떨어져야 한다
+  //    (4c 붓 끝 가이드 원칙 ②). 붓 획은 시작이 굵어서 가까우면 붙어 보인다.
+  //    모음끼리(ㅐ·ㅚ·ㅢ·ㅝ — 한 덩어리 모음)는 뺀다.
+  {
+    const N = await import('/js/trace/names.js' + q);
+    const lim = 0.12 * N.SYL_BLOCK, bad = [];
+    let worst = 1e9;
+    const pts = (part) => part.strokes.flatMap(fn => Array.from({ length: 97 }, (_, i) => fn(i / 96)));
+    for (const ch of N.SYLLABLES) {
+      const parts = N.sylParts(ch).map(p => ({ ...p, pts: pts(p) }));
+      for (let a = 0; a < parts.length; a++)
+        for (let b = a + 1; b < parts.length; b++) {
+          if (parts[a].vowel && parts[b].vowel) continue;
+          let d = 1e9;
+          for (const p of parts[a].pts) for (const r of parts[b].pts) d = Math.min(d, Math.hypot(p.x - r.x, p.y - r.y));
+          worst = Math.min(worst, d / N.SYL_BLOCK);
+          if (d < lim) bad.push(`${ch}(${parts[a].jamo}-${parts[b].jamo} ${(d / N.SYL_BLOCK).toFixed(3)})`);
+        }
+    }
+    log.push(`이름 자모 틈:      ${bad.length ? `FAIL → ${bad.join(' ')}` : `OK (가장 좁은 곳 ${worst.toFixed(3)} 블록)`}`);
+  }
+
+  // 7) 화면 — 지금 열려 있는 코스의 단계 칩과 캔버스
   const strip = document.getElementById('trace-strip');
   const cv = document.getElementById('t-guide');
   const on = document.getElementById('screen-trace')?.classList.contains('is-active');

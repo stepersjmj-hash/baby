@@ -131,11 +131,17 @@
   <!-- 연습판 -->
   <div class="stage" id="trace-stage">
     <div class="paper" id="trace-paper">
+      <!-- 이름 쓰기(3c)만: 글자 뒤 둥근 판 · 왼쪽 진행 기둥 (자리는 러너가 잡는다) -->
+      <div class="name-board" id="trace-board" hidden></div>
       <canvas id="t-ink"></canvas>
       <canvas id="t-guide"></canvas>
       <canvas id="t-fill"></canvas>
       <canvas id="t-fx"></canvas>
       <div class="paper-rings" aria-hidden="true"></div>
+      <div class="name-pillar" id="trace-pillar" hidden>
+        <span class="face np-face"><span class="face-txt"></span><span class="star np-star"></span></span>
+        <div class="np-tiles"></div>
+      </div>
     </div>
   </div>
 
