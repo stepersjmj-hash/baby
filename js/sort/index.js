@@ -15,7 +15,8 @@
 import { attachPen } from '../core/pen.js';
 import { fitPaper, setOrigin } from '../core/fit.js';
 import { createDrag } from '../core/dragdrop.js';
-import { sfx, say } from '../core/audio.js';
+import { sfx, say, sayAfter } from '../core/audio.js';
+import { enName } from '../core/english.js';
 import { STAR } from '../core/icons.js';
 import { drawArt, artHtml, onArtReady } from '../core/art.js';
 
@@ -229,6 +230,7 @@ export function initSort({ toast, goHome }) {
     for (const el of document.querySelectorAll('#sort-strip .lvl'))
       el.classList.toggle('is-on', el.dataset.lvl === level.id);
     say(level.ask);
+    sayAfter(enName(level.name), 'en-US');       // 질문 다음에 칩 이름을 영어로
     doLayout();
     redrawAll();
   }

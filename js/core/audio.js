@@ -344,6 +344,9 @@ fetch(new URL('../../assets/voice/manifest.json', import.meta.url))
   .catch(() => { /* 팩이 없으면 TTS 만 쓴다 */ });
 const clipBufs = new Map();
 let clipPlaying = null;
+let clipEnd = 0;           // 지금 클립이 끝나는 시각 (컨텍스트 시계) — sayAfter 가 기다린다
+let saying = Promise.resolve();   // 마지막 say() 의 클립 준비(받기·풀기)가 끝나는 때
+let afterTok = 0;          // 새 말이 나오면 올라간다 — 기다리던 sayAfter 는 포기한다
 
 async function playClip(file) {
   const a = ac();
@@ -362,6 +365,7 @@ async function playClip(file) {
     src.connect(master);
     src.start();
     clipPlaying = src;
+    clipEnd = a.currentTime + buf.duration;
     return true;
   } catch { return false; }
 }
@@ -445,14 +449,47 @@ export function audioState() {
    삼켜지고, 빈 발화 잠금 해제는 큐를 어지럽혔다.)
    진단 페이지에서 검증된 "resume + speak" 그대로만 쓴다. */
 export function say(text, lang = 'ko-KR') {
+  afterTok++;                                  // 기다리던 sayAfter 는 이 말에 자리를 내준다
   if (muted) return;
   const file = pack?.[lang + '|' + text];
   if (file) {                                  // 클립 우선, 실패하면 TTS 로
-    playClip(file).then(ok => { if (!ok) ttsSay(text, lang); });
+    saying = playClip(file).then(ok => { if (!ok) ttsSay(text, lang); });
     return;
   }
   ttsSay(text, lang);
 }
+
+/* ── 앞 말이 끝난 뒤에 말하기 ─────────────────────────────
+   생각 놀이는 단계를 열 때 이름을 영어로 읽는다. 그런데 그 순간엔
+   홈 카드 안내말("퍼즐을 맞춰 보자")이나 세어보기 질문이 막 나오고
+   있다 — 그냥 say 하면 클립이 앞엣것을 끊는다("한 번 열 때 한 마디").
+   그래서 앞 클립·TTS 가 끝나기를 기다렸다가 말한다.
+   기다리는 동안 다른 say/sayAfter 가 오거나(칩을 또 누름·물건을 셈)
+   hush() 가 불리면(화면을 떠남) 조용히 포기한다. */
+export function sayAfter(text, lang = 'ko-KR') {
+  if (!text) return;
+  const tok = ++afterTok;
+  const live = () => tok === afterTok && !muted;
+  const wait = (ms) => new Promise(r => setTimeout(r, ms));
+  (async () => {
+    await saying.catch(() => {});
+    if (!live()) return;
+    const left = ctx ? clipEnd - ctx.currentTime : 0;
+    if (left > 0) await wait(left * 1000);
+    for (let i = 0; i < 40 && live(); i++) {   // TTS 가 말하는 중이면 끝날 때까지 (최대 6초)
+      let busy = false;
+      try { busy = speechSynthesis.speaking || speechSynthesis.pending; } catch { /* 없음 */ }
+      if (!busy) break;
+      await wait(150);
+    }
+    await wait(250);                           // 말 사이 숨 고르기
+    if (!live()) return;
+    say(text, lang);
+  })();
+}
+
+/** 기다리던 sayAfter 를 거둔다 — 화면을 옮길 때 */
+export function hush() { afterTok++; }
 
 function ttsSay(text, lang) {
   if (muted || !('speechSynthesis' in window)) return;

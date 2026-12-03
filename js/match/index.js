@@ -20,7 +20,8 @@ import { attachPen } from '../core/pen.js';
 import { fitPaper, setOrigin } from '../core/fit.js';
 import { STAR } from '../core/icons.js';
 import { LEVELS, C, PIC, EMPTY, drawPic, hitRegion, createMatch } from './pics.js';
-import { sfx } from '../core/audio.js';
+import { sfx, sayAfter } from '../core/audio.js';
+import { enName } from '../core/english.js';
 import { party, partyStop } from '../core/party.js';
 
 const DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -227,6 +228,7 @@ export function initMatch({ toast, goHome }) {
     pick = null;
     localStorage.setItem(DONE_KEY + ':at', level.id);
     $('match-name').textContent = level.name;
+    sayAfter(enName(level.name), 'en-US');       // 칩 이름을 영어로 (앞 말이 끝난 뒤)
     $('btn-match-prev').disabled = li === 0;
     $('btn-match-next').disabled = li === LEVELS.length - 1;
     for (const el of document.querySelectorAll('#match-strip .lvl'))

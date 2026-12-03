@@ -20,7 +20,8 @@ import { fitPaper, setOrigin } from '../core/fit.js';
 import { STAR } from '../core/icons.js';
 import { PANEL, SPOTS, buildSpot } from './scenes.js';
 import { createSpot } from './judge.js';
-import { sfx } from '../core/audio.js';
+import { sfx, sayAfter } from '../core/audio.js';
+import { enName } from '../core/english.js';
 import { party, partyStop } from '../core/party.js';
 import { createInk } from '../core/ink.js';
 import { onEmojiReady } from '../core/emoji.js';
@@ -231,6 +232,7 @@ export function initSpot({ toast, goHome }) {
     stroke = null;
     localStorage.setItem(DONE_KEY + ':at', level.id);
     $('spot-name').textContent = level.name;
+    sayAfter(enName(level.name), 'en-US');       // 칩 이름을 영어로 (앞 말이 끝난 뒤)
     $('btn-spot-prev').disabled = li === 0;
     $('btn-spot-next').disabled = li === SPOTS.length - 1;
     for (const el of document.querySelectorAll('#spot-strip .lvl'))

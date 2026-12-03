@@ -23,7 +23,8 @@ import { STAR } from '../core/icons.js';
 import { PANEL, LIST, LEVELS, drawLevel, drawScene, targetsOf } from './scenes.js';
 import { paint } from './objects.js';
 import { createSpot } from '../spot/judge.js';
-import { sfx } from '../core/audio.js';
+import { sfx, sayAfter } from '../core/audio.js';
+import { enName } from '../core/english.js';
 import { party, partyStop } from '../core/party.js';
 import { createInk } from '../core/ink.js';
 
@@ -260,6 +261,7 @@ export function initHidden({ toast, goHome }) {
     stroke = null;
     localStorage.setItem(DONE_KEY + ':at', level.id);
     $('hidden-name').textContent = level.name;
+    sayAfter(enName(level.name), 'en-US');       // 칩 이름을 영어로 (앞 말이 끝난 뒤)
     $('btn-hidden-prev').disabled = li === 0;
     $('btn-hidden-next').disabled = li === LEVELS.length - 1;
     for (const el of document.querySelectorAll('#hidden-strip .lvl'))

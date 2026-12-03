@@ -21,7 +21,8 @@ import { attachPen } from '../core/pen.js';
 import { fitPaper, setOrigin, boxOf } from '../core/fit.js';
 import { STAR, lvlIcon } from '../core/icons.js';
 import { buildLevel, createTracer } from '../core/trace.js';
-import { sfx, voice, say } from '../core/audio.js';
+import { sfx, voice, say, sayAfter } from '../core/audio.js';
+import { enName } from '../core/english.js';
 import { optOn, setOpt } from '../core/opts.js';
 import { party, partyStop } from '../core/party.js';
 import { createInk, inkInto } from '../core/ink.js';
@@ -57,11 +58,11 @@ const COURSES = {
      같은 미로가 계속 나오면 금방 지루해진다 (칸 수·id 는 그대로라 별은 남는다). */
   maze:   { levels: MAZES,   guide: false, tol: 40, key: 'mazeDone',   voice: 'scurry',
             fresh: newMazes, chip: 34,
-            magnetKey: 'magnet' },
+            magnetKey: 'magnet', en: true },
   /* 점 잇기: 닫힌 도형이라 도착점이 곧 출발점이다 — 도착 그림을 그리면
      연필과 겹친다. 선은 단색(ink)에 가늘게, 점과 번호가 주인공이다. */
   dots:   { levels: DOTS,    guide: false, tol: 60, key: 'dotsDone',   voice: null,
-            chip: 34, from: '✏️', ink: '#ffb27a', fill: 10 },
+            chip: 34, from: '✏️', ink: '#ffb27a', fill: 10, en: true },
   /* 이름 쓰기: 음절 블록이 작아 길·표시를 가늘게(road/fill/icon/badge),
      full 이면 열 때 이름을 미리 읽지 않고(intro 만) 완성 후 📣 로 듣는다 */
   names:  { levels: NAMES,   guide: true,  tol: 28, key: 'namesDone',  voice: 'write',
@@ -589,6 +590,8 @@ export function initPractice({ toast, goHome }) {
         say(course.intro, course.lang);
       }
     }
+    // 생각 놀이(미로·점 잇기)는 칩 이름을 영어로 읽는다 — 안내말이 끝난 뒤에.
+    if (course.en) sayAfter(enName(level.name), 'en-US');
     const sayBtn = $('btn-trace-say');
     sayBtn.hidden = !course.full;
     sayBtn.disabled = false;                    // 언제든 눌러서 들을 수 있다

@@ -30,7 +30,8 @@ import { STAR } from '../core/icons.js';
 import { VIEW, PIC, SCAT, SNAP, buildPuzzle, tracePiece } from './cut.js';
 import { PICS, PIC_ART, drawScene } from './pics.js';
 import { preloadArt, onArtReady } from '../core/art.js';
-import { sfx, voice } from '../core/audio.js';
+import { sfx, sayAfter, voice } from '../core/audio.js';
+import { enName } from '../core/english.js';
 import { photos } from '../core/store.js';
 import { party, partyStop } from '../core/party.js';
 
@@ -361,6 +362,7 @@ export function initPuzzle({ toast, goHome }) {
     vox?.stop(); vox = null;
     localStorage.setItem(DONE_KEY + ':at', level.id);
     $('puzzle-name').textContent = level.name;
+    sayAfter(enName(level.name), 'en-US');       // 칩 이름을 영어로 (앞 말이 끝난 뒤)
     $('btn-puzzle-prev').disabled = li === 0;
     $('btn-puzzle-next').disabled = li === LV.length - 1;
     for (const el of document.querySelectorAll('#puzzle-strip .lvl'))

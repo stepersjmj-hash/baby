@@ -18,7 +18,8 @@
 
 import { AREA, CARDS, CARD_W, CARD_H, LEVELS, buildCount, COUNT_SAY, GAE } from './levels.js';
 import { fitPaper, setOrigin } from '../core/fit.js';
-import { sfx, say } from '../core/audio.js';
+import { sfx, say, sayAfter } from '../core/audio.js';
+import { enName } from '../core/english.js';
 import { STAR } from '../core/icons.js';
 import { drawArt, artHtml, onArtReady } from '../core/art.js';
 import { party, partyStop } from '../core/party.js';
@@ -203,6 +204,7 @@ export function initCount({ toast, goHome }) {
     localStorage.setItem(DONE_KEY + ':at', level.id);
     // 무엇을 셀지 읽어 준다 — 여는 경로가 전부 click 이라 소리가 난다
     say(level.ask);
+    sayAfter(enName(level.name), 'en-US');       // 질문 다음에 칩 이름을 영어로
     $('count-name').textContent = level.name;
     $('btn-count-prev').disabled = li === 0;
     $('btn-count-next').disabled = li === LEVELS.length - 1;
