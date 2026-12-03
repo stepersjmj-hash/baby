@@ -56,7 +56,9 @@ export const TABLE = {
   snake: 'Snake', suncloud: 'Sun behind small cloud', yheart: 'Yellow heart',
   pheart: 'Purple heart', gheart: 'Green heart', bheart: 'Blue heart',
   sheart: 'Sparkling heart', fallen: 'Fallen leaf',
-  cow: 'Cow', cake: 'Birthday cake', train: 'Locomotive', snowman: 'Snowman without snow'
+  cow: 'Cow', cake: 'Birthday cake', train: 'Locomotive', snowman: 'Snowman without snow',
+  // ── 세어서 잇기 · 블록 쌓기 ──
+  ladybug: 'Lady beetle', monkey: 'Monkey', sheep: 'Ewe'
 };
 
 const snake_ = (name) => name.toLowerCase().replace(/ /g, '_');

@@ -12,6 +12,8 @@ import { initSpot } from './spot/index.js';
 import { initHidden } from './hidden/index.js';
 import { initMatch } from './match/index.js';
 import { initCount } from './count/index.js';
+import { initLink } from './link/index.js';
+import { initStack } from './stack/index.js';
 import { unlock, sfx, setMuted, isMuted, audioState, say, hush } from './core/audio.js';
 import { INTRO } from './core/intros.js';
 import { partyStop } from './core/party.js';
@@ -64,6 +66,8 @@ const ACTIVITIES = [
   { id: 'dots',     group: 'think',  name: '점 잇기',       desc: '이으면 그림이!', ready: true },
   { id: 'puzzle',   group: 'think',  name: '조각 퍼즐',     desc: '맞추면 그림 완성!', ready: true },
   { id: 'count',    group: 'think',  name: '세어보기',      desc: '몇 개일까?', ready: true },
+  { id: 'link',     group: 'think',  name: '세어서 잇기',   desc: '세고 선으로 쭉', ready: true },
+  { id: 'stack',    group: 'think',  name: '블록 쌓기',     desc: '다음 숫자는?', ready: true },
   { id: 'spot',     group: 'think',  name: '다른 그림 찾기', desc: '눈썰미 대결', ready: true },
   { id: 'hidden',   group: 'think',  name: '숨은그림찾기', desc: '꼭꼭 숨었네', ready: true },
   { id: 'match',    group: 'think',  name: '같은 색 칠하기', desc: '똑같이 칠해요', ready: true },
@@ -91,7 +95,7 @@ const SCREEN_OF = { coloring: 'coloring', photo: 'coloring',
                     trace: 'trace', hangul: 'trace', english: 'trace',
                     names: 'trace',
                     number: 'trace', maze: 'trace', dots: 'trace', puzzle: 'puzzle',
-                    spot: 'spot', hidden: 'hidden', match: 'match', count: 'count', video: 'video', music: 'music', sort: 'sort' };
+                    spot: 'spot', hidden: 'hidden', match: 'match', count: 'count', link: 'link', stack: 'stack', video: 'video', music: 'music', sort: 'sort' };
 
 function show(name) {
   partyStop();                       // 날리던 색종이가 다음 화면까지 따라오지 않게
@@ -222,6 +226,8 @@ const ACTIVITY_APPS = {
   hidden: initHidden({ toast, goHome }),
   match: initMatch({ toast, goHome }),
   count: initCount({ toast, goHome }),
+  link: initLink({ toast, goHome }),
+  stack: initStack({ toast, goHome }),
   video: initVideo({ toast, goHome }),
   music: initMusic({ toast, goHome }),
   sort: initSort({ toast, goHome })

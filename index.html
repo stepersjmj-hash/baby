@@ -285,6 +285,58 @@
   </div>
 </section>
 
+<!-- ───────────────────────── 세어서 잇기 ───────────────────────── -->
+<section id="screen-link" class="screen">
+
+  <div class="tray tray-top">
+    <div class="tools" id="link-strip"></div>
+  </div>
+
+  <div class="stage" id="link-stage">
+    <div class="paper" id="link-paper">
+      <canvas id="lk-board"></canvas>
+      <canvas id="lk-ink"></canvas>
+      <div class="paper-rings" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <div class="tray tray-bottom">
+    <button data-icon="home" class="rbtn" id="btn-link-home" type="button"></button>
+    <button data-icon="undo" class="rbtn" id="btn-link-again" type="button"></button>
+    <div class="spacer"></div>
+    <button data-icon="prev" class="rbtn" id="btn-link-prev" type="button"></button>
+    <span class="lvl-name" id="link-name"></span>
+    <button data-icon="next" class="rbtn" id="btn-link-next" type="button"></button>
+    <div class="palm" aria-hidden="true"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────── 블록 쌓기 ───────────────────────── -->
+<section id="screen-stack" class="screen">
+
+  <div class="tray tray-top">
+    <div class="tools" id="stack-strip"></div>
+  </div>
+
+  <div class="stage" id="stack-stage">
+    <div class="paper" id="stack-paper">
+      <canvas id="st-board"></canvas>
+      <canvas id="st-drag"></canvas>
+      <div class="paper-rings" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <div class="tray tray-bottom">
+    <button data-icon="home" class="rbtn" id="btn-stack-home" type="button"></button>
+    <button data-icon="undo" class="rbtn" id="btn-stack-again" type="button"></button>
+    <div class="spacer"></div>
+    <button data-icon="prev" class="rbtn" id="btn-stack-prev" type="button"></button>
+    <span class="lvl-name" id="stack-name"></span>
+    <button data-icon="next" class="rbtn" id="btn-stack-next" type="button"></button>
+    <div class="palm" aria-hidden="true"></div>
+  </div>
+</section>
+
 <!-- ───────────────────────── 갤러리 ───────────────────────── -->
 <!-- ───────────────────────── 설정 (손잡이) ───────────────────────── -->
 <div class="overlay" id="sheet-settings" hidden>

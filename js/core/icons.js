@@ -154,6 +154,11 @@ export const ACT_ICON = {
                 'a5 5 0 1 0-10 0h-9v-8a5 5 0 1 1 0-10z"/>'),
   count:    act('<circle cx="14" cy="31" r="7"/><circle cx="32" cy="31" r="7"/>' +
                 '<path d="M14 24v-7m18 7v-7m-18 0c2-2 4-2 6 0m10 0c2-2 4-2 6 0"/>'),
+  link:     act('<rect x="5" y="7" width="14" height="12" rx="3"/><rect x="5" y="29" width="14" height="12" rx="3"/>' +
+                '<rect x="31" y="7" width="12" height="12" rx="3"/><rect x="31" y="29" width="12" height="12" rx="3"/>' +
+                '<path d="M19 13l12 22M19 35l12-22"/>'),
+  stack:    act('<rect x="14" y="32" width="20" height="10" rx="2"/><rect x="14" y="21" width="20" height="11" rx="2"/>' +
+                '<rect x="14" y="6" width="20" height="11" rx="2" stroke-dasharray="4 3"/>'),
   spot:     act('<circle cx="20" cy="20" r="11"/><path d="M29 29l11 11"/>'),
   hidden:   act('<path d="M6 40c3-10 9-15 18-15s15 5 18 15z"/>' +
                 '<path d="M24 25c-3-6-9-8-13-6M24 25c3-6 9-8 13-6"/>' +
