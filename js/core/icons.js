@@ -67,7 +67,10 @@ const PATHS = {
   auto:   '<circle cx="24" cy="24" r="16"/><path d="M20 17l11 7-11 7z"/>',
   loop:   '<path d="M10 21v-3a8 8 0 0 1 8-8h20"/><path d="M32 4l6 6-6 6"/>' +
           '<path d="M38 27v3a8 8 0 0 1-8 8H10"/><path d="M16 44l-6-6 6-6"/>',
-  once:   '<path d="M7 24h22"/><path d="M22 14l10 10-10 10"/><path d="M40 10v28"/>'
+  once:   '<path d="M7 24h22"/><path d="M22 14l10 10-10 10"/><path d="M40 10v28"/>',
+  dice:   '<rect x="8" y="8" width="32" height="32" rx="8"/>' +
+          '<circle cx="17" cy="17" r="2.2"/><circle cx="31" cy="17" r="2.2"/><circle cx="24" cy="24" r="2.2"/>' +
+          '<circle cx="17" cy="31" r="2.2"/><circle cx="31" cy="31" r="2.2"/>'
 };
 
 /** 이름으로 선 아이콘 하나. 없는 이름이면 빈 문자열 (버튼이 비어 보이면 표 오타다) */
@@ -167,8 +170,19 @@ export const ACT_ICON = {
                 'c6 0 9-4 9-8C42 12 34 7 24 7z"/>' +
                 '<circle cx="15" cy="21" r="2.5"/><circle cx="22" cy="14" r="2.5"/>' +
                 '<circle cx="31" cy="15" r="2.5"/><path d="M33 33l7 7"/>'),
-  video:    act('<rect x="5" y="11" width="38" height="26" rx="6"/>' +
-                '<path d="M20 19l10 5-10 5z"/>'),
+  // 영상 보기 = 하이츄 플레이어로 가는 링크. 그 앱의 로고(빨간 집 + 굴뚝 +
+  // 재생 세모)를 그대로 다시 그렸다 — 그룹 색 선 아이콘이 아니라 제 색이다.
+  video:    () => '<svg viewBox="0 0 116 116" width="46" height="46" aria-hidden="true">' +
+                  '<rect x="80" y="10" width="16" height="30" rx="3" fill="#ffd54a"/>' +
+                  '<path d="M58.5 6L112 50v54q0 9-9 9H14q-9 0-9-9V50z" fill="#ff5c5c"' +
+                  ' stroke="#ff5c5c" stroke-width="6" stroke-linejoin="round"/>' +
+                  '<path d="M48 56v38l32-19z" fill="#fff" stroke="#fff" stroke-width="5"' +
+                  ' stroke-linejoin="round"/></svg>',
+  avatar:   act('<circle cx="24" cy="27" r="14"/>' +
+                '<path d="M10 25c2-9 9-13 15-12 6 0 11 4 13 11"/>' +
+                '<path d="M29 10l6-4v9z"/><path d="M29 10l-6-4v9z"/>' +
+                '<circle cx="19" cy="27" r="1.6"/><circle cx="29" cy="27" r="1.6"/>' +
+                '<path d="M20 33c2 2 6 2 8 0"/>'),
   music:    act('<path d="M19 33V12l18-4v21"/>' +
                 '<ellipse cx="14" cy="34" rx="5.5" ry="4.5"/>' +
                 '<ellipse cx="32" cy="30" rx="5.5" ry="4.5"/>'),

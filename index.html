@@ -42,6 +42,8 @@
 <!-- ───────────────────────── 홈 ───────────────────────── -->
 <section id="screen-home" class="screen is-active">
   <header class="home-head">
+    <!-- 내 아바타 — 저장한 얼굴. 누르면 꾸미기 화면 (js/main.js 가 채운다) -->
+    <button id="btn-avatar" class="home-avatar" type="button" aria-label="내 아바타 꾸미기"></button>
     <div class="home-title">
       <h1>무엇을 하고 놀까?</h1>
       <span class="home-sub">오늘도 재미있게 놀아 보자!</span>
@@ -365,11 +367,11 @@
     <button class="opt-card" id="opt-media" data-opt="media" type="button" aria-pressed="false">
       <span class="opt-text">
         <span class="nm">홈에 보이기</span>
-        <span class="desc">영상 보기·노래 듣기 카드가 홈에 나와요</span>
+        <span class="desc">영상 보기(하이츄 플레이어)·노래 듣기 카드가 홈에 나와요</span>
       </span>
       <span class="switch" aria-hidden="true"><i></i></span>
     </button>
-    <p class="panel-note">재생 방식(자동 재생·반복·한 번만)과 미로 자석은
+    <p class="panel-note">노래의 재생 방식(자동 재생·반복·한 번만)과 미로 자석은
       그 화면 아래쪽 버튼에 있어요.</p>
   </div>
 </div>
@@ -400,37 +402,27 @@
   </div>
 </section>
 
-<!-- ───────────────────────── 영상 보기 ───────────────────────── -->
-<section id="screen-video" class="screen">
+<!-- ───────────────────────── 아바타 ───────────────────────── -->
+<section id="screen-avatar" class="screen">
 
   <div class="tray tray-top">
-    <div class="tools" id="video-strip"></div>
+    <div class="tools" id="avatar-tabs"></div>
   </div>
 
-  <div class="stage" id="video-stage">
-    <div class="paper" id="video-paper">
-      <video id="video-player" playsinline controls preload="metadata"></video>
-      <img id="video-cover" alt="" hidden>
-      <div class="video-empty" id="video-empty" hidden></div>
-      <div class="paper-rings" aria-hidden="true"></div>
+  <div class="stage av-stage" id="avatar-stage">
+    <div class="av-preview" id="avatar-preview"></div>
+    <div class="av-panel">
+      <div class="av-colors" id="avatar-colors"></div>
+      <div class="av-opts" id="avatar-opts"></div>
     </div>
   </div>
 
   <div class="tray tray-bottom">
-    <button data-icon="home" class="rbtn" id="btn-video-home" type="button"></button>
-    <!-- 재생 방식 — 자동 재생 · 반복 · 한 번만 (반복과 한 번만은 서로 배타) -->
-    <button data-icon="auto" class="rbtn tgl" id="btn-video-auto" type="button"
-            aria-pressed="false" aria-label="자동 재생"></button>
-    <button data-icon="loop" class="rbtn tgl" id="btn-video-loop" type="button"
-            aria-pressed="false" aria-label="반복 보기"></button>
-    <button data-icon="once" class="rbtn tgl" id="btn-video-once" type="button"
-            aria-pressed="false" aria-label="한 번만 보기"></button>
+    <button data-icon="home" class="rbtn" id="btn-avatar-home" type="button"></button>
+    <button data-icon="dice" class="rbtn" id="btn-avatar-dice" type="button" aria-label="아무렇게나"></button>
+    <button data-icon="undo" class="rbtn" id="btn-avatar-undo" type="button" aria-label="저장한 얼굴로"></button>
     <div class="spacer"></div>
-    <button data-icon="prev" class="rbtn" id="btn-video-prev" type="button"
-            aria-label="이전 시리즈"></button>
-    <span class="lvl-name" id="video-name"></span>
-    <button data-icon="next" class="rbtn" id="btn-video-next" type="button"
-            aria-label="다음 시리즈"></button>
+    <button data-icon="save" class="rbtn wide" id="btn-avatar-save" type="button"><b>저장</b></button>
     <div class="palm" aria-hidden="true"></div>
   </div>
 </section>

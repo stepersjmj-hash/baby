@@ -28,15 +28,13 @@ const DEF = {
      남고, 막다른 길에서 펜을 떼면 삐빅 + ✗ 로 알려 준다. */
   magnet:    { key: 'haichu.magnet',    def: true },
 
-  /* 영상 보기 · 노래 듣기 (같은 얼개라 열쇠 이름만 다르다)
-     auto  들어가면 마지막에 보던 것을 바로 튼다 (기본은 안 튼다 —
+  /* 노래 듣기의 재생 방식
+     auto  들어가면 마지막에 듣던 곡을 바로 튼다 (기본은 안 튼다 —
            고르는 것부터가 이 화면의 일이다)
-     loop  끝나면 같은 것을 다시
+     loop  끝나면 같은 곡을 다시
      once  끝나면 멈춘다 (다음으로 안 넘어간다)
-     loop·once 를 둘 다 끄면 예전처럼 다음 편/다음 곡으로 이어진다. */
-  videoAuto: { key: 'haichu.videoAuto', def: false },
-  videoLoop: { key: 'haichu.videoLoop', def: false, group: 'videoEnd' },
-  videoOnce: { key: 'haichu.videoOnce', def: false, group: 'videoEnd' },
+     loop·once 를 둘 다 끄면 다음 곡으로 이어진다.
+     (영상 보기는 하이츄 플레이어 링크가 되면서 제 옵션이 없어졌다) */
   musicAuto: { key: 'haichu.musicAuto', def: false },
   musicLoop: { key: 'haichu.musicLoop', def: false, group: 'musicEnd' },
   musicOnce: { key: 'haichu.musicOnce', def: false, group: 'musicEnd' }

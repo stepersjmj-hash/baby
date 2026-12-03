@@ -4,7 +4,8 @@
 
 import { initColoring } from './coloring/index.js';
 import { initPractice } from './trace/index.js';
-import { initVideo } from './video/index.js';
+import { initAvatar } from './avatar/index.js';
+import { avatarSvg, loadAvatar } from './avatar/parts.js';
 import { initMusic } from './music/index.js';
 import { initSort } from './sort/index.js';
 import { initPuzzle } from './puzzle/index.js';
@@ -55,6 +56,7 @@ const GROUPS = [
 const ACTIVITIES = [
   { id: 'coloring', group: 'create', name: '색칠하기',      desc: '펜으로 자유롭게', ready: true },
   { id: 'photo',    group: 'create', name: '내 사진 색칠',  desc: '내 사진이 밑그림으로', ready: true },
+  { id: 'avatar',   group: 'create', name: '아바타',        desc: '내 얼굴 꾸미기', ready: true },
 
   { id: 'trace',    group: 'write',  name: '따라 그리기',   desc: '점선 따라 쓱쓱', ready: true },
   { id: 'hangul',   group: 'write',  name: '한글 쓰기',     desc: 'ㄱ ㄴ ㄷ 획순', ready: true },
@@ -75,9 +77,11 @@ const ACTIVITIES = [
   { id: 'sort',     group: 'think',  name: '모양 분류',     desc: '끌어다 담기', ready: true },
 
   /* 숨김 — 설정에서 켜야 홈에 나온다. 그리기 앱에 영상이 늘 보이면
-     아이가 그것만 찾는다. 부모가 열어 주는 자리다. */
-  { id: 'video',    group: 'create', name: '영상 보기',     desc: '오늘의 영상', ready: true,
-    hidden: true },
+     아이가 그것만 찾는다. 부모가 열어 주는 자리다.
+     영상 보기는 화면이 없고 **하이츄 플레이어(따로 만든 앱)로 가는 링크**다
+     (`link`). 예전의 NAS 영상 화면은 git 히스토리(7df98f8)에 있다. */
+  { id: 'video',    group: 'create', name: '영상 보기',     desc: '하이츄 플레이어', ready: true,
+    hidden: true, link: 'https://stepersjmj-hash.github.io/kids/' },
   { id: 'music',    group: 'create', name: '노래 듣기',     desc: '같이 불러요', ready: true,
     hidden: true }
 ];
@@ -95,7 +99,7 @@ const SCREEN_OF = { coloring: 'coloring', photo: 'coloring',
                     trace: 'trace', hangul: 'trace', english: 'trace',
                     names: 'trace',
                     number: 'trace', maze: 'trace', dots: 'trace', puzzle: 'puzzle',
-                    spot: 'spot', hidden: 'hidden', match: 'match', count: 'count', link: 'link', stack: 'stack', video: 'video', music: 'music', sort: 'sort' };
+                    spot: 'spot', hidden: 'hidden', match: 'match', count: 'count', link: 'link', stack: 'stack', avatar: 'avatar', music: 'music', sort: 'sort' };
 
 function show(name) {
   partyStop();                       // 날리던 색종이가 다음 화면까지 따라오지 않게
@@ -147,6 +151,8 @@ function buildHome() {
       card.addEventListener('click', () => {
         if (!a.ready) { toast('아직 준비 중이에요'); return; }
         sfx.tap();
+        // 다른 앱으로 가는 링크 카드 (영상 보기 → 하이츄 플레이어)
+        if (a.link) { openLink(a.link); return; }
         /* 무엇을 고른 건지 말로 알려 준다. click 핸들러의 동기 흐름이라
            iOS 소리 권한이 확실하고, 여기서 한 번 나면 세션이 풀려
            그 뒤의 비동기 읽기까지 살아난다.
@@ -213,6 +219,22 @@ async function shareBlob(blob) {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
+/* 다른 앱 열기 — 지금 창에서 그 주소로 옮겨 간다 (새 창을 띄우지 않는다).
+   돌아올 때는 그 앱에서 뒤로 가기. */
+function openLink(url) { location.href = url; }
+
+/* ── 홈 머리말의 아바타 ─────────────────────────────────────
+   저장한 얼굴을 왼쪽 위에 둔다. 저장한 적 없으면 기본 얼굴 — 아이가
+   "이게 뭐지" 하고 눌러 보게. 누르면 꾸미기 화면. */
+function paintAvatar() { $('btn-avatar').innerHTML = avatarSvg(loadAvatar(), 64); }
+$('btn-avatar').addEventListener('click', () => {
+  sfx.tap();
+  const said = INTRO.avatar;
+  if (said) say(said);
+  show('avatar');
+  ACTIVITY_APPS.avatar.enter('avatar', !!said);
+});
+
 /* ── 시작 ────────────────────────────────────────────────── */
 const goHome = () => show('home');
 const coloring = initColoring({ toast, goHome });
@@ -228,12 +250,13 @@ const ACTIVITY_APPS = {
   count: initCount({ toast, goHome }),
   link: initLink({ toast, goHome }),
   stack: initStack({ toast, goHome }),
-  video: initVideo({ toast, goHome }),
+  avatar: initAvatar({ toast, goHome, onSaved: paintAvatar }),
   music: initMusic({ toast, goHome }),
   sort: initSort({ toast, goHome })
 };
 
 buildHome();
+paintAvatar();
 /* 소리 켜기/끄기. 부모 모드가 생기기 전까지는 홈에 그냥 둔다 —
    아이가 눌러도 되돌릴 수 있는 동작이라 잠글 이유가 없다. */
 function paintSoundBtn() {

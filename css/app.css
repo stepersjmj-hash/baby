@@ -45,7 +45,7 @@
 }
 .home-head h1,.card .name,.group-name,.panel-head h2,.sheet-inner h2,.lvl-name,
 .toast,.home-btn.is-pill,.rbtn.wide,.page-card .name,.hand-card .nm,.opt-card .nm,.act-chip .nm,
-.video-empty{
+.video-empty,.av-opt .nm{
   font-family:"Jua",var(--font);
   font-weight:400 !important;font-synthesis:none;
 }
@@ -96,11 +96,22 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   flex-shrink:0;white-space:nowrap;
   transition:transform .12s ease;
 }
-.home-btn:first-of-type{margin-left:auto}
+/* 버튼 묶음은 오른쪽으로 민다. (:first-of-type 은 못 쓴다 — 맨 앞의
+   아바타도 button 이라서) */
+#btn-settings{margin-left:auto}
 .home-btn{width:56px}
 .home-btn.is-pill{width:auto;padding:0 22px;gap:10px;font-size:18px;font-weight:800}
 .home-btn:active{transform:scale(.96)}
 .home-btn.is-off{opacity:.45}
+
+/* 내 아바타 — 머리말 맨 앞(왼손잡이면 맨 뒤). 저장한 얼굴만 보인다 */
+.home-avatar{
+  width:68px;height:68px;border-radius:50%;flex-shrink:0;padding:0;overflow:hidden;
+  background:#fff;box-shadow:0 0 0 4px #fff,0 6px 16px rgba(120,84,30,.24);
+  transition:transform .12s ease;
+}
+.home-avatar svg{display:block;width:100%;height:100%}
+.home-avatar:active{transform:scale(.94)}
 
 .groups{
   flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;
@@ -157,7 +168,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
        없는데 버튼만 반대쪽 끝으로 보내면 손을 뻗어야 해서 오히려 불편하다.
        그래서 홈은 **쥐는 손 쪽**에 둔다 — 오른손잡이면 오른쪽. */
 [data-hand="left"] .home-head{flex-direction:row-reverse;text-align:right}
-[data-hand="left"] .home-btn:first-of-type{margin-left:0}
+[data-hand="left"] #btn-settings{margin-left:0}
 [data-hand="left"] .home-title{margin-left:auto}
 
 /* ───────────── 설정 오버레이 ───────────── */
@@ -531,26 +542,55 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .act-chip:not(.is-on) .tile{filter:grayscale(1);opacity:.4}
 .act-chip:not(.is-on) .nm{opacity:.45}
 
-/* ───────────── 영상 보기 ───────────── */
-#screen-video{background:var(--bg)}
-/* 다른 화면은 JS(core/fit.js)가 종이 크기를 박지만 영상은 캔버스가 아니라
-   <video> 라서 그냥 무대를 꽉 채운다 */
-#video-paper{width:100%;height:100%}
-#video-player{position:absolute;inset:0;width:100%;height:100%;background:#000;
-              border-radius:14px;display:block;object-fit:contain}
-/* 시리즈 표지 — 무엇을 볼지 고르는 동안 재생 자리에 걸어 둔다 */
-#video-cover{position:absolute;inset:0;width:100%;height:100%;
-             border-radius:14px;object-fit:contain;background:#fffdf7}
+/* ───────────── 아바타 ─────────────
+   왼쪽 = 큰 얼굴, 오른쪽 = 고를 것(그 부위만 바꾼 내 얼굴) + 색.
+   세로 화면이면 얼굴이 위, 고를 것이 아래. */
+#screen-avatar{background:var(--bg)}
+.av-stage{gap:18px;align-items:center}
+.av-preview{
+  flex:0 0 auto;height:min(100% - 12px,46vw);aspect-ratio:1;margin:6px;
+  border-radius:50%;background:var(--paper);overflow:hidden;
+  box-shadow:0 0 0 6px #fff,0 12px 30px rgba(120,84,30,.22);
+}
+.av-preview svg{display:block;width:100%;height:100%}
+.av-panel{
+  flex:1;min-width:0;align-self:stretch;overflow-y:auto;
+  touch-action:pan-y;-webkit-overflow-scrolling:touch;   /* 고를 것이 많으면 밀어 올린다 */
+  background:var(--paper);border-radius:14px;box-shadow:0 10px 30px rgba(120,84,30,.16);
+  padding:14px;display:flex;flex-direction:column;gap:14px;
+}
+.av-colors{display:flex;flex-wrap:wrap;gap:10px}
+.av-sw{
+  width:48px;height:48px;border-radius:50%;flex-shrink:0;
+  border:3px solid #fff;box-shadow:0 0 0 2px rgba(90,75,52,.18);
+}
+.av-sw.is-on{box-shadow:0 0 0 4px var(--sel-br)}
+.av-opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.av-opt{
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  padding:8px 4px 6px;border-radius:16px;background:#f6efe2;border:2px solid transparent;
+  transition:background .14s,border-color .14s;
+}
+.av-opt.is-on{background:var(--sel-bg);border-color:var(--sel-br)}
+.av-opt svg{display:block;width:76px;height:76px}
+.av-opt .nm{font-size:15px;opacity:.75}
+.av-dot{display:block;width:34px;height:34px;border-radius:50%;
+        border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.14)}
+@media (orientation:portrait){
+  .av-stage{flex-direction:column}
+  .av-preview{height:auto;width:min(100%,36vh)}
+  .av-panel{flex:1;align-self:stretch;min-height:0}
+}
+
+/* 노래 화면의 "노래가 없어요" 안내 */
 .video-empty{
   position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   padding:0 32px;text-align:center;font-size:19px;font-weight:700;opacity:.5;
 }
-#video-strip .lvl{width:76px;min-width:76px}
-#video-strip .thumb{width:56px;height:34px;border-radius:8px}
 
 /* ───────────── 노래 듣기 ─────────────
-   영상 보기와 같은 얼개다(위=목록, 가운데=재생). 다른 점은 칩이
-   제목까지 보여 준다는 것 — 노래는 파일명이 곧 제목이라 조금 넓다. */
+   위=목록, 가운데=재생, 아래=홈·◀▶·제목. 칩이 제목까지 보여 준다 —
+   노래는 파일명이 곧 제목이라 조금 넓다. */
 #screen-music{background:var(--bg)}
 #music-paper{width:100%;height:100%}
 #music-player{position:absolute;inset:0;width:100%;height:100%;background:#000;
