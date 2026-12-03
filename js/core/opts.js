@@ -76,3 +76,23 @@ export function setOpt(id, on) {
 
 /** 눌렀을 때 뒤집기 — 설정 카드가 이것만 쓴다 */
 export const toggleOpt = (id) => setOpt(id, !optOn(id));
+
+/* ── 홈에 나올 놀이 ────────────────────────────────────────
+   부모가 설정에서 놀이를 하나씩 끌 수 있다 (아직 어려운 것, 질린 것,
+   지금은 안 시키고 싶은 것). 놀이가 열여섯이라 스위치를 DEF 에 하나씩
+   두지 않고 **끈 것만** 목록 하나에 적는다 — 기본은 전부 켜짐이고,
+   새 놀이를 추가하면 저절로 켜진 채로 나온다.
+   끄는 건 홈 카드만 숨긴다. 모은 별·그림·진행 기록은 그대로다. */
+const OFF_KEY = 'haichu.off';
+function offList() {
+  try { const v = JSON.parse(localStorage.getItem(OFF_KEY) || '[]'); return Array.isArray(v) ? v : []; }
+  catch { return []; }
+}
+/** 이 놀이가 홈에 나오나 */
+export const actOn = (id) => !offList().includes(id);
+/** 놀이를 홈에 보이게/숨기게 */
+export function setActOn(id, on) {
+  const off = new Set(offList());
+  if (on) off.delete(id); else off.add(id);
+  try { localStorage.setItem(OFF_KEY, JSON.stringify([...off])); } catch { /* 사생활 모드 */ }
+}

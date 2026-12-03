@@ -15,7 +15,7 @@ import { initCount } from './count/index.js';
 import { unlock, sfx, setMuted, isMuted, audioState, say } from './core/audio.js';
 import { INTRO } from './core/intros.js';
 import { partyStop } from './core/party.js';
-import { OPT_IDS, optOn, toggleOpt } from './core/opts.js';
+import { OPT_IDS, optOn, toggleOpt, actOn, setActOn } from './core/opts.js';
 import { works } from './core/store.js';
 import { icon, arrow, toolIcon, ACT_ICON } from './core/icons.js';
 
@@ -113,9 +113,11 @@ function toast(msg) {
 function buildHome() {
   const wrap = $('activity-groups');
   wrap.innerHTML = '';
+  let any = false;
   for (const g of GROUPS) {
-    const items = ACTIVITIES.filter(a => a.group === g.id && (!a.hidden || shownOn()));
+    const items = ACTIVITIES.filter(a => a.group === g.id && (!a.hidden || shownOn()) && actOn(a.id));
     if (!items.length) continue;
+    any = true;
 
     const box = document.createElement('div');
     box.className = 'group';
@@ -156,6 +158,8 @@ function buildHome() {
     box.appendChild(grid);
     wrap.appendChild(box);
   }
+  // 설정에서 놀이를 다 껐을 때 — 부모에게 어디서 켜는지 알린다
+  if (!any) wrap.innerHTML = '<p class="home-empty">위쪽 ⚙ 설정에서 놀이를 켜 주세요</p>';
 }
 
 /* ── 갤러리 ──────────────────────────────────────────────── */
@@ -287,6 +291,54 @@ for (const card of document.querySelectorAll('[data-opt]')) {
   });
 }
 for (const id of OPT_IDS) paintOpt(id);
+
+/* 홈에 나올 놀이 — 설정 시트에 놀이마다 칩 하나. 누르면 켜고 끈다.
+   숨김 활동(영상·노래)은 위의 "미디어 보기" 가 따로 맡는다.
+   전부 꺼도 된다 — "전체 끄고 몇 개만 고르기" 가 이 화면의 흔한 쓰임새다.
+   그 사이 홈이 비면 홈이 "설정에서 놀이를 켜 주세요" 라고 알린다. */
+const PICKABLE = ACTIVITIES.filter(a => !a.hidden && a.ready);
+function buildActPick() {
+  const wrap = $('act-pick');
+  wrap.innerHTML = '';
+  for (const a of PICKABLE) {
+    const g = GROUPS.find(x => x.id === a.group);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'act-chip' + (actOn(a.id) ? ' is-on' : '');
+    b.setAttribute('aria-pressed', String(actOn(a.id)));
+    b.innerHTML = `<span class="tile" style="background:${g.tint}">${(ACT_ICON[a.id] || ACT_ICON.sort)(g.stroke)}</span>` +
+                  `<span class="nm">${a.name}</span>`;
+    b.addEventListener('click', () => {
+      const on = !actOn(a.id);
+      setActOn(a.id, on);
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', String(on));
+      toast(on ? `${a.name} — 홈에 나와요` : `${a.name} — 홈에서 숨겼어요`);
+      sfx.tap();
+      buildHome();
+      paintActAll();
+    });
+    wrap.appendChild(b);
+  }
+  paintActAll();
+}
+/* 전체 선택 — 켜고 끄는 스위치. 다 켜져 있을 때만 켜짐으로 보이고,
+   누르면 다 켜져 있으면 다 끄고, 하나라도 꺼져 있으면 다 켠다. */
+const allActOn = () => PICKABLE.every(a => actOn(a.id));
+function paintActAll() {
+  const b = $('btn-act-all');
+  b.classList.toggle('is-on', allActOn());
+  b.setAttribute('aria-pressed', String(allActOn()));
+}
+$('btn-act-all').addEventListener('click', () => {
+  const on = !allActOn();
+  for (const a of PICKABLE) setActOn(a.id, on);
+  sfx.tap();
+  toast(on ? '놀이를 모두 켰어요' : '놀이를 모두 껐어요 — 보여 줄 놀이를 골라 주세요');
+  buildActPick();
+  buildHome();
+});
+buildActPick();
 
 $('btn-settings').addEventListener('click', () => { sfx.tap(); $('sheet-settings').hidden = false; });
 $('btn-settings-close').addEventListener('click', () => { $('sheet-settings').hidden = true; });
