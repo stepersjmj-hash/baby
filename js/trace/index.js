@@ -19,13 +19,14 @@
 
 import { attachPen } from '../core/pen.js';
 import { fitPaper, setOrigin, boxOf } from '../core/fit.js';
-import { STAR, lvlIcon, STAGE_ART } from '../core/icons.js';
+import { STAR, lvlIcon } from '../core/icons.js';
 import { buildLevel, createTracer } from '../core/trace.js';
 import { sfx, voice, say } from '../core/audio.js';
 import { optOn, setOpt } from '../core/opts.js';
 import { party, partyStop } from '../core/party.js';
 import { createInk, inkInto } from '../core/ink.js';
-import { drawEmoji, emojiSvg, onEmojiReady } from '../core/emoji.js';
+import { onEmojiReady } from '../core/emoji.js';
+import { drawEmojiArt, emojiArtHtml, preloadEmojiArt, onArtReady } from '../core/art.js';
 import { LINES } from './lines.js';
 import { HANGUL } from './hangul.js';
 import { NUMBERS } from './numbers.js';
@@ -34,35 +35,37 @@ import { MAZES, newMazes } from './maze.js';
 import { DOTS } from './dots.js';
 import { NAMES } from './names.js';
 
-/* 스테이지 위 그림(art): 출발점을 타고 가는 그림 · 도착점에서 기다리는 그림.
-   'level' 이면 그 단계의 칩 아이콘을 크게 쓴다(미로의 목적지).
-   art 가 없는 코스(선 긋기·점 잇기)는 level.from/to 이모지를 그대로 쓴다 —
-   🐝→🌻 같은 캐릭터 쌍은 UI 가 아니라 그 단계의 이야기다.
-   글자는 이모지지만 그림은 Fluent Emoji SVG 로 찍는다 (core/emoji.js). */
-const PEN_STAR = { from: 'pen', to: 'star' };
+/* 스테이지 위 그림: 출발점을 타고 가는 그림 · 도착점에서 기다리는 그림.
+   단계의 level.from/to 가 먼저고(선 긋기 🐝→🌻, 미로 🐭→🧀), 없으면 코스의
+   from/to(한글·숫자·영어·이름은 ✏️→⭐)를 쓴다. 데이터는 이모지 글자지만
+   그림은 **Fluent Color**(입체 벡터, core/art.js 의 EMOJI_ART)로 찍는다 —
+   표에 없는 글자만 Flat SVG 로 나온다.
+   (예전엔 미로 주인공이 손으로 그린 주황 동그라미, 목적지가 손그림 칩
+   아이콘이었다. 단계마다 이야기(쥐→치즈)가 있는데 안 보였다.) */
+const PEN_STAR = { from: '✏️', to: '⭐' };
 
 /* 코스 정의. guide:false 면 길을 그려 주지 않는다(미로·점 잇기). */
 const COURSES = {
   trace:  { levels: LINES,   guide: true,  tol: 44, key: 'traceDone',  voice: 'slide' },
   hangul: { levels: HANGUL,  guide: true,  tol: 40, key: 'hangulDone', voice: 'write',
-            art: PEN_STAR, lang: 'ko-KR' },
+            ...PEN_STAR, lang: 'ko-KR' },
   number: { levels: NUMBERS, guide: true,  tol: 40, key: 'numberDone', voice: 'write',
-            art: PEN_STAR, lang: 'ko-KR' },
+            ...PEN_STAR, lang: 'ko-KR' },
   english:{ levels: ENGLISH, guide: true,  tol: 40, key: 'englishDone', voice: 'write',
-            art: PEN_STAR, lang: 'en-US' },
+            ...PEN_STAR, lang: 'en-US' },
   /* 미로만 fresh 를 가진다 — 코스에 들어올 때마다 새로 판다.
      같은 미로가 계속 나오면 금방 지루해진다 (칸 수·id 는 그대로라 별은 남는다). */
   maze:   { levels: MAZES,   guide: false, tol: 40, key: 'mazeDone',   voice: 'scurry',
-            fresh: newMazes, chip: 34, art: { from: 'runner', to: 'level' },
+            fresh: newMazes, chip: 34,
             magnetKey: 'magnet' },
   /* 점 잇기: 닫힌 도형이라 도착점이 곧 출발점이다 — 도착 그림을 그리면
      연필과 겹친다. 선은 단색(ink)에 가늘게, 점과 번호가 주인공이다. */
   dots:   { levels: DOTS,    guide: false, tol: 60, key: 'dotsDone',   voice: null,
-            chip: 34, art: { from: 'pen' }, ink: '#ffb27a', fill: 10 },
+            chip: 34, from: '✏️', ink: '#ffb27a', fill: 10 },
   /* 이름 쓰기: 음절 블록이 작아 길·표시를 가늘게(road/fill/icon/badge),
      full 이면 열 때 이름을 미리 읽지 않고(intro 만) 완성 후 📣 로 듣는다 */
   names:  { levels: NAMES,   guide: true,  tol: 28, key: 'namesDone',  voice: 'write',
-            art: PEN_STAR, lang: 'ko-KR', full: true, intro: '이름을 써 보자',
+            ...PEN_STAR, lang: 'ko-KR', full: true, intro: '이름을 써 보자',
             road: 34, fill: 24, icon: 44, badge: 12, photos: true }
 };
 
@@ -73,7 +76,7 @@ const ICON = 62;        // 출발/도착 그림 크기
 const INK = '#ded2b8';       // 아이가 그은 자국 (자석 켜짐 — 획마다 지워진다)
 const INK_KEEP = '#a8926a';  // 자석 꺼짐 — 지나온 길이 그대로 남으니 진하게
 
-const emoji = drawEmoji;
+const emoji = drawEmojiArt;
 const INK_W = 8;             // 자국 굵기 (보통 필압일 때. 꾹 누르면 1.5배까지)
 
 export function initPractice({ toast, goHome }) {
@@ -306,37 +309,6 @@ export function initPractice({ toast, goHome }) {
     }
   }
 
-  /* SVG 는 캔버스에 바로 못 찍는다 — 이미지로 한 번 구워 캐시한다.
-     다 구워지면 그 자리에 나타나도록 drawFx 를 한 번 더 부른다.
-     (사파리는 width/height 없는 SVG 이미지를 안 그린다 → STAGE_ART 참고) */
-  const artCache = new Map();
-  function bake(key, svg) {
-    let im = artCache.get(key);
-    if (!im) {
-      im = new Image();
-      im.onload = () => { if (W) drawFx(); };
-      // ★ 이미지로 쓰는 SVG 에는 xmlns 가 있어야 한다. HTML 안에 그대로
-      //   넣을 때(칩)는 없어도 되지만, data URI 로 <img> 에 물리면 없는
-      //   순간 조용히 로드 실패한다 (onerror 도 안 보고 있으면 그냥 안 나온다).
-      im.src = 'data:image/svg+xml;charset=utf-8,' +
-               encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
-      artCache.set(key, im);
-    }
-    return (im.complete && im.naturalWidth) ? im : null;
-  }
-
-  /** 코스가 지정한 스테이지 그림. 없거나 아직 안 구워졌으면 null */
-  function artOf(kind) {
-    if (!kind) return null;
-    if (kind === 'level') {
-      const svg = lvlIcon(courseId, level.id, 128);
-      return svg ? bake(courseId + ':' + level.id, svg) : null;
-    }
-    return STAGE_ART[kind] ? bake(kind, STAGE_ART[kind]) : null;
-  }
-  const stamp = (ctx, im, x, y, size) =>
-    ctx.drawImage(im, x - size / 2, y - size / 2, size, size);
-
   /** 출발/도착 그림, 획 번호 */
   function drawFx(now = performance.now()) {
     clear(xctx);
@@ -366,12 +338,7 @@ export function initPractice({ toast, goHome }) {
 
     const goal = p[p.length - 1];
     const goalName = level.to ?? course.to;
-    const goalArt = artOf(course.art?.to);
-    // 단계 아이콘(미로 목적지)은 제 상자 안에 여백이 있어 조금 키워야
-    // 주인공과 무게가 맞는다. 별·연필은 그림이 상자를 꽉 채운다.
-    if (goalArt) stamp(xctx, goalArt, goal.x * S, goal.y * S,
-                       iconSz() * S * (course.art.to === 'level' ? 1.3 : 1));
-    else if (goalName) emoji(xctx, goalName, goal.x * S, goal.y * S, iconSz() * S);
+    if (goalName) emoji(xctx, goalName, goal.x * S, goal.y * S, iconSz() * S);
 
     if (!tracer.finished) {
       const head = tracer.head();
@@ -381,9 +348,7 @@ export function initPractice({ toast, goHome }) {
         xctx.strokeStyle = '#3fb950'; xctx.lineWidth = 5 * S;
         xctx.beginPath(); xctx.arc(head.x * S, head.y * S, iconSz() * 0.72 * S * pulse, 0, 6.283); xctx.stroke();
       }
-      const headArt = artOf(course.art?.from);
-      if (headArt) stamp(xctx, headArt, head.x * S, head.y * S, iconSz() * S);
-      else emoji(xctx, level.from ?? course.from ?? '✏️', head.x * S, head.y * S, iconSz() * S);
+      emoji(xctx, level.from ?? course.from ?? '✏️', head.x * S, head.y * S, iconSz() * S);
     }
 
     /* 잘못 간 자리의 ✗ — 자석을 껐을 때만 나온다. 1.4초 동안 옅어진다 */
@@ -491,9 +456,9 @@ export function initPractice({ toast, goHome }) {
     toast('잘했어요! 🎉');
     clearTimeout(advanceTimer);
     advanceTimer = setTimeout(() => {                 // 다음 단계로 자동으로 넘어간다
-      const next = built.findIndex((L, i) => i > li && !done.has(L.id));
-      if (next >= 0) openLevel(next);
-      else if (li < built.length - 1) openLevel(li + 1);
+      // 고른 단계의 **바로 다음**으로 간다 (이미 한 단계여도) — 3 을 다시 쓰면 4.
+      // 예전엔 안 한 단계로 건너뛰어서, 1~10 을 쓴 뒤 3 을 다시 쓰면 11 로 갔다.
+      if (li < built.length - 1) openLevel(li + 1);
     }, 1600);
   }
 
@@ -694,9 +659,11 @@ function tryFace(chip, name) {
       if (L.hard) b.dataset.hard = L.hard;      // 난이도 색 띠 (선 긋기만 있다)
       // 선 긋기·미로 칩은 SVG 가 있다 (icons.js 의 LVL_PATHS).
       // 한글·숫자·영어는 글자 자체가 아이콘이라 L.ico 를 그대로 쓴다.
-      const art = lvlIcon(courseId, L.id, course.chip ?? 32);
-      // 그 밖의 이모지(이름 쓰기의 가족 하트)는 Fluent SVG 로 — 없으면 글자 그대로.
-      const pic = art || emojiSvg(L.ico, 28);
+      // 미로 칩은 목적지(L.ico = 도착 그림)를 스테이지와 같은 Color 그림으로.
+      const art = courseId === 'maze' ? emojiArtHtml(L.ico, course.chip ?? 32)
+                                      : lvlIcon(courseId, L.id, course.chip ?? 32);
+      // 그 밖의 이모지(이름 쓰기의 가족 하트)도 Color 그림으로 — 없으면 Flat, 그것도 없으면 글자.
+      const pic = art || emojiArtHtml(L.ico, 28);
       b.innerHTML = `<span class="ico${pic ? ' art' : ''}">${pic || L.ico}</span>` +
                     `<span class="lbl">${L.lbl ?? L.name}</span>` +
                     (done.has(L.id) ? `<span class="star">${STAR}</span>` : '');
@@ -720,6 +687,7 @@ function tryFace(chip, name) {
 
   // 출발·도착 그림이 늦게 구워졌으면 그 자리를 다시 그린다
   onEmojiReady(() => { if (W && tracer) drawFx(); });
+  onArtReady(() => { if (W && tracer) drawFx(); });
 
   // 아이패드: 펜을 떼면 pointerup 다음에 원천 touchend 가 온다.
   // 완성 읽기는 여기서 동기로 한다 — iOS 는 click/touchend 같은 원천
@@ -795,6 +763,8 @@ function tryFace(chip, name) {
         delete boxes[courseId];                 // 상자도 다시 재 둔다
       }
       built = baked[courseId];
+      // 출발/도착 그림(Color)을 미리 읽는다 — 읽히는 대로 onArtReady 가 다시 그린다
+      preloadEmojiArt([course.from, course.to, ...built.flatMap(L => [L.from, L.to, L.ico])].filter(Boolean));
       done = new Set(JSON.parse(localStorage.getItem(course.key) || '[]'));
 
       // 마지막에 하던 단계로 돌아간다. 그게 이미 끝난 단계면 아직 안 한 곳으로.

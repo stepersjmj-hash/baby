@@ -1,7 +1,8 @@
 /* ============================================================
    art.js — 콘텐츠 그림 (Fluent Emoji Color SVG, assets/art/<키>.svg)
    ------------------------------------------------------------
-   세어보기·모양 분류의 물건과 조각 퍼즐의 주인공을 그린다.
+   세어보기·모양 분류의 물건과 조각 퍼즐의 주인공, 따라 그리기류 스테이지의
+   출발/도착 그림(미로 주인공·목적지 등)과 다른 그림 찾기 칩을 그린다.
    파일은 tools/make-art.mjs 가 받아 둔다 (표에 한 줄 + 다시 돌리기).
 
      artUrl(key)                       파일 주소
@@ -19,6 +20,8 @@
      drawImage 하면 찍을 때마다 블러 필터까지 다시 계산해서, 끌어다 놓기처럼
      매 프레임 다시 그리는 화면이 아이패드에서 버벅인다.
    ============================================================ */
+
+import { drawEmoji, emojiSvg } from './emoji.js';
 
 const BASE = new URL('../../assets/art/', import.meta.url).href;
 export const artUrl = (key) => BASE + key + '.svg';
@@ -82,3 +85,45 @@ export function drawArt(ctx, key, x, y, size, rot = 0) {
   ctx.restore();
   return true;
 }
+
+/* ── 이모지 글자 → Color 그림 ───────────────────────────────
+   따라 그리기류(미로 주인공·목적지, 선 긋기 출발/도착, 연필→별)와 다른 그림
+   찾기 칩은 데이터에 이모지 글자를 그대로 둔다 (lines.js 의 from/to …).
+   그 글자가 이 표에 있으면 Color 그림으로, 없으면 예전처럼 Flat SVG
+   (core/emoji.js)로 그린다 — 표에 없는 이모지를 써도 깨지지 않는다.
+   표의 키는 tools/make-art.mjs 의 TABLE 에 있어야 한다.
+   ★ 색칠하기 스티커·꽃 도장은 여기 안 탄다 — 저장한 그림을 되돌리기로
+     재생할 때 그림이 바뀌면 안 되고, 동기로 미리 구워 두는 구조라서다. */
+
+export const EMOJI_ART = {
+  '🐭': 'mouse', '🐶': 'dog', '🐰': 'rabbit', '🐝': 'bee', '🐜': 'ant', '🐿': 'chipmunk',
+  '🐧': 'penguin', '🐱': 'cat', '🚗': 'car', '🐸': 'frog', '🦖': 'trex', '🚀': 'rocket',
+  '⛵': 'boat', '🎅': 'santa', '🐻': 'bear', '🐯': 'tiger', '🐴': 'horse',
+  '🧀': 'cheese', '🦴': 'bone', '🥕': 'carrot', '🌸': 'flower', '🍭': 'lollipop',
+  '🌰': 'chestnut', '🐟': 'fishb', '🧶': 'yarn', '🏠': 'house', '🌺': 'hibiscus', '🥚': 'egg',
+  '🌕': 'fullmoon', '💎': 'gem', '🎁': 'gift', '🍯': 'honey', '👑': 'crown', '🏰': 'castle',
+  '🌻': 'sunflower', '☁': 'cloud', '🌱': 'seedling', '🐦': 'bird', '🌳': 'tree',
+  '🫧': 'bubbles', '✏': 'pencil', '⭐': 'star', '🐛': 'bug', '🍎': 'apple', '🏁': 'flag',
+  '🐌': 'snail', '🍃': 'leaf', '🏝': 'island', '🐍': 'snake', '🌤': 'suncloud', '🌟': 'glow',
+  '💛': 'yheart', '💜': 'pheart', '💚': 'gheart', '💙': 'bheart', '💖': 'sheart',
+  '🦋': 'butterfly', '🍂': 'fallen',
+  '🐠': 'fish', '🌙': 'moon', '🐄': 'cow', '⚽': 'ball', '🎂': 'cake', '🚂': 'train', '⛄': 'snowman'
+};
+/** 이모지 글자의 그림 키 (이체 선택자 U+FE0F 는 떼고 찾는다). 없으면 null */
+export const emojiArtKey = (ch) => (ch && EMOJI_ART[ch.replace(/️/g, '')]) || null;
+
+/** 이모지를 Color 그림으로 찍는다. 표에 없거나 아직 안 읽혔으면 Flat 으로 */
+export function drawEmojiArt(ctx, ch, x, y, size, rot = 0) {
+  const key = emojiArtKey(ch);
+  if (key && drawArt(ctx, key, x, y, size, rot)) return;
+  if (key) entry(key);                       // 안 읽혔으면 읽기 시작 (onArtReady 로 다시 그린다)
+  drawEmoji(ctx, ch, x, y, size, rot);
+}
+/** 칩용. 표에 있으면 Color <img>, 없으면 Flat SVG(또는 빈 문자열) */
+export const emojiArtHtml = (ch, px = 28) => {
+  const key = emojiArtKey(ch);
+  return key ? artHtml(key, px) : emojiSvg(ch, px);
+};
+/** 이모지 목록의 그림을 미리 읽는다 */
+export const preloadEmojiArt = (chars) =>
+  preloadArt([...new Set(chars.map(emojiArtKey).filter(Boolean))]);

@@ -167,8 +167,9 @@ export function initSort({ toast, goHome }) {
     toast('다 담았어요! 🎉');
     clearTimeout(advanceTimer);
     advanceTimer = setTimeout(() => {
-      const next = LEVELS.findIndex((L, i) => i > li && !done.has(L.id));
-      openLevel(next >= 0 ? next : Math.min(li + 1, LEVELS.length - 1));
+      // 고른 단계의 **바로 다음**으로 간다 (이미 한 단계여도) — 3 을 다시 쓰면 4.
+      // 마지막이면 그 자리에서 새 문제로 (씨앗 난수라 배치가 바뀐다).
+      openLevel(Math.min(li + 1, LEVELS.length - 1));
     }, 1800);
   }
 

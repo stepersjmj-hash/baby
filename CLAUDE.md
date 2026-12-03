@@ -44,7 +44,8 @@ js/
     emoji.js              이모지를 기기 글꼴 대신 Fluent Emoji SVG 로 그린다
     fluent.js             그 SVG 70개 (생성 파일 — tools/make-emoji.mjs. 직접 고치지 말 것)
     art.js                콘텐츠 그림 — assets/art 의 Fluent Color SVG 를 칩(<img>)·캔버스에
-                          (세어보기·모양 분류의 물건, 조각 퍼즐의 주인공)
+                          (세어보기·모양 분류의 물건, 조각 퍼즐의 주인공, 따라 그리기류 출발/도착
+                          그림, 다른 그림 찾기 칩). 이모지 글자 → 그림 표 EMOJI_ART 도 여기
     trace.js              궤적 판정 엔진 — 따라 그리기·한글 획순·숫자·미로·점 잇기 공용
     dragdrop.js           드래그 판정 엔진 — 모양 분류가 쓴다 (기억력 카드·크기 순서도 같은 얼개)
   vendor/                 ← 바깥 라이브러리 (파일째 복사. 고치지 말 것)
@@ -107,7 +108,7 @@ icon-512.png              매니페스트 아이콘 · og:image (불투명)
                           여섯 다 tools/make-icons.mjs 로 생성 (직접 편집하지 말 것)
                           ★ 전부 저장소 루트다 — 자리를 옮기지 말 것 (아래 설명)
 assets/voice/             음성 팩 (클립 169개 + manifest) — make-voice.mjs 로 생성
-assets/art/               콘텐츠 그림 45개 (Fluent Emoji Color SVG, MIT) — make-art.mjs 로 받는다
+assets/art/               콘텐츠 그림 92개 (Fluent Emoji Color SVG, MIT) — make-art.mjs 로 받는다
 assets/fonts/             제목 글꼴 주아(Jua, OFL) — 앱이 쓰는 글자만 남긴 woff2 + 라이선스
 tools/serve.mjs           개발용 정적 서버 (윈도우/맥 공통, LAN 주소 출력)
 tools/make-icons.mjs      아이콘 생성기 (외부 패키지 없이 PNG 직접 인코딩)
@@ -155,11 +156,10 @@ design_handoff_home_redesign/
   `ACT_ICON`(홈 카드 — 그룹 색을 인자로 받는 선 아이콘) · `icon(name)`(트레이·헤더
   선 아이콘) · `toolIcon(id)`(색칠 도구 10종 — 도구마다 제 색을 가진 **채움** 아이콘) ·
   `lvlIcon(코스, 단계id)`(단계 칩 — 선 긋기 22종은 **그 단계가 그릴 선**을 제 색
-  선으로, 미로 14종은 목적지를 채움으로) · `picIcon(이름)`(손그림 콘텐츠 그림 26종 —
+  선으로) · `picIcon(이름)`(손그림 콘텐츠 그림 26종 —
   지금은 **점 잇기 칩**만 쓴다. 세어보기·모양 분류는 Fluent Color 그림
   `core/art.js` 로 옮겼다 — 아래 참고).
   없는 키면 빈 문자열이라 러너가 `level.ico` 로 되돌아간다.
-  여기에 스테이지 위 그림 `STAGE_ART` 가 더해진다.
   - **나선 계열(나선·달팽이집·큰 나선)만 굵기 2.6이다.** 감긴 간격이 4 안팎이라
     다른 아이콘처럼 4~5로 그리면 칩 크기(32px)에서 통째로 뭉개져 얼룩이 된다.
     핸드오프 프로토타입 값이 그랬는데, 코드에서 얇게 고쳤다.
@@ -177,6 +177,11 @@ design_handoff_home_redesign/
 - 단계 칩의 난이도 띠는 레벨의 `hard`(1·2·3)로 켜진다. 따라 그리기류에서는
   **선 긋기와 점 잇기만** 난이도가 있다
   (선 긋기 1~8 쉬움 · 9~15 보통 · 16~22 어려움 / 점 잇기는 점 개수로 ~7 · 8~10 · 11~).
+- **다 하면 고른 단계의 바로 다음으로 넘어간다** — 이미 한 단계여도 건너뛰지 않는다.
+  1~10 을 쓴 뒤 3 을 골라 다시 쓰면 4 다 (예전엔 안 한 단계를 찾아 11 로 갔다).
+  일곱 화면(따라 그리기류·퍼즐·다른 그림·숨은그림·같은 색·세어보기·모양 분류)이
+  다 같다. 마지막 단계면 멈추고, 세어보기·모양 분류는 그 자리에서 새 문제를 낸다.
+  **화면에 들어올 때**는 그대로 "마지막에 하던 단계, 그게 끝났으면 안 한 곳" 이다.
 - 단계 칩은 `.lvl` 하나를 네 화면이 공유한다. 퍼즐 칩은 그 문제의 그림을 캔버스로
   줄여 넣는다(`drawScene`) — 아이콘보다 정보가 많고 내 사진 퍼즐도 그대로 된다.
 - **세어보기·모양 분류의 물건은 Fluent Color 그림이다** (`core/art.js`,
@@ -230,12 +235,22 @@ design_handoff_home_redesign/
 - **짝 칩 `.lvl.pair`** 은 한 칩에 두 글자를 얹는다 (영어: 위 대문자 · 아래 소문자).
   좁은 화면에서 칩 라벨을 숨기는 규칙에서 빠진다 — 여기서 아래 글자는 이름표가
   아니라 배울 내용이다. 레벨에 `lbl` 을 주면 러너가 이 칩으로 그린다.
-- 스테이지 위 그림은 코스 옵션 `art`(`{from,to}`)로 정한다 — `pen`·`star`·`runner` 는
-  `icons.js` 의 `STAGE_ART`, `'level'` 이면 그 단계의 칩 아이콘을 크게 쓴다(미로 목적지).
-  한글·숫자·영어·이름은 연필→별, 미로는 주인공→목적지다.
-  **선 긋기의 캐릭터 쌍(🐝→🌻)만 이모지로 남겼다** — UI 가 아니라
-  그 단계의 이야기라서다 (글자는 이모지지만 그림은 Fluent SVG 로 찍힌다).
-  점 잇기는 도착이 곧 출발이라 그림을 안 그린다.
+- **스테이지 위 그림(출발/도착)은 이모지 글자로 적고 Fluent Color 로 그린다.**
+  단계의 `from`/`to`(선 긋기 🐝→🌻, 미로 🐭→🧀)가 먼저고, 없으면 코스의
+  `from`/`to`(한글·숫자·영어·이름은 ✏️→⭐, 점 잇기는 ✏️ 만)를 쓴다.
+  러너는 `core/art.js` 의 `drawEmojiArt` 로 찍는다 — `EMOJI_ART` 표에 있으면
+  Color 그림, 없으면 Flat SVG(`core/emoji.js`)로 떨어진다. **미로 칩도 목적지
+  (`L.ico`)를 같은 Color 그림으로** 보여 준다 (`emojiArtHtml`).
+  - 예전엔 미로 주인공이 손으로 그린 주황 동그라미(`runner`), 목적지가 손그림
+    칩 아이콘이었다. 단계마다 쥐→치즈 같은 이야기가 데이터에 있는데 화면엔
+    안 보였다. 손그림판 `STAGE_ART`·미로 칩 아이콘은 git 히스토리(8fce3e0)에.
+  - **새 출발/도착 이모지를 쓰면** `tools/make-art.mjs` 의 `TABLE` 에 키 한 줄 +
+    `core/art.js` 의 `EMOJI_ART` 에 글자→키 한 줄 + `sw.js` 의 `ART`.
+    빠뜨려도 Flat 으로 나오니 깨지지는 않는다.
+  - 다른 그림 찾기 칩(장면 이모지)과 찾은 별(⭐)도 같은 길이다.
+  - **색칠하기 스티커·꽃 도장은 Flat 그대로다** — 저장한 그림을 되돌리기로
+    재생할 때 그림이 바뀌면 안 되고, 들어올 때 동기로 미리 굽는 구조라서다.
+  점 잇기는 도착이 곧 출발이라 도착 그림을 안 그린다.
 - **영상 보기는 숨김 기능이다.** `localStorage['haichu.video']` 가 `'on'` 일 때만
   홈 카드가 나온다 (`ACTIVITIES` 의 `hidden: true` + `buildHome()` 의 필터).
   그리기 앱에 영상이 늘 보이면 아이가 그것만 찾는다 — 부모가 설정에서 열어 준다.
@@ -741,7 +756,7 @@ CDN 은 쓰지 않는다 — 오프라인에서 죽는다.
 | `confetti.module.js` (canvas-confetti 1.9.4, ISC) | `core/party.js` | 칭찬 색종이 |
 | `perfect-freehand.js` (1.2.3, MIT) | `core/ink.js` | 필압 따라 굵기가 달라지는 펜 자국 |
 | — (Fluent Emoji Flat, MIT) | `core/emoji.js` + `core/fluent.js` | 이모지 SVG |
-| — (Fluent Emoji Color, MIT) | `core/art.js` + `assets/art/*.svg` | 콘텐츠 그림 (세어보기·모양 분류·퍼즐) |
+| — (Fluent Emoji Color, MIT) | `core/art.js` + `assets/art/*.svg` | 콘텐츠 그림 (세어보기·모양 분류·퍼즐·따라 그리기류 출발/도착·다른 그림 찾기 칩) |
 | — (주아 Jua, SIL OFL 1.1) | `css/app.css` 의 `@font-face` + `assets/fonts/` | 제목 글꼴 |
 
 - **확장자는 `.js` 로 둔다.** 원본은 `.mjs` 인데, ES 모듈은 Content-Type 이

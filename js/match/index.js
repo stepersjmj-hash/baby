@@ -174,9 +174,9 @@ export function initMatch({ toast, goHome }) {
     toast('똑같이 칠했어요! 🎉');
     clearTimeout(advanceTimer);
     advanceTimer = setTimeout(() => {
-      const next = LEVELS.findIndex((L, i) => i > li && !done.has(L.id));
-      if (next >= 0) openLevel(next);
-      else if (li < LEVELS.length - 1) openLevel(li + 1);
+      // 고른 단계의 **바로 다음**으로 간다 (이미 한 단계여도) — 3 을 다시 쓰면 4.
+      // 예전엔 안 한 단계로 건너뛰어서, 1~10 을 쓴 뒤 3 을 다시 쓰면 11 로 갔다.
+      if (li < LEVELS.length - 1) openLevel(li + 1);
     }, 1900);
   }
 

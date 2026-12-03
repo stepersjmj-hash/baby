@@ -6,17 +6,22 @@
      예전 캐시를 계속 쓴다 (가장 자주 겪는 함정).
    ============================================================ */
 
-const VERSION = 'v63';
+const VERSION = 'v65';
 const CACHE = `ainori-${VERSION}`;
 
 /* 콘텐츠 그림 (tools/make-art.mjs 가 받은 Fluent Color SVG) */
 const ART = [
-  'apple', 'ball', 'balloon', 'bird', 'blossom', 'boat', 'bug', 'bus', 'butterfly', 'car',
-  'chick', 'cloud', 'cookie', 'coral', 'crab', 'crown', 'cupcake', 'dino', 'donut', 'duck',
-  'elephant', 'fish', 'flower', 'giraffe', 'glow', 'heart', 'house',
-  'leaf', 'lemon', 'lion', 'moon', 'octopus', 'palm', 'parasol', 'pear', 'planet',
-  'rocket', 'shell', 'star', 'strawberry', 'sun', 'taxi', 'tree', 'tulip',
-  'volcano'
+  'ant', 'apple', 'ball', 'balloon', 'bear', 'bee', 'bheart', 'bird', 'blossom', 'boat',
+  'bone', 'bubbles', 'bug', 'bus', 'butterfly', 'cake', 'car', 'carrot', 'castle', 'cat',
+  'cheese', 'chestnut', 'chick', 'chipmunk', 'cloud', 'cookie', 'coral', 'cow', 'crab',
+  'crown', 'cupcake', 'dino', 'dog', 'donut', 'duck', 'egg', 'elephant', 'fallen', 'fish',
+  'fishb', 'flag', 'flower', 'frog', 'fullmoon', 'gem', 'gheart', 'gift', 'giraffe',
+  'glow', 'heart', 'hibiscus', 'honey', 'horse', 'house', 'island', 'leaf', 'lemon',
+  'lion', 'lollipop', 'moon', 'mouse', 'octopus', 'palm', 'parasol', 'pear', 'pencil',
+  'penguin', 'pheart', 'planet', 'rabbit', 'rocket', 'santa', 'seedling', 'sheart',
+  'shell', 'snail', 'snake', 'snowman', 'star', 'strawberry', 'sun', 'suncloud',
+  'sunflower', 'taxi', 'tiger', 'train', 'tree', 'trex', 'tulip', 'volcano', 'yarn',
+  'yheart'
 ];
 
 const SHELL = [

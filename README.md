@@ -176,9 +176,12 @@ node tools/make-emoji.mjs
 
 ### 콘텐츠 그림·제목 글꼴 — `tools/make-art.mjs` · `tools/make-font.mjs`
 
-세어보기·모양 분류의 물건과 조각 퍼즐의 주인공은 Fluent Emoji 의 **Color**
-판(그라데이션이 든 입체 느낌 벡터)이다. `assets/art/<이름>.svg` 로 받아 둔다.
-새 그림은 `tools/make-art.mjs` 의 표에 한 줄 넣고 (그리고 `sw.js` 의 `ART` 에 한 줄):
+세어보기·모양 분류의 물건, 조각 퍼즐의 주인공, 미로의 주인공과 목적지(🐭→🧀),
+선 긋기의 출발/도착(🐝→🌻), 한글·숫자·영어의 연필→별, 다른 그림 찾기 칩은
+Fluent Emoji 의 **Color** 판(그라데이션이 든 입체 느낌 벡터)이다.
+`assets/art/<이름>.svg` 로 받아 둔다 (92개).
+새 그림은 `tools/make-art.mjs` 의 표에 한 줄 넣고 (그리고 `sw.js` 의 `ART` 에 한 줄,
+단계 데이터에 이모지로 쓸 거면 `js/core/art.js` 의 `EMOJI_ART` 에도 한 줄):
 
 ```bash
 node tools/make-art.mjs

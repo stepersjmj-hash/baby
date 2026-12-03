@@ -23,7 +23,8 @@ import { createSpot } from './judge.js';
 import { sfx } from '../core/audio.js';
 import { party, partyStop } from '../core/party.js';
 import { createInk } from '../core/ink.js';
-import { drawEmoji, emojiSvg, onEmojiReady } from '../core/emoji.js';
+import { onEmojiReady } from '../core/emoji.js';
+import { drawEmojiArt, emojiArtHtml, preloadEmojiArt, onArtReady } from '../core/art.js';
 
 const DPR = Math.min(window.devicePixelRatio || 1, 2);
 const DONE_KEY = 'spotDone';
@@ -126,7 +127,7 @@ export function initSpot({ toast, goHome }) {
     const y0 = PANEL.ty + PANEL.h / 2 - (n - 1) * gap / 2;
     for (let i = 0; i < n; i++) {
       const x = STAR_X * S, y = (y0 + i * gap) * S;
-      if (i < judge.count) drawEmoji(mctx, '⭐', x, y, 38 * S);
+      if (i < judge.count) drawEmojiArt(mctx, '⭐', x, y, 38 * S);
       else {                                            // 아직 못 찾은 자리 = 빈 동그라미
         mctx.beginPath(); mctx.arc(x, y, 13 * S, 0, 6.283);
         mctx.fillStyle = '#fffdf7'; mctx.fill();
@@ -156,9 +157,9 @@ export function initSpot({ toast, goHome }) {
     toast('다 찾았어요! 🎉');
     clearTimeout(advanceTimer);
     advanceTimer = setTimeout(() => {
-      const next = SPOTS.findIndex((L, i) => i > li && !done.has(L.id));
-      if (next >= 0) openLevel(next);
-      else if (li < SPOTS.length - 1) openLevel(li + 1);
+      // 고른 단계의 **바로 다음**으로 간다 (이미 한 단계여도) — 3 을 다시 쓰면 4.
+      // 예전엔 안 한 단계로 건너뛰어서, 1~10 을 쓴 뒤 3 을 다시 쓰면 11 로 갔다.
+      if (li < SPOTS.length - 1) openLevel(li + 1);
     }, 1700);
   }
 
@@ -246,8 +247,8 @@ export function initSpot({ toast, goHome }) {
       b.className = 'lvl' + (L.id === level?.id ? ' is-on' : '');
       b.dataset.lvl = L.id;
       b.dataset.hard = L.hard;
-      // 장면 이모지는 Fluent SVG 로 (core/emoji.js) — 표에 없으면 글자 그대로
-      const pic = emojiSvg(L.ico, 28);
+      // 장면 이모지는 Fluent Color 그림으로 (core/art.js) — 없으면 Flat, 그것도 없으면 글자
+      const pic = emojiArtHtml(L.ico, 28);
       b.innerHTML = `<span class="ico${pic ? ' art' : ''}">${pic || L.ico}</span><span class="lbl">${L.name}</span>` +
                     (done.has(L.id) ? `<span class="star">${STAR}</span>` : '');
       b.addEventListener('click', () => { sfx.tap(); openLevel(i); });
@@ -262,6 +263,8 @@ export function initSpot({ toast, goHome }) {
 
   // 진행 별이 늦게 구워졌으면 그 자리를 다시 그린다
   onEmojiReady(() => { if (W && judge) drawMarks(); });
+  onArtReady(() => { if (W && judge) drawMarks(); });
+  preloadEmojiArt(['⭐']);
 
   if (window.ResizeObserver) new ResizeObserver(doLayout).observe($('spot-stage'));
   window.addEventListener('resize', doLayout);

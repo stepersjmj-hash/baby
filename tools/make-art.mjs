@@ -42,12 +42,28 @@ export const TABLE = {
   tree: 'Deciduous tree', palm: 'Palm tree', dino: 'Sauropod',
   volcano: 'Volcano', planet: 'Ringed planet', glow: 'Glowing star', shell: 'Spiral shell',
   coral: 'Coral', lion: 'Lion', giraffe: 'Giraffe', elephant: 'Elephant', taxi: 'Taxi',
-  bus: 'Bus', parasol: 'Umbrella on ground', sun: 'Sun', leaf: 'Leaf fluttering in wind'
+  bus: 'Bus', parasol: 'Umbrella on ground', sun: 'Sun', leaf: 'Leaf fluttering in wind',
+  // ── 따라 그리기류 스테이지 (미로 주인공·목적지 · 선 긋기 출발/도착 · 연필→별)
+  //    와 다른 그림 찾기 칩. 이모지 글자 → 키 표는 core/art.js 의 EMOJI_ART ──
+  mouse: 'Mouse face', dog: 'Dog face', rabbit: 'Rabbit face', bee: 'Honeybee', ant: 'Ant',
+  chipmunk: 'Chipmunk', penguin: 'Penguin', cat: 'Cat face', frog: 'Frog', trex: 'T-rex',
+  santa: 'Santa claus', bear: 'Bear', tiger: 'Tiger face', horse: 'Horse face',
+  cheese: 'Cheese wedge', bone: 'Bone', carrot: 'Carrot', lollipop: 'Lollipop',
+  chestnut: 'Chestnut', fishb: 'Fish', yarn: 'Yarn', hibiscus: 'Hibiscus', egg: 'Egg',
+  fullmoon: 'Full moon', gem: 'Gem stone', gift: 'Wrapped gift', honey: 'Honey pot',
+  castle: 'Castle', sunflower: 'Sunflower', seedling: 'Seedling', bubbles: 'Bubbles',
+  pencil: 'Pencil', flag: 'Chequered flag', snail: 'Snail', island: 'Desert island',
+  snake: 'Snake', suncloud: 'Sun behind small cloud', yheart: 'Yellow heart',
+  pheart: 'Purple heart', gheart: 'Green heart', bheart: 'Blue heart',
+  sheart: 'Sparkling heart', fallen: 'Fallen leaf',
+  cow: 'Cow', cake: 'Birthday cake', train: 'Locomotive', snowman: 'Snowman without snow'
 };
 
-const fileOf = (name) =>
-  BASE + encodeURIComponent(name) + '/Color/' +
-  name.toLowerCase().replace(/ /g, '_').replace(/-/g, '-') + '_color.svg';
+const snake_ = (name) => name.toLowerCase().replace(/ /g, '_');
+const fileOf = (name) => BASE + encodeURIComponent(name) + '/Color/' + snake_(name) + '_color.svg';
+/* 피부색이 있는 그림(산타 등)은 한 단계 아래 Default 폴더에 있다 */
+const fileOfToned = (name) =>
+  BASE + encodeURIComponent(name) + '/Default/Color/' + snake_(name) + '_color_default.svg';
 
 /** 공백·주석을 걷고 좌표를 소수 둘째 자리로. 사파리가 <img> 로 그리려면
     width/height 와 xmlns 가 있어야 한다 — 원본에 다 있지만 확인한다. */
@@ -69,7 +85,8 @@ const failed = [];
 let bytes = 0;
 for (const [key, name] of Object.entries(TABLE)) {
   try {
-    const res = await fetch(fileOf(name));
+    let res = await fetch(fileOf(name));
+    if (res.status === 404) res = await fetch(fileOfToned(name));
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const out = tidy(await res.text(), name);
     await writeFile(join(DIR, key + '.svg'), out, 'utf8');

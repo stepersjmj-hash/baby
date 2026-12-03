@@ -156,8 +156,9 @@ export function initCount({ toast, goHome }) {
           drawBoard();
           clearTimeout(advanceTimer);
           advanceTimer = setTimeout(() => {
-            const next = LEVELS.findIndex((L, i) => i > li && !done.has(L.id));
-            openLevel(next >= 0 ? next : Math.min(li + 1, LEVELS.length - 1));
+            // 고른 단계의 **바로 다음**으로 간다 (이미 한 단계여도) — 3 을 다시 쓰면 4.
+            // 마지막이면 그 자리에서 새 문제로 (씨앗 난수라 배치가 바뀐다).
+            openLevel(Math.min(li + 1, LEVELS.length - 1));
           }, 2000);
         } else {
           sfx.again();                                   // 벌 아님 — 카드만 잠깐 흐려진다
