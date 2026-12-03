@@ -9,12 +9,14 @@
   // ★ index.js 는 `?t=` 없이 — 앱이 띄운 그 모듈이어야 창 리스너가 겹치지 않는다.
   const log = [];
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
-  const want = [[1, 3, 3], [1, 4, 4], [2, 6, 6], [2, 7, 6], [3, 7, 8]];   // 난이도·칸·팔레트
+  const want = [[1, 3, 3], [1, 4, 4], [2, 6, 6], [2, 7, 6], [3, 7, 8],
+                [3, 8, 6], [3, 8, 7], [3, 9, 8], [3, 9, 8], [3, 10, 8],
+                [3, 12, 10], [3, 12, 10], [3, 13, 10], [3, 14, 10], [3, 15, 10]];   // 난이도·칸·팔레트
 
-  // 1) 구성: 5문제 · 난이도 · 칸 수 · 팔레트에 목표 색이 다 있고 겹치지 않음 · 흰색 목표 없음
+  // 1) 구성: 15문제 · 난이도 · 칸 수 · 팔레트에 목표 색이 다 있고 겹치지 않음 · 흰색 목표 없음
   {
     const bad = [];
-    if (LEVELS.length !== 5) bad.push(`문제 ${LEVELS.length}개`);
+    if (LEVELS.length !== want.length) bad.push(`문제 ${LEVELS.length}개`);
     LEVELS.forEach((L, i) => {
       const [h, nr, np] = want[i] || [];
       if (L.hard !== h || L.regions.length !== nr || L.palette.length !== np)

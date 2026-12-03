@@ -48,9 +48,16 @@ for (const lay of Object.values(LAYOUTS)) {
 
 /** 팔레트 i 번째 색 자리 (가운데 정렬 격자) */
 export function swatchOf(i, n, pal) {
-  const size = 64, gap = 14;
-  const cols = Math.max(1, Math.min(n, Math.floor((pal.w + gap) / (size + gap))));
-  const rows = Math.ceil(n / cols);
+  /* 색이 많으면(10색) 가로 배치의 팔레트 띠에 두 줄로 안 들어간다 — 들어갈 때까지
+     방울을 조금씩 줄인다. 줄 수가 정해지면 줄마다 고르게 나눈다(5+5, 4+4). */
+  const gap = 14;
+  let size = 64, cols = 1, rows = n;
+  for (; size > 40; size -= 2) {
+    cols = Math.max(1, Math.min(n, Math.floor((pal.w + gap) / (size + gap))));
+    rows = Math.ceil(n / cols);
+    if (rows * size + (rows - 1) * gap <= pal.h) break;
+  }
+  cols = Math.ceil(n / rows);
   const r = Math.floor(i / cols), k = i % cols;
   const inRow = r === rows - 1 ? n - r * cols : cols;
   const x0 = pal.x + (pal.w - (inRow * size + (inRow - 1) * gap)) / 2;
