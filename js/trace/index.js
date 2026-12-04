@@ -88,20 +88,6 @@ const JAMO = {
 };
 /** 획 i 의 자음/모음 — 음절은 kinds(획마다), 자모 하나는 kind, 숫자·영어는 자음색 */
 const kindOf = (L, i) => L.kinds?.[i] ?? L.kind ?? 'cons';
-/** 다 쓴 글자를 SVG 로 — 진행 기둥의 작은 칸에 넣는다 (채움 색만, 길·점선 없이) */
-function jamoSvg(L, R) {
-  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-  for (const p of L.paths) for (const q of p) {
-    x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y);
-  }
-  const w = 0.70 * R, pad = w, s = Math.max(x1 - x0, y1 - y0) + pad * 2;
-  const vx = (x0 + x1) / 2 - s / 2, vy = (y0 + y1) / 2 - s / 2, f = (n) => n.toFixed(1);
-  const g = L.paths.map((p, i) =>
-    `<polyline points="${p.map(q => f(q.x) + ',' + f(q.y)).join(' ')}" stroke="${JAMO.ink[kindOf(L, i)]}"/>`).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f(vx)} ${f(vy)} ${f(s)} ${f(s)}" ` +
-         `fill="none" stroke-width="${f(w)}" stroke-linecap="round" stroke-linejoin="round">${g}</svg>`;
-}
-
 const ROAD = 62;        // 길 너비 (1000×700 좌표 단위)
 const FILL = 44;        // 채워지는 선 너비
 const ICON = 62;        // 출발/도착 그림 크기
@@ -856,10 +842,9 @@ const faceHtml = (L, cls) =>
   function paintPillar() {
     if (!course.syl) return;
     [...pTiles.children].forEach((t, k) => {
-      // 다 쓴 칸은 내가 채운 글자(4b 채움 색만), 나머지는 주아 글자
+      // 칸 글자는 늘 주아 글자 그대로다 — 다 쓴 칸은 진한 글씨로만 바뀐다.
+      // (예전엔 다 쓴 칸을 4b 채움 색 획 그림으로 바꿨는데, 글자 모양이 바뀌어 싫다고 했다)
       const on = sylDone.has(k);
-      if (on !== t.classList.contains('is-done'))
-        t.innerHTML = on ? jamoSvg(entry.syls[k], roadOf(entry.syls[k])) : entry.syls[k].name;
       t.classList.toggle('is-done', on);
       t.classList.toggle('is-cur', k === si && !sylDone.has(k));
     });

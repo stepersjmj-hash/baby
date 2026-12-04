@@ -491,8 +491,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   font-size:40px;line-height:1;padding:0;cursor:pointer;
   transition:background .2s,border-color .2s,color .2s;
 }
-.np-tile.is-done{background:#fff8ec;border-color:#eadfca}
-.np-tile svg{display:block;width:100%;height:100%;pointer-events:none}   /* 다 쓴 글자 = 4b 채움 색 */
+.np-tile.is-done{background:#fff8ec;border-color:#eadfca;color:#3a2f22}   /* 다 쓴 글자 = 진한 주아 글자 */
 .np-tile.is-cur{background:var(--sel-bg);border-color:var(--sel-br);color:#3a2f22}
 .np-fly{position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none}
 .lvl .thumb{width:38px;height:28px;object-fit:cover;border-radius:8px;display:block;
