@@ -124,7 +124,9 @@ let cancelMarks = [];
 function push(kind, e, extra) {
   const t = Math.round(performance.now());
   lines.push(`${String(t).slice(-6)}  ${kind.padEnd(14)} id=${e.pointerId} ${e.pointerType}` +
-             ` p=${(e.pressure ?? 0).toFixed(2)}${extra ? '  ' + extra : ''}`);
+             ` p=${(e.pressure ?? 0).toFixed(2)}` +
+             (e.width ? ` ${Math.round(e.width)}×${Math.round(e.height)}` : '') +   // 접촉면 — 손바닥 판정(pen.js)의 근거
+             `${extra ? '  ' + extra : ''}`);
   if (lines.length > 400) lines.shift();
   if (!logEl.hidden) renderLog();
 }

@@ -8,7 +8,12 @@
    ============================================================ */
 
 const PALM_LOCKOUT_MS = 1400;   // 펜 접촉 후 이 시간 동안 손가락 입력 차단
-const PALM_CONTACT_PX = 38;     // 접촉면이 이보다 크면 손바닥으로 간주
+/* 접촉면(가로·세로 중 큰 쪽)이 이보다 크면 손바닥으로 본다.
+   예전 값 38 은 손가락까지 걸렀다 — 아이패드 사파리는 손가락 터치의 width/height 를
+   접촉 반지름 × 2 로 주는데 손가락이 40~50 안팎이라, 펜으로는 되는데 손가락으로는
+   아무 놀이도 안 됐다. 손바닥은 이보다 훨씬 크다(100 안팎).
+   기기에서 실제 값은 tools/pen-log.html 의 로그(w×h)로 본다. */
+const PALM_CONTACT_PX = 80;
 
 export const InputMode = { AUTO: 'auto', PEN_ONLY: 'pen', FINGER_OK: 'finger' };
 
