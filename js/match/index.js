@@ -20,8 +20,8 @@ import { attachPen } from '../core/pen.js';
 import { fitPaper, setOrigin } from '../core/fit.js';
 import { STAR } from '../core/icons.js';
 import { LEVELS, C, PIC, EMPTY, drawPic, hitRegion, createMatch } from './pics.js';
-import { sfx, sayAfter } from '../core/audio.js';
-import { enName } from '../core/english.js';
+import { sfx, say, sayAfter } from '../core/audio.js';
+import { enName, enColor } from '../core/english.js';
 import { party, partyStop } from '../core/party.js';
 
 const DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -192,6 +192,8 @@ export function initMatch({ toast, goHome }) {
       if (Math.hypot(vx - sw.x, vy - sw.y) <= sw.r + 8) {
         pick = level.palette[i];
         sfx.tap();
+        const en = enColor(C[pick]);                  // 고른 색을 영어로 ("Sky blue")
+        if (en) say(en, 'en-US');
         drawBoard();
         return;
       }

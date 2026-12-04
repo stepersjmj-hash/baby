@@ -22,6 +22,12 @@ const SAY = {
   u: '우', yu: '유', eu: '으', i: '이'
 };
 
+/* 4b "자음·모음 색 길" — 자음은 주황 길, 모음은 파랑 길로 그린다
+   (design_handoff_home_redesign/글자가이드 4b 자음모음.md). 러너는 단계의
+   kind(자모 하나) 또는 kinds(음절 — 획마다)를 보고 색을 고른다. */
+export const VOWELS = new Set(['a', 'ya', 'eo', 'yeo', 'o', 'yo', 'u', 'yu', 'eu', 'i']);
+export function jamoKind(id) { return VOWELS.has(id) ? 'vowel' : 'cons'; }
+
 export const HANGUL = [
   /* ── 자음 14 ── */
   { id: 'g',  name: 'ㄱ', strokes: [poly([[270, 180], [730, 180], [730, 530]])] },
@@ -84,4 +90,4 @@ export const HANGUL = [
                                     poly([[610, 290], [610, 530]])] },
   { id: 'eu', name: 'ㅡ', strokes: [poly([[250, 355], [750, 355]])] },
   { id: 'i',  name: 'ㅣ', strokes: [poly([[500, 130], [500, 580]])] }
-].map(L => ({ ...L, ico: L.name, say: SAY[L.id] }));
+].map(L => ({ ...L, ico: L.name, say: SAY[L.id], kind: jamoKind(L.id) }));

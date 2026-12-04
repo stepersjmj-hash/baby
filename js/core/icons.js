@@ -140,8 +140,6 @@ const act = (inner) => (c) => line(inner, { color: c, size: 46, sw: 3 });
 export const ACT_ICON = {
   coloring: act('<path d="M37 9c2 2 3 5 1 7L23 31l-6-6L32 10c2-2 3-3 5-1z"/>' +
                 '<path d="M17 26c-3 1-5 3-6 6-1 3-2 4-4 5 4 2 9 1 12-2 2-2 2-5 1-7z"/>'),
-  photo:    act('<rect x="6" y="15" width="36" height="25" rx="5"/>' +
-                '<circle cx="24" cy="27" r="7"/><path d="M17 15l3-5h8l3 5"/>'),
   trace:    act('<path d="M6 32c6-12 12 10 18-2s6-8 18-8" stroke-dasharray="6 5"/>'),
   hangul:   glyph('가'),
   names:    act('<rect x="6" y="13" width="36" height="23" rx="6"/>' +

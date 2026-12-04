@@ -55,7 +55,6 @@ const GROUPS = [
 
 const ACTIVITIES = [
   { id: 'coloring', group: 'create', name: '색칠하기',      desc: '펜으로 자유롭게', ready: true },
-  { id: 'photo',    group: 'create', name: '내 사진 색칠',  desc: '내 사진이 밑그림으로', ready: true },
   { id: 'avatar',   group: 'create', name: '아바타',        desc: '내 얼굴 꾸미기', ready: true },
 
   { id: 'trace',    group: 'write',  name: '따라 그리기',   desc: '점선 따라 쓱쓱', ready: true },
@@ -95,7 +94,7 @@ const shownOn = () => optOn('media');
 /* ── 화면 전환 ─────────────────────────────────────────────
    따라 그리기류 다섯(선 긋기·한글·숫자·미로·점 잇기)은 화면이 같아서
    #screen-trace 하나를 공유한다. 러너가 코스만 갈아 끼운다. */
-const SCREEN_OF = { coloring: 'coloring', photo: 'coloring',
+const SCREEN_OF = { coloring: 'coloring',
                     trace: 'trace', hangul: 'trace', english: 'trace',
                     names: 'trace',
                     number: 'trace', maze: 'trace', dots: 'trace', puzzle: 'puzzle',
@@ -240,7 +239,7 @@ const goHome = () => show('home');
 const coloring = initColoring({ toast, goHome });
 const practice = initPractice({ toast, goHome });
 const ACTIVITY_APPS = {
-  coloring, photo: coloring,
+  coloring,
   trace: practice, hangul: practice, number: practice, maze: practice, dots: practice,
   english: practice, names: practice,
   puzzle: initPuzzle({ toast, goHome }),
@@ -317,6 +316,8 @@ for (const card of document.querySelectorAll('[data-opt]')) {
   card.addEventListener('click', () => {
     for (const k of toggleOpt(id)) paintOpt(k);
     if (id === 'media') buildHome();     // 카드 둘이 함께 나타나거나 사라진다
+    // 그 화면이 곧바로 다시 그리게 알린다 (이름 쓰기의 인물 보이기 등)
+    document.dispatchEvent(new CustomEvent('haichu:opt', { detail: id }));
     sfx.tap();
   });
 }

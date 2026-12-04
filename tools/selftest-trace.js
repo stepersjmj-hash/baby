@@ -13,7 +13,7 @@
     '영어':    [(await import('/js/trace/english.js' + q)).ENGLISH, 40],
     // 이름 쓰기는 음절 하나가 판 하나다 (3c "한 글자씩") — 음절마다 시험한다
     '이름':    [(await import('/js/trace/names.js' + q)).NAMES.flatMap(N =>
-                  N.syllables.map(s => ({ ...s, name: N.name + '·' + s.ch }))), 32],
+                  N.syllables.map(s => ({ ...s, name: N.name + '·' + s.ch }))), 30],
     '미로':    [(await import('/js/trace/maze.js' + q)).MAZES, 40],
     '점 잇기': [(await import('/js/trace/dots.js' + q)).DOTS, 60]
   };
@@ -131,26 +131,34 @@
              (bad.length ? `FAIL → ${bad.join(' ')}` : 'OK (해답이 벽을 안 지난다)'));
   }
 
-  // 6) 이름 쓰기 — 자모 사이(가운데 선끼리)가 블록의 0.12 이상 떨어져야 한다
-  //    (4c 붓 끝 가이드 원칙 ②). 붓 획은 시작이 굵어서 가까우면 붙어 보인다.
-  //    모음끼리(ㅐ·ㅚ·ㅢ·ㅝ — 한 덩어리 모음)는 뺀다.
+  // 6) 이름 쓰기 — 서로 다른 자모의 가운데 선 사이가 1.6R 이상이어야 한다
+  //    (4b "글자 짜임 다듬기" 규칙 ①). 길 사이에 0.6R 빈 틈이 남는 거리다.
+  //    R 은 그 음절의 길 굵기 — 받침 있으면 가늘다(rScale). 가까우면 길이 붙고
+  //    판정이 옆 자모로 섞인다. 모음끼리(ㅐ·ㅚ·ㅢ·ㅝ — 한 덩어리 모음)는 뺀다.
+  //    덤으로 ㅎ 가로획↔동그라미 ≥ 1.4R(규칙 ③)과 ㅊ·ㅎ 꼭지↔가로획 ≥ 1R(규칙 ④)도 본다.
   {
     const N = await import('/js/trace/names.js' + q);
-    const lim = 0.12 * N.SYL_BLOCK, bad = [];
+    const bad = [];
     let worst = 1e9;
-    const pts = (part) => part.strokes.flatMap(fn => Array.from({ length: 97 }, (_, i) => fn(i / 96)));
+    const pts = (fns) => fns.flatMap(fn => Array.from({ length: 97 }, (_, i) => fn(i / 96)));
+    const md = (A, B) => { let d = 1e9; for (const p of A) for (const r of B) d = Math.min(d, Math.hypot(p.x - r.x, p.y - r.y)); return d; };
     for (const ch of N.SYLLABLES) {
-      const parts = N.sylParts(ch).map(p => ({ ...p, pts: pts(p) }));
+      const R = N.NAME_ROAD * N.rScale(ch);
+      const parts = N.sylParts(ch).map(p => ({ ...p, pts: pts(p.strokes) }));
       for (let a = 0; a < parts.length; a++)
         for (let b = a + 1; b < parts.length; b++) {
-          if (parts[a].vowel && parts[b].vowel) continue;
-          let d = 1e9;
-          for (const p of parts[a].pts) for (const r of parts[b].pts) d = Math.min(d, Math.hypot(p.x - r.x, p.y - r.y));
-          worst = Math.min(worst, d / N.SYL_BLOCK);
-          if (d < lim) bad.push(`${ch}(${parts[a].jamo}-${parts[b].jamo} ${(d / N.SYL_BLOCK).toFixed(3)})`);
+          if (parts[a].kind === 'vowel' && parts[b].kind === 'vowel') continue;
+          const d = md(parts[a].pts, parts[b].pts) / R;
+          worst = Math.min(worst, d);
+          if (d < 1.6 - 1e-3) bad.push(`${ch}(${parts[a].jamo}-${parts[b].jamo} ${d.toFixed(2)}R)`);
         }
+      for (const P of parts) {
+        const S2 = P.strokes;
+        if (P.jamo === 'h' && md(pts([S2[1]]), pts([S2[2]])) / R < 1.4 - 1e-3) bad.push(`${ch}(ㅎ 가로-동그라미)`);
+        if ((P.jamo === 'h' || P.jamo === 'ch') && md(pts([S2[0]]), pts([S2[1]])) / R < 1 - 1e-3) bad.push(`${ch}(꼭지)`);
+      }
     }
-    log.push(`이름 자모 틈:      ${bad.length ? `FAIL → ${bad.join(' ')}` : `OK (가장 좁은 곳 ${worst.toFixed(3)} 블록)`}`);
+    log.push(`이름 자모 틈:      ${bad.length ? `FAIL → ${bad.join(' ')}` : `OK (가장 좁은 곳 ${worst.toFixed(2)}R ≥ 1.6R)`}`);
   }
 
   // 7) 화면 — 지금 열려 있는 코스의 단계 칩과 캔버스

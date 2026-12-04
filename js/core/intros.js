@@ -17,7 +17,6 @@
 
 export const INTRO = {
   coloring: '색칠해 보자',
-  photo:    '내 사진을 색칠해 보자',
 
   trace:    '따라 그려 보자',
   hangul:   '한글을 써 보자',

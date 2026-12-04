@@ -13,7 +13,8 @@
    홈 머리말의 아바타는 **저장한 것**만 보여 준다.
    ============================================================ */
 
-import { sfx } from '../core/audio.js';
+import { sfx, say } from '../core/audio.js';
+import { enColor } from '../core/english.js';
 import { party, partyStop } from '../core/party.js';
 import { CATS, DEFAULT, avatarSvg, normalize, randomAvatar, loadAvatar, saveAvatar } from './parts.js';
 
@@ -66,7 +67,12 @@ export function initAvatar({ toast, goHome, onSaved }) {
       b.className = 'av-sw' + (state[cat.color] === i ? ' is-on' : '');
       b.style.background = c;
       b.setAttribute('aria-label', cat.name + ' 색 ' + (i + 1));
-      b.addEventListener('click', () => { sfx.tap(); set({ [cat.color]: i }); });
+      b.addEventListener('click', () => {
+        sfx.tap(); set({ [cat.color]: i });
+        // 고른 색을 영어로 — 피부색은 읽지 않는다 (english.js 의 EN_COLOR 참고)
+        const en = cat.color !== 'skin' && enColor(c);
+        if (en) say(en, 'en-US');
+      });
       cols.appendChild(b);
     });
   }

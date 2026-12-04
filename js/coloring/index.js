@@ -24,7 +24,8 @@ import { BRUSHES, TOOL_ORDER, SPECIAL, STICKERS, FLOWERS, stampText } from './br
 import { emojiSvg, preloadEmoji } from '../core/emoji.js';
 import { PAGES, drawPage, artBox } from './pages.js';
 import { floodFill, alphaMask, hexToRgba } from './fill.js';
-import { sfx, voice } from '../core/audio.js';
+import { sfx, voice, say } from '../core/audio.js';
+import { enColor } from '../core/english.js';
 import { works, drafts, linework } from '../core/store.js';
 import { photoToLineArt } from './photopage.js';
 import { refreshSketch } from './naspages.js';
@@ -574,6 +575,8 @@ export function initColoring({ toast, goHome }) {
     localStorage.setItem('recentColors', JSON.stringify(recent));
     updateSwatchButton();
     sfx.tap();
+    const en = enColor(c);                         // 고른 색을 영어로 ("Red") — 탭 안이라 iOS 도 난다
+    if (en) say(en, 'en-US');
   }
 
   /* ── 내 사진 밑그림 ───────────────────────────────────── */
@@ -726,11 +729,9 @@ export function initColoring({ toast, goHome }) {
     /** 색칠 화면을 열 때 호출 — 그림을 무작위로 하나 펼쳐 준다.
         같은 그림이 연달아 나오지 않게 직전 그림만 피한다.
         그리다 만 그림(draft)은 페이지별로 저장돼 있어 잃지 않는다.
-
-        mode 'photo' 는 홈의 "내 사진 색칠" 카드로 들어온 경우다.
-        찍어 둔 사진 밑그림이 있으면 그중 하나를 펼치고, 하나도 없으면
-        그림 고르기 시트를 열어 준다 — 거기 📷 로 사진을 추가한다. */
-    enter(mode) {
+        내 사진 밑그림은 그림 고르기 시트의 📷 로 추가한다 (예전의 "내 사진 색칠"
+        카드는 이 화면과 같아서 뺐다 — 사진 밑그림도 무작위 뽑기에 섞인다). */
+    enter() {
       // NAS 도안은 1.2초까지만 기다린다 — NAS 가 꺼져 있거나 집 밖이어도
       // 화면이 열리는 걸 막지 않는다. 늦게 도착한 목록은 뒤에서 마저 읽혀
       // 다음 "다른 그림" 열기부터 나타난다.
@@ -738,17 +739,12 @@ export function initColoring({ toast, goHome }) {
       const jobs = [refreshLinework(),
                     Promise.race([sketch, new Promise(r => setTimeout(r, 1200))])];
       Promise.allSettled(jobs).then(() => {
-        const photo = mode === 'photo';
-        const pool = photo && photoPages.length ? photoPages : allPages();
+        const pool = allPages();
         const last = localStorage.getItem('lastPage');
         let pick = pool[(Math.random() * pool.length) | 0];
         if (pool.length > 1 && pick.id === last)
           pick = pool[(pool.findIndex(p => p.id === pick.id) + 1) % pool.length];
         openPage(pick.id);
-        if (photo && !photoPages.length) {
-          buildPageSheet();
-          $('sheet-pages').hidden = false;
-        }
       });
     }
   };
