@@ -126,7 +126,7 @@
   <!-- 단계 고르기 -->
   <div class="tray tray-top">
     <div class="tools" id="trace-strip"></div>
-    <!-- 이 화면의 설정 (지금은 이름 쓰기만 — 인물 보이기/숨기기) -->
+    <!-- 이 화면의 설정 (지금은 이름 쓰기만 — 나올 사람 고르기) -->
     <button data-icon="gear" class="rbtn tray-gear" id="btn-trace-opts" type="button"
             aria-label="설정" hidden></button>
   </div>
@@ -392,14 +392,9 @@
       <h2>이름 쓰기 설정</h2>
       <button class="panel-close" id="btn-trace-opts-close" type="button" aria-label="닫기">✕</button>
     </div>
-    <p class="panel-q">인물</p>
-    <button class="opt-card" id="opt-faces" data-opt="faces" type="button" aria-pressed="true">
-      <span class="opt-text">
-        <span class="nm">인물 보이기</span>
-        <span class="desc">끄면 얼굴이 사라지고 위 칸에 이름 글자가 나와요</span>
-      </span>
-      <span class="switch" aria-hidden="true"><i></i></span>
-    </button>
+    <p class="panel-q">나올 사람</p>
+    <!-- 사람마다 켜고 끈다 — 끈 사람은 이름 쓰기에 아예 안 나온다 (trace/index.js 의 buildNamePick) -->
+    <div class="act-pick" id="name-pick"></div>
   </div>
 </div>
 

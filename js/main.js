@@ -316,7 +316,7 @@ for (const card of document.querySelectorAll('[data-opt]')) {
   card.addEventListener('click', () => {
     for (const k of toggleOpt(id)) paintOpt(k);
     if (id === 'media') buildHome();     // 카드 둘이 함께 나타나거나 사라진다
-    // 그 화면이 곧바로 다시 그리게 알린다 (이름 쓰기의 인물 보이기 등)
+    // 그 화면이 곧바로 다시 그리게 알린다 (지금 쓰는 곳은 없다 — 화면 안 토글용 고리)
     document.dispatchEvent(new CustomEvent('haichu:opt', { detail: id }));
     sfx.tap();
   });

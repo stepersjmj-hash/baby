@@ -28,10 +28,6 @@ const DEF = {
      남고, 막다른 길에서 펜을 떼면 삐빅 + ✗ 로 알려 준다. */
   magnet:    { key: 'haichu.magnet',    def: true },
 
-  /* 이름 쓰기의 인물(얼굴) — 기본 켜짐. 끄면 위 칩이 얼굴 대신 이름 글자로,
-     진행 기둥의 큰 얼굴은 통째로 숨는다. 이름 쓰기 화면 오른쪽 위 ⚙ 에서 바꾼다. */
-  faces:     { key: 'haichu.faces',     def: true },
-
   /* 노래 듣기의 재생 방식
      auto  들어가면 마지막에 듣던 곡을 바로 튼다 (기본은 안 튼다 —
            고르는 것부터가 이 화면의 일이다)
@@ -97,4 +93,23 @@ export function setActOn(id, on) {
   const off = new Set(offList());
   if (on) off.delete(id); else off.add(id);
   try { localStorage.setItem(OFF_KEY, JSON.stringify([...off])); } catch { /* 사생활 모드 */ }
+}
+
+/* ── 이름 쓰기에 나올 사람 ───────────────────────────────
+   이름 쓰기 화면 오른쪽 위 ⚙ 에서 사람마다 켜고 끈다. 끈 사람은 칩·사진·이름·
+   따라 쓰기 판에 아예 안 나온다. 놀이 켜기와 같은 요령으로 **끈 사람만** 이름으로
+   적는다(haichu.namesOff) — 가족을 새로 넣으면 따로 할 일 없이 켜진 채로 나온다.
+   별·진행 기록은 그대로 남는다. */
+const NAMES_OFF = 'haichu.namesOff';
+function namesOff() {
+  try { const v = JSON.parse(localStorage.getItem(NAMES_OFF) || '[]'); return Array.isArray(v) ? v : []; }
+  catch { return []; }
+}
+/** 이 사람이 이름 쓰기에 나오나 */
+export const nameOn = (name) => !namesOff().includes(name);
+/** 사람을 이름 쓰기에 보이게/숨기게 */
+export function setNameOn(name, on) {
+  const off = new Set(namesOff());
+  if (on) off.delete(name); else off.add(name);
+  try { localStorage.setItem(NAMES_OFF, JSON.stringify([...off])); } catch { /* 사생활 모드 */ }
 }

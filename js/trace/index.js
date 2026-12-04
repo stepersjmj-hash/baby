@@ -23,7 +23,7 @@ import { STAR, lvlIcon } from '../core/icons.js';
 import { buildLevel, createTracer } from '../core/trace.js';
 import { sfx, voice, say, sayAfter } from '../core/audio.js';
 import { enName } from '../core/english.js';
-import { optOn, setOpt } from '../core/opts.js';
+import { optOn, setOpt, nameOn, setNameOn } from '../core/opts.js';
 import { party, partyStop } from '../core/party.js';
 import { createInk, inkInto } from '../core/ink.js';
 import { onEmojiReady } from '../core/emoji.js';
@@ -837,7 +837,6 @@ const faceHtml = (L, cls) =>
     pFace.style.setProperty('--face', entry.face);
     pFace.querySelector('.face-txt').textContent = entry.short;
     faceInto(pFace, entry.name);
-    pFace.hidden = !optOn('faces');                   // 인물을 끄면 큰 얼굴째 숨긴다
     pTiles.innerHTML = '';
     entry.syls.forEach((s, k) => {
       const t = document.createElement('button');
@@ -916,10 +915,7 @@ const faceHtml = (L, cls) =>
       // lbl 이 따로 있으면 짝을 보여 주는 칩이다 (영어: 위 A, 아래 a).
       // 좁은 화면에서 라벨을 숨기는 규칙에서 .pair 는 빠진다 — 소문자가
       // 이름표가 아니라 내용이라 사라지면 안 된다.
-      // 이름 쓰기에서 인물을 끄면(⚙ — opts 의 faces) 얼굴 대신 이름 글자 칩이다
-      const faces = course.photos && optOn('faces');
-      b.className = 'lvl' + (L.lbl ? ' pair' : '') + (faces ? ' face-chip' : '') +
-                    (course.photos && !faces ? ' name-chip' : '') +
+      b.className = 'lvl' + (L.lbl ? ' pair' : '') + (course.photos ? ' face-chip' : '') +
                     (L.id === entry?.id ? ' is-on' : '');
       b.dataset.lvl = L.id;
       if (L.hard) b.dataset.hard = L.hard;      // 난이도 색 띠 (선 긋기만 있다)
@@ -933,8 +929,7 @@ const faceHtml = (L, cls) =>
       const star = done.has(L.id) ? `<span class="star">${STAR}</span>` : '';
       /* 이름 쓰기 칩 = 얼굴 칩. 이름 글자는 빼고 둥근 얼굴(사진, 없으면 색 원 +
          끝 두 글자)만 — 가족은 얼굴 둘레 색 링으로 가른다 (3c) */
-      b.innerHTML = faces ? faceHtml(L, 'chip-face') + star
-        : course.photos ? `<span class="nm-txt" style="--ring:${L.ring}">${L.name}</span>` + star
+      b.innerHTML = course.photos ? faceHtml(L, 'chip-face') + star
         : `<span class="ico${pic ? ' art' : ''}">${pic || L.ico}</span>` +
           `<span class="lbl">${L.lbl ?? L.name}</span>` + star;
       b.addEventListener('click', () => {
@@ -950,7 +945,7 @@ const faceHtml = (L, cls) =>
         }
         openLevel(i);
       });
-      if (faces) faceInto(b.querySelector('.face'), L.name);
+      if (course.photos) faceInto(b.querySelector('.face'), L.name);
       strip.appendChild(b);
     });
   }
@@ -1003,19 +998,53 @@ const faceHtml = (L, cls) =>
                  : '자석을 켰어요 — 길에서 벗어나도 괜찮아요');
   });
 
-  /* 이 화면의 설정(오른쪽 위 ⚙) — 지금은 이름 쓰기의 인물 보이기 하나.
-     스위치 배선은 main.js 의 data-opt 가 하고, 바뀌면 'haichu:opt' 로 알려 준다 */
+  /* 이 화면의 설정(오른쪽 위 ⚙) — 지금은 이름 쓰기의 "나올 사람" 하나.
+     사람마다 켜고 끄고, 끈 사람은 칩·사진·이름·따라 쓰기 판에 아예 안 나온다. */
   const optSheet = $('sheet-trace-opts');
-  $('btn-trace-opts').addEventListener('click', () => { sfx.tap(); optSheet.hidden = false; });
+  /** 켜 둔 사람만 — 이름 쓰기가 아닌 코스는 그대로 */
+  const visible = (list) => course.photos ? list.filter(L => nameOn(L.name)) : list;
+  function buildNamePick() {
+    const wrap = $('name-pick');
+    wrap.innerHTML = '';
+    for (const L of baked[courseId]) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      const paint = () => {
+        b.classList.toggle('is-on', nameOn(L.name));
+        b.setAttribute('aria-pressed', String(nameOn(L.name)));
+      };
+      b.className = 'act-chip';
+      b.innerHTML = `<span class="tile">${faceHtml(L, 'pick-face')}</span><span class="nm">${L.name}</span>`;
+      faceInto(b.querySelector('.face'), L.name);
+      paint();
+      b.addEventListener('click', () => {
+        const on = !nameOn(L.name);
+        // 다 끄면 쓸 이름이 없다 — 한 명은 남긴다
+        if (!on && visible(baked[courseId]).length <= 1) { sfx.again(); toast('한 명은 남겨 두어요'); return; }
+        setNameOn(L.name, on);
+        paint();
+        sfx.tap();
+        toast(on ? `${L.name} — 나와요` : `${L.name} — 숨겼어요`);
+        applyNamePick();
+      });
+      wrap.appendChild(b);
+    }
+  }
+  /** 고른 사람으로 칩 줄을 다시 짠다. 지금 쓰던 사람이 남아 있으면 그대로 이어 쓰고,
+      꺼졌으면 남은 첫 사람으로 옮긴다 */
+  function applyNamePick() {
+    const cur = entry?.id;
+    built = visible(baked[courseId]);
+    buildStrip();
+    const i = built.findIndex(L => L.id === cur);
+    if (i < 0) { openLevel(0); return; }
+    li = i;
+    $('btn-trace-prev').disabled = li === 0;
+    $('btn-trace-next').disabled = li === built.length - 1;
+  }
+  $('btn-trace-opts').addEventListener('click', () => { sfx.tap(); buildNamePick(); optSheet.hidden = false; });
   $('btn-trace-opts-close').addEventListener('click', () => { optSheet.hidden = true; });
   optSheet.addEventListener('click', (e) => { if (e.target === optSheet) optSheet.hidden = true; });
-  document.addEventListener('haichu:opt', (e) => {
-    if (e.detail !== 'faces' || !course?.photos) return;
-    // 칩(얼굴 ↔ 이름 글자)과 진행 기둥의 큰 얼굴을 그 자리에서 바꾼다
-    buildStrip();
-    pFace.hidden = !optOn('faces');
-    toast(optOn('faces') ? '인물을 보여 줘요' : '인물을 숨겼어요');
-  });
 
   $('btn-trace-home').addEventListener('click', () => { clearTimeout(advanceTimer); clearTimeout(sylTimer); goHome(); });
   $('btn-trace-again').addEventListener('click', again);
@@ -1048,7 +1077,7 @@ const faceHtml = (L, cls) =>
         baked[courseId] = bake(course);
         delete boxes[courseId];                 // 상자도 다시 재 둔다
       }
-      built = baked[courseId];
+      built = visible(baked[courseId]);            // 이름 쓰기는 ⚙ 에서 켜 둔 사람만
       // 출발/도착 그림(Color)을 미리 읽는다 — 읽히는 대로 onArtReady 가 다시 그린다
       preloadEmojiArt([course.from, course.to, ...built.flatMap(L => [L.from, L.to, L.ico])].filter(Boolean));
       done = new Set(JSON.parse(localStorage.getItem(course.key) || '[]'));

@@ -398,11 +398,9 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .lvl .chip-face{width:52px;height:52px;box-shadow:0 0 0 3px var(--ring)}
 .chip-face .face-txt{font-size:20px}
 .lvl.face-chip .star{z-index:1}
-/* 인물을 끈 이름 쓰기 칩 — 얼굴 대신 이름 글자, 가족 색은 밑줄로 */
-.lvl.name-chip{width:auto;min-width:64px;padding:0 10px}
-.nm-txt{font-family:Jua,system-ui,sans-serif;font-weight:400;font-synthesis:none;
-        font-size:20px;line-height:1.1;color:#5b4a3a;white-space:nowrap;
-        padding-bottom:3px;border-bottom:4px solid var(--ring)}
+/* 이름 쓰기 ⚙ — 나올 사람 고르기 (홈에 나올 놀이와 같은 칩, 타일 자리에 얼굴) */
+.act-chip .pick-face{width:52px;height:52px;box-shadow:0 0 0 3px var(--ring)}
+.pick-face .face-txt{font-size:20px}
 
 /* 글자 뒤 판 — 캔버스 아래(z 0)에 깐다. 길 레이어에 칠하면 아이 자국이 가려진다 */
 .name-board{position:absolute;z-index:0;box-sizing:border-box;
