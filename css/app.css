@@ -625,6 +625,20 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 }
 .panel-mini.is-on{background:var(--sel-bg);border-color:var(--sel-br)}
 /* 제목 줄에 들어가는 작은 스위치 (설정 카드 스위치의 축소판) */
+/* 설정: 구글 계정 — 사진 · 이름/상태 · 버튼 */
+.acct-card{
+  display:flex;align-items:center;gap:12px;width:100%;
+  border-radius:22px;padding:14px 16px;background:#f6efe2;
+}
+.acct-card.is-on{background:var(--sel-bg)}
+.acct-card .nm{font-size:17px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct-card .desc{font-size:13px;font-weight:700;opacity:.6}
+.acct-card .desc.warn{color:#c2410c;opacity:1}
+.acct-card .panel-mini{padding:0 16px;background:#fff;flex-shrink:0}
+.acct-pic{
+  flex-shrink:0;width:44px;height:44px;border-radius:50%;background:#e3d7bf center/cover no-repeat;
+  display:flex;align-items:center;justify-content:center;font-size:22px;
+}
 .panel-mini .switch{width:48px;height:28px}
 .panel-mini .switch i{width:22px;height:22px}
 .panel-mini.is-on .switch{background:var(--sel-br)}

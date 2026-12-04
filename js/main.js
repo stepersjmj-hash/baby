@@ -2,6 +2,8 @@
    main.js — 앱 셸: 화면 전환, 홈 목록, 갤러리, PWA 등록
    ============================================================ */
 
+// 동기화가 맨 먼저 — localStorage 쓰기를 감싸 쓴 시각을 남기므로 다른 모듈보다 앞서야 한다
+import { onSyncStatus, loggedIn, account, prepareLogin, login, logout, syncNow, restoreToken } from './core/sync.js';
 import { initColoring } from './coloring/index.js';
 import { initPractice } from './trace/index.js';
 import { initAvatar } from './avatar/index.js';
@@ -371,7 +373,52 @@ $('btn-act-all').addEventListener('click', () => {
 });
 buildActPick();
 
-$('btn-settings').addEventListener('click', () => { sfx.tap(); $('sheet-settings').hidden = false; });
+$('btn-settings').addEventListener('click', () => {
+  sfx.tap();
+  restoreToken();                    // 하이츄 플레이어에서 막 로그인했을 수도 있다
+  prepareLogin();                    // 로그인 팝업은 클릭 안에서 바로 열어야 해서 미리 읽어 둔다
+  paintAccount();
+  $('sheet-settings').hidden = false;
+});
+
+/* ── 구글 계정 (core/sync.js) ─────────────────────────────
+   하이츄 플레이어와 같은 계정·같은 토큰. 로그인하면 별·설정·그림을
+   드라이브로 맞춘다. 상태가 바뀔 때마다 카드를 다시 칠한다. */
+let syncStatus = { kind: 'off', text: '' };
+function paintAccount() {
+  const on = loggedIn(), p = account();
+  $('acct-card').classList.toggle('is-on', on);
+  $('acct-name').textContent = on ? (p?.email || p?.name || '로그인됨') : '로그인 안 함';
+  const st = $('acct-status');
+  st.textContent = syncStatus.text || (on ? '로그인됨' : '하이츄 플레이어와 같은 계정으로 맞춰요');
+  st.classList.toggle('warn', syncStatus.kind === 'warn');
+  const pic = $('acct-pic');
+  pic.style.backgroundImage = on && p?.picture ? `url("${p.picture}")` : '';
+  pic.textContent = on && p?.picture ? '' : '☁️';
+  $('btn-acct').textContent = on ? '로그아웃' : '구글 로그인';
+  $('btn-sync-now').hidden = !on;
+}
+onSyncStatus((st) => { syncStatus = st; paintAccount(); });
+$('btn-acct').addEventListener('click', () => {
+  sfx.tap();
+  if (loggedIn()) {
+    if (!window.confirm('이 기기에서 로그아웃할까요? 하이츄 플레이어도 같이 로그아웃돼요.' +
+                        '\n기록과 그림은 이 기기에 그대로 남아요.')) return;
+    logout();
+  } else if (!login()) toast('로그인 준비 중이에요 — 잠시 뒤 다시 눌러 주세요');
+});
+$('btn-sync-now').addEventListener('click', () => { sfx.tap(); syncNow(); });
+
+/* 다른 기기에서 받아 온 것을 화면에 반영한다. 활동 화면들은 들어올 때마다
+   기록을 다시 읽으므로, 지금 보이는 홈·설정·갤러리만 다시 그리면 된다. */
+document.addEventListener('haichu:synced', (e) => {
+  const { kv, stores } = e.detail;
+  if (kv) {
+    applyHand(); buildHome(); buildActPick(); paintAvatar();
+    for (const id of OPT_IDS) paintOpt(id);
+  }
+  if (stores.has('works') && $('screen-gallery').classList.contains('is-active')) buildGallery();
+});
 $('btn-settings-close').addEventListener('click', () => { $('sheet-settings').hidden = true; });
 // 패널 바깥을 누르면 닫힌다
 $('sheet-settings').addEventListener('click', (e) => {

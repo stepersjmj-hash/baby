@@ -44,7 +44,10 @@ js/
     pen.js                애플펜슬/손가락 입력 정규화, 손바닥 인식, 시드 난수
     fit.js                종이 크기·배율·원점 — 그리는 화면들이 같이 쓴다
     audio.js              WebAudio 로 효과음 합성 (음원 파일 없음). 도구·활동마다 다른 소리
-    store.js              IndexedDB — works(완성작) / drafts(그리다 만 그림) / photos(퍼즐용 사진)
+    store.js              IndexedDB — works(완성작) / drafts(그리다 만 그림) / photos(퍼즐용 사진) /
+                          linework(사진 밑그림). 기록마다 uid · 지우면 묘비 — 동기화 고리
+    sync.js               구글 로그인(하이츄 플레이어와 같은 계정·토큰) + 드라이브 동기화
+                          (별·설정 localStorage 와 그림 네 저장소). main.js 가 맨 먼저 import
     party.js              칭찬 색종이 — 모든 활동 공용 (canvas-confetti 를 감싼다)
     ink.js                펜 자국 — 필압에 따라 굵기가 달라지는 획 (perfect-freehand 를 감싼다)
     emoji.js              이모지를 기기 글꼴 대신 Fluent Emoji SVG 로 그린다
@@ -1290,6 +1293,55 @@ NUMBERS.forEach((L,i) => { const ox=(i%5)*190, oy=Math.floor(i/5)*190, s=0.166;
 다르게 가르치고 싶으면 해당 파일의 `strokes` 순서만 바꾸면 된다.
 **글자를 추가하거나 좌표를 손봤으면 `node tools/check-strokeorder.mjs`** 로
 규칙과 맞는지 대조할 것 — 경로에서 방향 코드를 되읽어 비교한다.
+
+## 구글 로그인 · 동기화 (core/sync.js)
+
+설정 시트 맨 아래 **구글 계정** 카드. 로그인은 고르는 것이다 — 안 해도, 오프라인이어도
+앱은 그대로 돈다. 로그인하면 별·하던 단계·아바타·설정과 내 그림·사진·사진 밑그림·
+그리다 만 그림을 드라이브로 기기끼리 맞춘다.
+
+- **하이츄 플레이어(`../kids`)와 같은 계정·같은 토큰이다.** 두 앱이 같은 출처
+  (`https://stepersjmj-hash.github.io`)라 kids 의 Cloud 프로젝트 `kids-player` 웹 클라이언트
+  ID 를 그대로 쓰고(콘솔 설정 추가 없음 — 승인된 원본이 출처 단위다), 토큰도 kids 와 같은
+  열쇠 `home-playlist-gtoken`·`home-playlist-gprofile` 에 둔다. 같은 브라우저면 한쪽에서
+  로그인하면 다른 쪽도 로그인돼 있고, 로그아웃하면 둘 다 나간다.
+  - ★ **범위(`SCOPE`)는 kids 와 글자까지 같아야 한다** (`openid email profile drive.file
+    drive.appdata`). 다르면 한쪽이 받은 토큰이 다른 쪽에서 권한 모자람으로 깨진다.
+    kids 의 범위를 바꾸면 여기도 같이.
+  - 로컬 서버(`localhost:8123`)는 승인된 원본이 아니라 **로그인이 안 된다**(origin_mismatch).
+    로컬에서 시험하려면 콘솔 > kids-player > 클라이언트의 승인된 JavaScript 원본에
+    `http://localhost:8123` 을 더하거나, 아래 가짜 드라이브로 시험한다.
+  - 토큰은 한 시간짜리(GIS 토큰 클라이언트)라 끝나면 설정에서 다시 눌러야 한다. 팝업은
+    클릭 안에서 바로 열어야 해서 설정 시트를 열 때 GIS 스크립트를 미리 읽는다(`prepareLogin`).
+  - 홈 화면에 추가한 아이패드 앱(standalone)에서 팝업 로그인이 되는지는 **아직 실기기로 못 봤다.**
+- **저장 위치는 드라이브의 앱 전용 폴더(appDataFolder)** — 사용자 드라이브에 안 보인다.
+  `haichu-sync.json` 하나(`kv` = 열쇠마다 `{v,t}`, `files` = `"store/uid"` 마다 `{id,at,meta}`
+  또는 묘비 `{del}`) + 그림 하나당 파일 하나(`haichu-<store>-<uid>`).
+- **맞추는 규칙** — 기준(base) 없이 항목마다 시각으로 가른다:
+  - 진행 기록: `Storage.prototype.setItem/removeItem` 을 감싸 **맞출 열쇠**(`syncedKey` —
+    `…Done`·`…Done:at`·`sortAt`·`haichu.*`, 단 `haichu.sync*`·아바타 초안·마지막 곡 제외)를
+    쓸 때마다 시각을 `haichu.sync.kvt` 에 찍는다. 늦게 쓴 쪽이 이기고, **별 목록(`…Done`)은
+    합집합**이다 (두 기기에서 따로 모은 별이 둘 다 남는다 — 별을 지우는 기능을 만들면 이 규칙도 손볼 것).
+    그래서 **sync.js 는 main.js 가 제일 먼저 import** 한다. 감싸기 전에 쓴 값은 시각이 안 남는다.
+  - 그림(works·photos·linework): 만들면 안 바뀌므로 한쪽에만 있으면 올리거나 받는다.
+    기기마다 매기는 `id` 는 겹치니 **`uid`** 로 맞춘다(`store.js` 가 붙인다. 예전 기록은 첫
+    동기화 때 붙인다). 지우면 `haichu.sync.dead` 에 묘비가 남아 다른 기기에서도 지워진다.
+  - 그리다 만 그림(drafts): 늦게 저장한 쪽이 이긴다. 그리는 동안 1.5초마다 저장되므로
+    올리기는 20초 모았다가 한다.
+  - **사진 밑그림 초안은 페이지 id 가 `lw<기기 id>`** 라 드라이브에는 `lw:<uid>` 로 바꿔 적고,
+    받을 때 이 기기의 id 로 되돌린다 (그래서 linework 를 drafts 보다 먼저 받는다).
+    사진 퍼즐의 별(`p<id>h3`)은 기기 id 그대로라 기기끼리 안 맞는다 — 알고 둔 것.
+- **언제 맞추나**: 로그인 직후 · 화면에 돌아올 때 · 1분마다 · 설정이 바뀌고 5초 · 그림이
+  바뀌고 3초(초안은 20초) · 설정의 "지금 맞추기". 받아 온 게 있으면 `haichu:synced`
+  이벤트 — main.js 가 손잡이·홈·설정 칩·아바타·갤러리를 다시 그린다. 활동 화면은 들어올
+  때마다 기록을 다시 읽으므로 따로 할 일이 없다.
+- **가짜 드라이브로 시험하기** — 로그인 없이 브라우저 콘솔에서 `fetch` 를
+  `https://www.googleapis.com` 만 받는 가짜(파일 목록·`alt=media`·multipart 올리기·
+  PATCH·DELETE·userinfo)로 바꾸고 `localStorage['home-playlist-gtoken'] =
+  JSON.stringify({t:'test',exp:Date.now()+36e5})` 뒤 `restoreToken(); await syncNow()`.
+  "새 기기" 흉내는 **토큰부터 치우고** 로컬을 지워야 한다 — 토큰이 살아 있으면 지운 것이
+  "지웠다" 로 찍혀 드라이브까지 지운다 (실제로 밟았다). localStorage 는 `delete localStorage[k]`
+  로 지우면 시각이 안 찍힌다. 시험 전에 실제 기록을 백업해 두고 끝나면 되돌릴 것.
 
 ## 함정 모음
 

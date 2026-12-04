@@ -43,26 +43,63 @@ async function tx(store, mode, fn) {
   });
 }
 
-export const works = {
-  add:  (blob, pageId) => tx('works', 'readwrite', s => s.add({ blob, pageId, at: Date.now() })),
-  all:  () => tx('works', 'readonly', s => s.getAll()),
-  del:  (id) => tx('works', 'readwrite', s => s.delete(id))
-};
+/* ── 동기화 고리 (core/sync.js) ─────────────────────────────
+   기기끼리 그림을 맞추려면 기록마다 **기기와 상관없는 이름(uid)** 이 있어야 한다
+   (id 는 기기마다 1·2·3… 으로 매겨져 겹친다). 지운 것은 "묘비"(DEAD_KEY)에 적어
+   두어 다른 기기에서도 지워지게 한다 — 안 그러면 다음 동기화 때 되살아난다. */
+const DEAD_KEY = 'haichu.sync.dead';
+const listeners = new Set();
+/** 저장소가 바뀌면 불린다 (store 이름) — 동기화가 쓴다 */
+export const onStoreChange = (fn) => { listeners.add(fn); };
+const changed = (name) => { for (const f of listeners) { try { f(name); } catch { /* 듣는 쪽 오류는 무시 */ } } };
+export const newUid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+function bury(key) {
+  let d = {};
+  try { d = JSON.parse(localStorage.getItem(DEAD_KEY)) || {}; } catch { /* 깨졌으면 새로 */ }
+  d[key] = Date.now();
+  localStorage.setItem(DEAD_KEY, JSON.stringify(d));
+}
 
-export const photos = {
-  add: (blob) => tx('photos', 'readwrite', s => s.add({ blob, at: Date.now() })),
-  all: () => tx('photos', 'readonly', s => s.getAll()),
-  del: (id) => tx('photos', 'readwrite', s => s.delete(id))
-};
+/** 그림 저장소 (works · photos · linework) — 더하기 · 모두 · 지우기 */
+function blobStore(name) {
+  return {
+    async add(blob, extra = {}) {
+      const id = await tx(name, 'readwrite', s => s.add({ blob, ...extra, uid: newUid(), at: Date.now() }));
+      changed(name);
+      return id;
+    },
+    all: () => tx(name, 'readonly', s => s.getAll()),
+    async del(id) {
+      const rec = await tx(name, 'readonly', s => s.get(id));
+      await tx(name, 'readwrite', s => s.delete(id));
+      if (rec?.uid) bury(`${name}/${rec.uid}`);
+      changed(name);
+    }
+  };
+}
 
-export const linework = {
-  add: (blob) => tx('linework', 'readwrite', s => s.add({ blob, at: Date.now() })),
-  all: () => tx('linework', 'readonly', s => s.getAll()),
-  del: (id) => tx('linework', 'readwrite', s => s.delete(id))
-};
+const W = blobStore('works');
+export const works = { ...W, add: (blob, pageId) => W.add(blob, { pageId }) };
+export const photos = blobStore('photos');
+export const linework = blobStore('linework');
 
 export const drafts = {
-  put: (pageId, blob) => tx('drafts', 'readwrite', s => s.put({ pageId, blob, at: Date.now() })),
+  async put(pageId, blob) {
+    await tx('drafts', 'readwrite', s => s.put({ pageId, blob, at: Date.now() }));
+    changed('drafts');
+  },
   get: (pageId) => tx('drafts', 'readonly', s => s.get(pageId)),
-  del: (pageId) => tx('drafts', 'readwrite', s => s.delete(pageId))
+  async del(pageId) {
+    await tx('drafts', 'readwrite', s => s.delete(pageId));
+    // 내 사진 밑그림(lw…)의 초안은 그 사진이 지워질 때 같이 간다 — 사진의 묘비로 충분하다
+    if (!String(pageId).startsWith('lw')) bury(`drafts/${pageId}`);
+    changed('drafts');
+  }
+};
+
+/** 동기화 전용 — 알림·묘비 없이 그대로 읽고 쓴다 (받아 온 것을 다시 올리지 않게) */
+export const raw = {
+  all: (name) => tx(name, 'readonly', s => s.getAll()),
+  put: (name, rec) => tx(name, 'readwrite', s => s.put(rec)),
+  del: (name, key) => tx(name, 'readwrite', s => s.delete(key))
 };
