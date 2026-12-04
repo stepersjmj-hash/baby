@@ -443,26 +443,32 @@
 
 <!-- ───────────────────────── 아바타 ───────────────────────── -->
 <section id="screen-avatar" class="screen">
-
-  <div class="tray tray-top">
-    <div class="tools" id="avatar-tabs"></div>
-  </div>
-
-  <div class="stage av-stage" id="avatar-stage">
-    <div class="av-preview" id="avatar-preview"></div>
-    <div class="av-panel">
-      <div class="av-colors" id="avatar-colors"></div>
-      <div class="av-opts" id="avatar-opts"></div>
+  <!-- 9a "별빛 극장" — 디자인 좌표(가로 1180×820)로 짜 두고 av-canvas 를 통째로 눌러 맞춘다.
+       자리는 avatar/index.js 의 layout() 이 정한다 (세로 화면·왼손잡이 배치도 거기서). -->
+  <div class="av-canvas" id="av-canvas">
+    <i class="av-light" id="av-light"></i>
+    <div class="av-floor" id="av-floor"></div>
+    <div class="av-stage" id="av-stage">
+      <div class="av-face" id="avatar-preview"></div>
+      <div class="av-placed" id="av-placed"></div>
     </div>
-  </div>
-
-  <div class="tray tray-bottom">
-    <button data-icon="home" class="rbtn" id="btn-avatar-home" type="button"></button>
-    <button data-icon="dice" class="rbtn" id="btn-avatar-dice" type="button" aria-label="아무렇게나"></button>
-    <button data-icon="undo" class="rbtn" id="btn-avatar-undo" type="button" aria-label="저장한 얼굴로"></button>
-    <div class="spacer"></div>
-    <button data-icon="save" class="rbtn wide" id="btn-avatar-save" type="button"><b>저장</b></button>
-    <div class="palm" aria-hidden="true"></div>
+    <i class="av-curtain-side" id="av-curtain"></i>
+    <i class="av-curtain-top"></i>
+    <i class="av-curtain-folds"></i>
+    <div class="av-sign" id="avatar-tabs"></div>
+    <div class="av-trunk" id="av-trunk">
+      <i class="lid"></i>
+      <div class="body"><div class="av-lining" id="av-lining"></div></div>
+      <i class="lock"></i>
+    </div>
+    <div class="av-btns" id="av-btns">
+      <button class="av-rb" id="btn-avatar-home" type="button" aria-label="홈"></button>
+      <button class="av-rb" id="btn-avatar-undo" type="button" aria-label="되돌리기"></button>
+      <button class="av-rb" id="btn-avatar-dice" type="button" aria-label="아무 얼굴이나"></button>
+      <button class="av-pill" id="btn-avatar-clear" type="button">모두 떼기</button>
+      <button class="av-save" id="btn-avatar-save" type="button"></button>
+    </div>
+    <div class="av-ghost" id="av-ghost" hidden></div>
   </div>
 </section>
 

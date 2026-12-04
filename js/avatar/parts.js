@@ -1,49 +1,73 @@
 /* ============================================================
-   avatar/parts.js — 아바타 부품과 그리기
+   avatar/parts.js — 아바타 부품과 그리기 ("말랑 젤리" 그림체, 9a)
    ------------------------------------------------------------
-   얼굴 · 머리 · 눈 · 눈썹 · 코 · 입 · 볼 · 장식(리본…) · 안경 · 옷 · 배경을
-   골라 끼우는 얼굴. 전부 **SVG 문자열**로 그린다 — 홈 머리말(작게)과
-   꾸미기 화면(크게)·고르기 칸(부분 확대)이 같은 함수를 쓰고, 벡터라
+   얼굴 · 머리 · 눈 · 입 · 옷을 골라 끼우고, 소품 트렁크의 장식(왕관·안경…)을
+   얼굴 아무 데나 붙인다. 전부 **SVG 문자열**로 그린다 — 홈 머리말(작게)과
+   꾸미기 무대(크게)·부위 칸(부분 확대)이 같은 함수를 쓰고, 벡터라
    얼마나 키워도 또렷하다.
 
-   ★ DOM 을 건드리지 않는 순수 함수다 — 노드에서 그대로 불러 점검할 수 있다.
-   ★ 그라데이션·필터는 쓰지 않는다. id 로 가리키는 것은 동그라미 자르기
-     (clipPath) 하나뿐이고, 그것도 그릴 때마다 새 id 를 준다 — 같은 id 가
-     둘 생기고 앞엣것이 숨은 화면에 있으면 그림이 비는 함정이 있다
-     (CLAUDE.md "HTML 에 <svg> 로 인라인하지 말 것" 과 같은 이유).
+   그림체 규칙 (기준 원본: design_handoff_home_redesign/아바타 9a 가이드.md):
+   · **외곽선을 쓰지 않는다.** 형태는 면과 그라데이션으로만 나눈다.
+   · 눈은 크게(얼굴 폭의 ~21%), 반짝이는 늘 두 개 — 큰 것 위, 작은 것 아래.
+   · 색은 고른 팔레트 색에서 밝은 쪽·어두운 쪽을 tone() 으로 만든다.
 
-   좌표계 200×200, 머리 가운데 (100, cy).
+   ★ DOM 을 건드리지 않는 순수 함수다 — 노드에서 그대로 불러 점검할 수 있다.
+   ★ 그라데이션·자르기는 id 로 가리키므로 **그릴 때마다 새 id** 를 붙인다
+     (av3k9a1s, av3k9a1h…). 같은 id 가 둘 생기고 앞엣것이 숨은 화면에 있으면
+     그림이 비는 함정이 있다 (CLAUDE.md "HTML 에 <svg> 로 인라인하지 말 것").
+
+   좌표계 200×200. 기준 얼굴은 가운데 (100,114) · 반지름 62×58 이고,
+   머리카락은 이 기준 얼굴에 맞춰 그린 뒤 얼굴 모양에 맞춰 늘린다.
    ============================================================ */
 
 export const SKIN  = ['#ffe3cc', '#fdd2b4', '#f2bf98', '#dea377', '#c08155', '#8b5a3c'];
 export const HAIRC = ['#2e2420', '#5b3a29', '#9a6136', '#e7b65a', '#e2733d', '#f59cc4', '#76a5ea', '#bdb7ad'];
-export const ACCC  = ['#ff5c8a', '#ff8a3d', '#ffcf3a', '#4cc38a', '#4ea8ff', '#a77bff'];
 export const SHIRTC = ['#ff7a7a', '#ffb347', '#ffe066', '#7fd48b', '#6cb6ff', '#b39dff', '#f5f0e6', '#4f5d75'];
-export const BGC   = ['#ffe4ec', '#fff1c9', '#dff5d6', '#dcefff', '#ebe3ff', '#ffe1cf', '#d9f4f1', '#f2ede4'];
+const BG = '#fff1c9';
 
 const INK = '#3b2a22';
-const MOUTH = '#8a2f35';
+const LIP = '#d4506a';
+const TONGUE = '#ff8fa3';
 
-/** 색을 밝게(+)·어둡게(-). amt 는 -1~1 */
+/** 색을 밝게(+)·어둡게(-) — RGB 를 흰색/검정 쪽으로. amt 는 -1~1 */
 export function shade(hex, amt) {
   const n = parseInt(hex.slice(1), 16);
   const f = (c) => Math.round(amt > 0 ? c + (255 - c) * amt : c * (1 + amt));
   return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
 }
 
+/** 색을 밝게(+)·어둡게(-) — **명도만** 옮긴다(HSL). 그라데이션용.
+    shade() 로 밝히면 흰색이 섞여 갈색 머리가 잿빛이 된다. */
+export function tone(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  let r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+  let h = 0, s = 0, l = (mx + mn) / 2;
+  if (mx !== mn) {
+    const d = mx - mn;
+    s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+    h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h /= 6;
+  }
+  l = amt > 0 ? l + (1 - l) * amt : l * (1 + amt);
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+  const ch = (t) => {
+    t = (t + 1) % 1;
+    const v = t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p;
+    return Math.round(v * 255);
+  };
+  return s ? `rgb(${ch(h + 1 / 3)},${ch(h)},${ch(h - 1 / 3)})` : `rgb(${Math.round(l * 255)},${Math.round(l * 255)},${Math.round(l * 255)})`;
+}
+
 /* ── 작은 도우미 ─────────────────────────────────────────── */
 const n2 = (v) => Math.round(v * 10) / 10;
-const path = (d, fill, stroke, sw = 3, extra = '') =>
-  `<path d="${d}" fill="${fill}"` +
-  (stroke ? ` stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round"` : '') +
-  `${extra}/>`;
-const line = (d, stroke, sw = 4) => path(d, 'none', stroke, sw);
-const circ = (x, y, r, fill, stroke, sw = 3, extra = '') =>
-  `<circle cx="${n2(x)}" cy="${n2(y)}" r="${n2(r)}" fill="${fill}"` +
-  (stroke ? ` stroke="${stroke}" stroke-width="${sw}"` : '') + `${extra}/>`;
-const ell = (x, y, rx, ry, fill, stroke, sw = 3, extra = '') =>
-  `<ellipse cx="${n2(x)}" cy="${n2(y)}" rx="${n2(rx)}" ry="${n2(ry)}" fill="${fill}"` +
-  (stroke ? ` stroke="${stroke}" stroke-width="${sw}"` : '') + `${extra}/>`;
+const path = (d, fill, extra = '') => `<path d="${d}" fill="${fill}"${extra}/>`;
+const stroke = (d, color, sw = 3.5) =>
+  `<path d="${d}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const circ = (x, y, r, fill, extra = '') =>
+  `<circle cx="${n2(x)}" cy="${n2(y)}" r="${n2(r)}" fill="${fill}"${extra}/>`;
+const ell = (x, y, rx, ry, fill, extra = '') =>
+  `<ellipse cx="${n2(x)}" cy="${n2(y)}" rx="${n2(rx)}" ry="${n2(ry)}" fill="${fill}"${extra}/>`;
 /** 별 (가운데 x,y · 바깥 R · 안 r) */
 const starD = (x, y, R, r, n = 5) => {
   let d = '';
@@ -53,390 +77,330 @@ const starD = (x, y, R, r, n = 5) => {
   }
   return d + 'Z';
 };
-/** 하트 (가운데 x,y · 크기 s) */
-const heartD = (x, y, s) =>
-  `M${n2(x)} ${n2(y + s * 0.8)} C${n2(x - s * 1.3)} ${n2(y - s * 0.1)} ${n2(x - s * 0.7)} ${n2(y - s)} ` +
-  `${n2(x)} ${n2(y - s * 0.35)} C${n2(x + s * 0.7)} ${n2(y - s)} ${n2(x + s * 1.3)} ${n2(y - s * 0.1)} ` +
-  `${n2(x)} ${n2(y + s * 0.8)} Z`;
 
-/* ── 얼굴 모양 — 다른 부품이 전부 이 치수에 맞춰 앉는다 ───── */
+/* ── 얼굴 모양 — 기준 얼굴 (100,114) 62×58 에서 조금씩 ───── */
+const CX = 100, CY = 114, RX0 = 62, RY0 = 58;
 const FACE = {
-  round:  { rx: 62, ry: 64, cy: 112, pad: 4 },
-  oval:   { rx: 54, ry: 70, cy: 112, pad: 4 },
-  square: { rx: 60, ry: 64, cy: 112, pad: 9 },
-  egg:    { rx: 66, ry: 64, cy: 114, pad: 6 }
+  round:  { rx: 62, ry: 58 },
+  oval:   { rx: 56, ry: 63 },
+  square: { rx: 60, ry: 58 },
+  egg:    { rx: 66, ry: 58 }
 };
-function faceShape(k, f, skin) {
-  const st = shade(skin, -0.22), cx = 100;
+function faceShape(k, f, fill) {
   if (k === 'square')
-    return `<rect x="${cx - f.rx}" y="${f.cy - f.ry}" width="${f.rx * 2}" height="${f.ry * 2}" rx="42"` +
-           ` fill="${skin}" stroke="${st}" stroke-width="3"/>`;
-  if (k === 'egg') {                                     // 볼이 통통한 아래로 넓은 얼굴
-    const t = f.cy - f.ry, b = f.cy + f.ry;
-    return path(`M100 ${t} C${136} ${t} ${100 + f.rx} ${f.cy - 26} ${100 + f.rx} ${f.cy + 8} ` +
-                `C${100 + f.rx} ${b - 14} ${140} ${b} 100 ${b} C${60} ${b} ${100 - f.rx} ${b - 14} ` +
-                `${100 - f.rx} ${f.cy + 8} C${100 - f.rx} ${f.cy - 26} ${64} ${t} 100 ${t} Z`, skin, st, 3);
+    return `<rect x="${CX - f.rx}" y="${CY - f.ry}" width="${f.rx * 2}" height="${f.ry * 2}" rx="40" fill="${fill}"/>`;
+  if (k === 'egg') {                                     // 볼이 통통한, 아래로 넓은 얼굴
+    const t = CY - f.ry, b = CY + f.ry, L = CX - f.rx, R = CX + f.rx;
+    return path(`M100 ${t} C136 ${t} ${R - 6} ${CY - 30} ${R} ${CY + 6} C${R + 2} ${b - 16} 140 ${b} 100 ${b} ` +
+                `C60 ${b} ${L - 2} ${b - 16} ${L} ${CY + 6} C${L + 6} ${CY - 30} 64 ${t} 100 ${t} Z`, fill);
   }
-  return ell(cx, f.cy, f.rx, f.ry, skin, st, 3);
+  return ell(CX, CY, f.rx, f.ry, fill);
 }
 
-/* ── 머리카락 — 뒤(얼굴 뒤에 깔림) / 앞(앞머리) ───────────── */
-function hairParts(style, f, c, tie) {
-  const cx = 100, cy = f.cy, rx = f.rx, ry = f.ry, top = cy - ry;
-  const L = cx - rx - f.pad, R = cx + rx + f.pad;
-  const st = shade(c, -0.25);
-  // 머리를 덮는 반달 + 앞머리 끝선(edge: R,cy 에서 L 쪽으로 돌아오는 경로)
-  const cap = (edge) => path(`M${n2(L)} ${cy} A${n2(rx + f.pad)} ${n2(ry + f.pad + 2)} 0 0 1 ${n2(R)} ${cy} ${edge} Z`, c, st, 2.5);
-  const y = (k) => n2(top + ry * k), x = (k) => n2(cx + rx * k);
-  const EDGE = {
-    short: `Q${n2(R - 4)} ${y(0.6)} ${x(0.55)} ${y(0.42)} Q${x(0.25)} ${y(0.58)} ${cx} ${y(0.44)} ` +
-           `Q${x(-0.25)} ${y(0.58)} ${x(-0.55)} ${y(0.42)} Q${n2(L + 4)} ${y(0.6)} ${n2(L)} ${n2(cy - 8)}`,
-    straight: `Q${n2(R - 1)} ${y(0.5)} ${n2(R - 16)} ${y(0.5)} L${n2(L + 16)} ${y(0.5)} Q${n2(L + 1)} ${y(0.5)} ${n2(L)} ${cy}`,
-    part: `Q${n2(R - 2)} ${y(0.5)} ${x(0.5)} ${y(0.24)} Q${n2(cx + 8)} ${y(0.08)} ${cx} ${y(0.14)} ` +
-          `Q${n2(cx - 8)} ${y(0.08)} ${x(-0.5)} ${y(0.24)} Q${n2(L + 2)} ${y(0.5)} ${n2(L)} ${cy}`,
-    side: `Q${n2(R)} ${y(0.72)} ${x(0.4)} ${y(0.5)} Q${x(-0.25)} ${y(0.3)} ${x(-0.7)} ${y(0.42)} ` +
-          `Q${n2(L + 2)} ${y(0.48)} ${n2(L)} ${n2(cy - 6)}`
-  };
-  let back = '', front = '';
-  const tieDot = (tx, ty) => circ(tx, ty, 7, tie, shade(tie, -0.25), 2);
+/* ── 머리카락 — 뒤(얼굴 뒤에 깔림) / 앞(앞머리) ─────────────
+   기준 얼굴 좌표로 그리고, 얼굴 모양에 맞춰 통째로 늘린다(hairWrap).
+   채움은 전부 머리 그라데이션(H) 한 가지 — 동그라미마다 따로 칠해져
+   곱슬·똥머리가 저절로 말랑하게 보인다. */
+const BANGS_PART =                     // 가운데 가르마에서 좌우로 물결 두 갈래 (시안 그대로)
+  'M30 116C26 62 60 34 100 34C140 34 174 62 170 116C164 96 154 84 144 78C140 92 128 98 112 96' +
+  'C118 88 120 80 118 74C106 90 84 98 62 96C52 102 40 108 30 116Z';
+const BANGS_SIDE =                     // 한쪽으로 쓸어 넘긴 앞머리
+  'M30 116C26 62 60 34 100 34C140 34 174 62 170 116C166 100 160 88 152 80' +
+  'C132 96 92 100 56 90C46 98 36 106 30 116Z';
+const BANGS_FLAT =                     // 일자 앞머리 (단발)
+  'M30 116C26 62 60 34 100 34C140 34 174 62 170 116C170 104 166 94 160 88L40 88C34 94 30 104 30 116Z';
+const CAP =                            // 앞머리 없이 머리만 덮는 모자 (곱슬 밑판)
+  'M30 116C26 62 60 34 100 34C140 34 174 62 170 116C166 100 156 90 146 86L54 86C44 90 34 100 30 116Z';
+const SHINE = 'M64 50Q100 36 136 50';
+
+function hairParts(style, H, tie) {
+  const P = (d) => path(d, H);
+  const tieDot = (x, y) => circ(x, y, 7.5, tie) + circ(x - 2.2, y - 2.4, 2.2, '#fff', ' opacity=".7"');
+  const backShort = ell(100, 104, 73, 66, H);
+  let back = '', front = '', shine = SHINE;
   switch (style) {
-    case 'tuft':                                          // 아기 머리 — 꼭대기에 한 올
-      front = line(`M${cx - 4} ${top + 3} Q${cx - 12} ${top - 14} ${cx + 2} ${top - 18} ` +
-                   `Q${cx + 14} ${top - 16} ${cx + 8} ${top - 6}`, c, 5);
+    case 'tuft':                                          // 아기 머리 — 꼭대기에 두 올
+      front = P('M95 58C86 44 94 30 109 32C102 38 100 46 104 57Z') +
+              P('M101 57C105 46 115 42 124 47C115 48 109 52 107 58Z');
+      shine = '';
       break;
-    case 'short':
-      front = cap(EDGE.short);
+    case 'short':                                         // 시안의 기본 머리
+      back = ell(100, 106, 76, 72, H);
+      front = P(BANGS_PART);
       break;
     case 'side':
-      front = cap(EDGE.side);
+      back = backShort;
+      front = P(BANGS_SIDE);
       break;
     case 'spiky':
-      front = path(`M${x(-0.85)} ${y(0.35)} L${x(-0.72)} ${n2(top - 14)} L${x(-0.42)} ${n2(top + 2)} ` +
-                   `L${x(-0.2)} ${n2(top - 20)} L${cx} ${n2(top - 1)} L${x(0.2)} ${n2(top - 20)} ` +
-                   `L${x(0.42)} ${n2(top + 2)} L${x(0.72)} ${n2(top - 14)} L${x(0.85)} ${y(0.35)} Z`, c, st, 2.5) +
-              cap(EDGE.short);
+      back = backShort;
+      front = `<path d="M30 114L28 60L48 66L50 34L72 50L86 22L100 42L114 22L128 50L150 34L152 66L172 60L170 114` +
+              `C164 98 156 88 146 82C132 94 114 94 100 88C86 94 68 94 54 82C44 88 36 98 30 114Z" fill="${H}"` +
+              ` stroke="${H}" stroke-width="7" stroke-linejoin="round"/>`;     // 같은 색 테두리 = 뾰족한 끝만 둥글게
+      shine = 'M68 62Q100 50 132 62';
       break;
     case 'bob':
-      back = `<rect x="${n2(L - 8)}" y="${n2(top - 4)}" width="${n2(R - L + 16)}" height="${n2(ry * 1.75 + 4)}"` +
-             ` rx="34" fill="${c}" stroke="${st}" stroke-width="2.5"/>`;
-      front = cap(EDGE.straight);
+      back = `<rect x="22" y="32" width="156" height="150" rx="46" fill="${H}"/>`;
+      front = P(BANGS_FLAT);
       break;
     case 'long':
-      back = path(`M${n2(L - 4)} ${n2(cy - 10)} Q${n2(L - 10)} ${n2(top - 6)} ${cx} ${n2(top - 8)} ` +
-                  `Q${n2(R + 10)} ${n2(top - 6)} ${n2(R + 4)} ${n2(cy - 10)} L${n2(R + 14)} 206 L${n2(L - 14)} 206 Z`,
-                  c, st, 2.5);
-      front = cap(EDGE.part);
+      back = P('M24 112C18 54 58 28 100 28C142 28 182 54 176 112L188 206L12 206Z');
+      front = P(BANGS_PART);
       break;
     case 'pigtails':
-      back = ell(L - 10, cy + 22, 19, 33, c, st, 2.5, ` transform="rotate(16 ${n2(L - 10)} ${cy + 22})"`) +
-             ell(R + 10, cy + 22, 19, 33, c, st, 2.5, ` transform="rotate(-16 ${n2(R + 10)} ${cy + 22})"`);
-      front = cap(EDGE.short) + tieDot(L + 1, cy - 4) + tieDot(R - 1, cy - 4);
+      back = ell(16, 146, 17, 34, H, ' transform="rotate(16 16 146)"') +
+             ell(184, 146, 17, 34, H, ' transform="rotate(-16 184 146)"') + backShort;
+      front = P(BANGS_PART) + tieDot(30, 118) + tieDot(170, 118);
       break;
     case 'buns':
-      back = circ(cx - rx * 0.62, top + 4, 24, c, st, 2.5) + circ(cx + rx * 0.62, top + 4, 24, c, st, 2.5);
-      front = cap(EDGE.short);
+      back = circ(54, 44, 25, H) + circ(146, 44, 25, H) + backShort;
+      front = P(BANGS_PART);
       break;
     case 'ponytail':
-      back = path(`M${x(0.4)} ${n2(top + 6)} Q${n2(R + 44)} ${n2(top + 4)} ${n2(R + 26)} ${n2(cy + 44)} ` +
-                  `Q${n2(R + 12)} ${n2(cy + 8)} ${x(0.55)} ${n2(top + 30)} Z`, c, st, 2.5);
-      front = cap(EDGE.side) + tieDot(x(0.62), top + 10);
+      back = P('M148 50C198 44 204 112 182 154C180 122 172 98 150 80Z') + backShort;
+      front = P(BANGS_SIDE) + tieDot(154, 58);
       break;
     case 'curly': {
       for (let a = 150; a <= 390; a += 20) {
         const r = (a * Math.PI) / 180;
-        back += circ(cx + (rx + 8) * Math.cos(r), cy - 4 + (ry + 6) * Math.sin(r), 21, c, st, 2.5);
+        back += circ(100 + 80 * Math.cos(r), 108 + 70 * Math.sin(r), 21, H);
       }
-      front = cap(EDGE.short);
-      for (const k of [-0.62, -0.31, 0, 0.31, 0.62])
-        front += circ(cx + rx * k, top + ry * 0.33, 14, c, st, 2.5);
+      front = P(CAP);
+      for (const x of [56, 78, 100, 122, 144]) front += circ(x, 84, 13.5, H);
+      shine = 'M66 48Q100 36 134 48';
       break;
     }
   }
+  if (shine) front += stroke(shine, '#fff', 6).replace('/>', ' stroke-opacity=".35"/>');
   return { back, front };
 }
 
-/* ── 눈 · 눈썹 · 코 · 입 · 볼 ─────────────────────────────── */
-function eyes(style, ey) {
+/* ── 눈 · 입 — 반짝이 규칙(큰 것 위 · 작은 것 아래)을 지킨다 ── */
+function eyes(style, E) {
+  const ey = 120;
+  const iris = (x, y, rx, ry) => ell(x, y, rx, ry, E);
+  const glint = (x, y, k = 1) => circ(x + 4 * k, y - 6 * k, 5 * k, '#fff') + circ(x - 4 * k, y + 6 * k, 2.4 * k, '#fff');
+  const shut = (x) => stroke(`M${x - 11} ${ey + 3}Q${x} ${ey - 10} ${x + 11} ${ey + 3}`, INK, 4.5);
   const one = (s) => {
-    const x = 100 + s * 24, y = ey;
-    const big = ell(x, y, 12, 13, '#fff', INK, 2.5) + circ(x, y + 1.5, 8, INK) +
-                circ(x + 3, y - 2.5, 3, '#fff') + circ(x - 3, y + 5, 1.5, '#fff');
+    const x = 100 + s * 26, y = ey;
+    const lash = stroke(`M${x + s * 11} ${y - 11}l${s * 6} -5`, INK, 3);
+    const big = iris(x, y, 13, 16) + glint(x, y) + lash;
     switch (style) {
-      case 'dot':    return ell(x, y, 6, 7, INK) + circ(x + 2, y - 2.5, 2, '#fff');
       case 'big':    return big;
-      case 'shine':  return ell(x, y, 10, 12, INK) + circ(x + 3.5, y - 4, 4.2, '#fff') + circ(x - 3, y + 4, 2.2, '#fff');
-      case 'lash':   return big + line(`M${x + s * 8} ${y - 10} l${s * 6} -6 M${x + s * 3} ${y - 13} l${s * 3} -7 ` +
-                                       `M${x - s * 3} ${y - 13} l0 -7`, INK, 3);
-      case 'smile':  return line(`M${x - 10} ${y + 3} Q${x} ${y - 9} ${x + 10} ${y + 3}`, INK, 4);
-      case 'sleepy': return line(`M${x - 10} ${y - 2} Q${x} ${y + 7} ${x + 10} ${y - 2}`, INK, 4);
-      case 'wink':   return s < 0 ? big : line(`M${x - 10} ${y + 3} Q${x} ${y - 9} ${x + 10} ${y + 3}`, INK, 4);
-      case 'star':   return path(starD(x, y, 12, 5.5), '#ffd23f', INK, 2.5);
+      case 'dot':    return iris(x, y + 2, 8.5, 10) + circ(x + 2.6, y - 2, 3.2, '#fff') + circ(x - 2.6, y + 6, 1.5, '#fff');
+      case 'shine':  return iris(x, y, 14, 17) + glint(x, y, 1.15) + circ(x + 7, y + 6, 1.7, '#fff', ' opacity=".85"') + lash;
+      case 'lash':   return big + stroke(`M${x + s * 5} ${y - 15}l${s * 3} -6M${x - s * 1} ${y - 16}l${-s * 1} -6`, INK, 3);
+      case 'smile':  return shut(x);
+      case 'sleepy': return path(`M${x - 13} ${y - 1}A13 14 0 0 0 ${x + 13} ${y - 1}Z`, E) +
+                            circ(x + 4, y + 4, 3.2, '#fff') + circ(x - 4, y + 8.5, 1.5, '#fff') +
+                            stroke(`M${x - 14} ${y - 2}Q${x} ${y + 2} ${x + 14} ${y - 2}`, INK, 3.5);   // 처진 눈꺼풀
+      case 'wink':   return s < 0 ? big : shut(x);
+      case 'star':   return path(starD(x, y + 1, 16, 7.5), '#ffc93c') +
+                            circ(x + 3, y - 3, 3.4, '#fff') + circ(x - 3, y + 5, 1.6, '#fff');
     }
     return '';
   };
   return one(-1) + one(1);
 }
 
-function brows(style, ey, color) {
-  const one = (s) => {
-    const x = 100 + s * 24, y = ey - 20, i = x - s * 9, o = x + s * 9;    // i = 안쪽 끝, o = 바깥 끝
-    switch (style) {
-      case 'soft':     return line(`M${i} ${y + 2} Q${x} ${y - 4} ${o} ${y + 2}`, color, 4);
-      case 'straight': return line(`M${i} ${y} L${o} ${y}`, color, 4.5);
-      case 'thick':    return line(`M${i} ${y + 2} Q${x} ${y - 4} ${o} ${y + 2}`, color, 7.5);
-      case 'worry':    return line(`M${i} ${y - 5} Q${x} ${y - 3} ${o} ${y + 2}`, color, 4);
-      case 'brave':    return line(`M${i} ${y + 3} Q${x} ${y - 1} ${o} ${y - 5}`, color, 4.5);
-    }
-    return '';
-  };
-  return one(-1) + one(1);
-}
-
-function nose(style, ny, skin) {
-  const d = shade(skin, -0.3);
+function mouth(style) {
+  const my = 148;
+  const smile = path(`M89 ${my}Q100 ${my + 14} 111 ${my}Q100 ${my + 5} 89 ${my}Z`, LIP);
+  const open = path(`M84 ${my - 2}Q100 ${my + 1} 116 ${my - 2}Q114 ${my + 18} 100 ${my + 19}Q86 ${my + 18} 84 ${my - 2}Z`, LIP);
   switch (style) {
-    case 'dot':    return ell(100, ny, 4.5, 3.2, d);
-    case 'round':  return circ(100, ny, 7.5, shade(skin, -0.1), shade(skin, -0.24), 2) + circ(97.5, ny - 2.5, 2, '#fff', null, 0, ' opacity=".7"');
-    case 'button': return line(`M93 ${ny - 1} Q100 ${ny + 6} 107 ${ny - 1}`, d, 3.2);
-    case 'line':   return line(`M101 ${ny - 12} Q96 ${ny + 1} 100 ${ny + 3} Q104 ${ny + 5} 107 ${ny + 1}`, d, 3);
-    case 'clown':  return circ(100, ny, 9.5, '#ff4d4d', '#c92a2a', 2) + circ(96.5, ny - 3.5, 2.8, '#fff', null, 0, ' opacity=".8"');
-  }
-  return '';
-}
-
-function mouth(style, my) {
-  switch (style) {
-    case 'smile':  return line(`M86 ${my - 4} Q100 ${my + 9} 114 ${my - 4}`, INK, 4);
-    case 'grin':   return path(`M84 ${my - 6} Q100 ${my - 3} 116 ${my - 6} Q115 ${my + 14} 100 ${my + 15} Q85 ${my + 14} 84 ${my - 6} Z`, MOUTH, INK, 2.5) +
-                          path(`M90 ${my + 10} Q100 ${my + 2} 110 ${my + 10} Q100 ${my + 15} 90 ${my + 10} Z`, '#ff8a9a');
-    case 'teeth':  return path(`M82 ${my - 6} Q100 ${my - 3} 118 ${my - 6} Q116 ${my + 13} 100 ${my + 14} Q84 ${my + 13} 82 ${my - 6} Z`, MOUTH, INK, 2.5) +
-                          path(`M85 ${my - 5.5} Q100 ${my - 3} 115 ${my - 5.5} L114 ${my + 1} Q100 ${my + 3} 86 ${my + 1} Z`, '#fff');
-    case 'o':      return ell(100, my + 2, 7, 9, MOUTH, INK, 2.5);
-    case 'cat':    return line(`M86 ${my - 3} Q93 ${my + 6} 100 ${my - 2} Q107 ${my + 6} 114 ${my - 3}`, INK, 3.6);
-    case 'tongue': return path(`M95 ${my + 2} L95 ${my + 7} Q100 ${my + 15} 105 ${my + 7} L105 ${my + 2} Z`, '#ff7d93', INK, 2.2) +
-                          line(`M86 ${my - 4} Q100 ${my + 8} 114 ${my - 4}`, INK, 4);
-    case 'flat':   return line(`M90 ${my + 1} L110 ${my + 1}`, INK, 4);
-  }
-  return '';
-}
-
-function cheeks(style, cyk) {
-  const P = '#ff8fa3';
-  const both = (fn) => fn(-1) + fn(1);
-  switch (style) {
-    case 'blush':   return both(s => ell(100 + s * 40, cyk, 11, 7, P, null, 0, ' opacity=".55"'));
-    case 'round':   return both(s => circ(100 + s * 39, cyk + 1, 13, P, null, 0, ' opacity=".38"'));
-    case 'freckle': return both(s => circ(100 + s * 36, cyk - 2, 2, '#b27148') + circ(100 + s * 43, cyk - 1, 2, '#b27148') +
-                                     circ(100 + s * 39, cyk + 4, 2, '#b27148'));
-    case 'heart':   return both(s => path(heartD(100 + s * 40, cyk + 1, 7), P, null, 0, ' opacity=".8"'));
-  }
-  return '';
-}
-
-/* ── 장식 — 뒤(고양이·토끼 귀) / 앞(리본·꽃·왕관…) ────────── */
-function accParts(style, f, c) {
-  const cx = 100, top = f.cy - f.ry, rx = f.rx, st = shade(c, -0.28);
-  let back = '', front = '';
-  const bow = (x, y, k = 1) =>
-    path(`M${x} ${y} Q${x - 22 * k} ${y - 17 * k} ${x - 25 * k} ${y} Q${x - 22 * k} ${y + 17 * k} ${x} ${y} Z`, c, st, 2.5) +
-    path(`M${x} ${y} Q${x + 22 * k} ${y - 17 * k} ${x + 25 * k} ${y} Q${x + 22 * k} ${y + 17 * k} ${x} ${y} Z`, c, st, 2.5) +
-    circ(x, y, 6.5 * k, shade(c, 0.15), st, 2.5);
-  switch (style) {
-    case 'bow':    front = bow(n2(cx + rx * 0.55), n2(top + 12)); break;
-    case 'flower': {
-      const x = cx + rx * 0.55, y = top + 14;
-      for (let i = 0; i < 5; i++) {
-        const a = -Math.PI / 2 + i * 2 * Math.PI / 5;
-        front += circ(x + 10 * Math.cos(a), y + 10 * Math.sin(a), 8.5, c, st, 2);
-      }
-      front += circ(x, y, 6.5, '#ffd23f', '#e0a800', 2);
-      break;
-    }
-    case 'crown':
-      front = path(`M${cx - 30} ${top + 6} L${cx - 33} ${top - 22} L${cx - 16} ${top - 8} L${cx} ${top - 28} ` +
-                   `L${cx + 16} ${top - 8} L${cx + 33} ${top - 22} L${cx + 30} ${top + 6} Z`, '#ffd23f', '#d99a00', 3) +
-              circ(cx, top - 4, 4.5, c, st, 2) + circ(cx - 18, top, 3.5, '#fff', null, 0, ' opacity=".8"') +
-              circ(cx + 18, top, 3.5, '#fff', null, 0, ' opacity=".8"');
-      break;
-    case 'band': {
-      const yb = f.cy - f.ry * 0.25;
-      front = line(`M${n2(cx - rx + 4)} ${n2(yb)} A${n2(rx - 4)} ${n2(f.ry * 0.75 + 4)} 0 0 1 ${n2(cx + rx - 4)} ${n2(yb)}`, c, 10) +
-              bow(n2(cx - rx * 0.55), n2(top + 16), 0.6);
-      break;
-    }
-    case 'cat': {
-      const ear = (s) => {
-        const x = cx + s * rx * 0.58, y = top + 8;
-        return path(`M${n2(x - s * 20)} ${n2(y + 10)} L${n2(x + s * 2)} ${n2(y - 32)} L${n2(x + s * 22)} ${n2(y + 2)} Z`, c, st, 3) +
-               path(`M${n2(x - s * 9)} ${n2(y + 4)} L${n2(x + s * 2)} ${n2(y - 18)} L${n2(x + s * 12)} ${n2(y + 1)} Z`, '#ffb3c4');
-      };
-      back = ear(-1) + ear(1);
-      break;
-    }
-    case 'bunny': {
-      const ear = (s) => {
-        const x = cx + s * 22, y = top - 26;
-        return ell(x, y, 13, 34, '#fff', '#d8cfc4', 3, ` transform="rotate(${s * 10} ${x} ${y})"`) +
-               ell(x, y + 2, 6, 24, '#ffb3c4', null, 0, ` transform="rotate(${s * 10} ${x} ${y})"`);
-      };
-      back = ear(-1) + ear(1);
-      break;
-    }
-    case 'star':  front = path(starD(cx - rx * 0.55, top + 16, 14, 6.5), '#ffd23f', '#d99a00', 2.5); break;
-    case 'heart': front = path(heartD(cx - rx * 0.55, top + 16, 13), c, st, 2.5); break;
-  }
-  return { back, front };
-}
-
-/* ── 안경 ─────────────────────────────────────────────────── */
-function glasses(style, ey, f) {
-  if (style === 'none') return '';
-  const lx = 76, rx = 124, L = 100 - f.rx - f.pad + 4, R = 100 + f.rx + f.pad - 4;
-  const arms = line(`M${lx - 16} ${ey - 3} L${n2(L)} ${ey - 7} M${rx + 16} ${ey - 3} L${n2(R)} ${ey - 7}`, '#3b3330', 3.5);
-  const bridge = (c) => line(`M${lx + 14} ${ey - 3} Q100 ${ey - 9} ${rx - 14} ${ey - 3}`, c, 3.5);
-  switch (style) {
-    case 'round':
-      return arms + circ(lx, ey, 15, 'rgba(255,255,255,.28)', '#3b3330', 4) +
-             circ(rx, ey, 15, 'rgba(255,255,255,.28)', '#3b3330', 4) + bridge('#3b3330');
-    case 'square':
-      return arms + `<rect x="${lx - 17}" y="${ey - 13}" width="34" height="27" rx="7" fill="rgba(255,255,255,.28)" stroke="#3b3330" stroke-width="4"/>` +
-             `<rect x="${rx - 17}" y="${ey - 13}" width="34" height="27" rx="7" fill="rgba(255,255,255,.28)" stroke="#3b3330" stroke-width="4"/>` +
-             bridge('#3b3330');
-    case 'sun': {
-      const lens = (x) => path(`M${x - 18} ${ey - 11} L${x + 18} ${ey - 11} Q${x + 18} ${ey + 15} ${x} ${ey + 15} ` +
-                               `Q${x - 18} ${ey + 15} ${x - 18} ${ey - 11} Z`, '#2b2a33', '#1c1b22', 3) +
-                          line(`M${x - 10} ${ey - 5} L${x - 2} ${ey - 5}`, 'rgba(255,255,255,.55)', 3);
-      return arms + lens(lx) + lens(rx) + bridge('#1c1b22');
-    }
-    case 'heart':
-      return arms + path(heartD(lx, ey + 1, 15), 'rgba(255,120,170,.45)', '#ff3d7f', 3.5) +
-             path(heartD(rx, ey + 1, 15), 'rgba(255,120,170,.45)', '#ff3d7f', 3.5) + bridge('#ff3d7f');
-    case 'star':
-      return arms + path(starD(lx, ey + 1, 19, 10), 'rgba(255,214,60,.45)', '#f0a500', 3.5) +
-             path(starD(rx, ey + 1, 19, 10), 'rgba(255,214,60,.45)', '#f0a500', 3.5) + bridge('#f0a500');
+    case 'smile':  return smile + ell(100, my + 6.5, 5, 2.2, TONGUE);
+    case 'grin':   return open + path(`M91 ${my + 13}Q100 ${my + 7} 109 ${my + 13}Q100 ${my + 19} 91 ${my + 13}Z`, TONGUE);
+    case 'teeth':  return open + path(`M86 ${my - 1.5}Q100 ${my + 1} 114 ${my - 1.5}L113 ${my + 4}Q100 ${my + 6} 87 ${my + 4}Z`, '#fff');
+    case 'o':      return ell(100, my + 5, 7.5, 9.5, LIP) + ell(100, my + 9.5, 4.5, 3, TONGUE);
+    case 'cat':    return stroke(`M87 ${my - 1}Q93.5 ${my + 8} 100 ${my}Q106.5 ${my + 8} 113 ${my - 1}`, LIP, 3.8);
+    case 'tongue': return path(`M94 ${my + 4}L94 ${my + 9}Q100 ${my + 19} 106 ${my + 9}L106 ${my + 4}Z`, TONGUE) + smile;
+    case 'flat':   return `<rect x="90" y="${my + 2}" width="20" height="5.5" rx="2.75" fill="${LIP}"/>`;
   }
   return '';
 }
 
 /* ── 옷 ─────────────────────────────────────────────────── */
-function shirt(style, c) {
-  const st = shade(c, -0.22);
-  const body = path('M16 206 C20 172 58 160 100 160 C142 160 180 172 184 206 Z', c, st, 3);
+const BODY = 'M22 210C26 172 60 160 100 160S174 172 178 210Z';
+function shirt(style, c, S, clip) {
+  const body = path(BODY, S);
+  const neck = path('M80 161Q100 180 120 161Q100 170 80 161Z', tone(c, -0.28));
   switch (style) {
     case 'tee':
-      return body + line('M82 162 Q100 176 118 162', st, 3.5);
-    case 'collar':
-      return body + path('M100 170 L78 160 L84 184 Z', '#fff', '#d9d2c7', 2.5) +
-             path('M100 170 L122 160 L116 184 Z', '#fff', '#d9d2c7', 2.5) +
-             circ(100, 192, 3.2, st);
+      return body + neck;
+    case 'collar':                                        // 흰 둥근 카라 (시안 기본)
+      return body + path('M76 162Q88 180 100 168Q112 180 124 162Z', '#fff');
     case 'stripe':
-      return body + `<rect x="30" y="178" width="140" height="8" fill="${shade(c, 0.55)}"/>` +
-             `<rect x="24" y="194" width="152" height="8" fill="${shade(c, 0.55)}"/>` +
-             line('M82 162 Q100 176 118 162', st, 3.5);
+      return body + `<g clip-path="url(#${clip})" fill="${tone(c, 0.5)}">` +
+             `<rect x="0" y="180" width="200" height="9"/><rect x="0" y="197" width="200" height="9"/></g>` + neck;
     case 'overall':
-      return body + path('M70 182 L130 182 L134 210 L66 210 Z', '#4a78c2', '#35599a', 2.5) +
-             line('M74 184 L66 162 M126 184 L134 162', '#4a78c2', 7) +
-             circ(76, 188, 3, '#ffd23f') + circ(124, 188, 3, '#ffd23f');
+      return body + path('M68 180L132 180L136 210L64 210Z', '#4a78c2') +
+             stroke('M74 184L66 163M126 184L134 163', '#4a78c2', 7) +
+             circ(76, 189, 3.4, '#ffd23f') + circ(124, 189, 3.4, '#ffd23f');
   }
   return body;
 }
 
+/* ── 장식 10종 — 소품 트렁크에서 꺼내 얼굴 아무 데나 붙인다 ──
+   viewBox 0 0 100 100 (시안 ACC 그대로). size 는 400 무대 기준 기본 크기,
+   x·y 는 트렁크를 콕 짚기만 했을 때 붙는 자리(장식 **중심**).
+   ★ 안경 둘과 헤드폰은 시안 크기(170·250)보다 키웠다 — 시안 크기로는
+     젤리 얼굴의 큰 눈·귀 사이 폭에 안 맞아 알이 눈과 어긋났다. */
+export const DECO = {
+  crown:    { name: '왕관', size: 130, x: 200, y: 56,
+    svg: '<path d="M14 72L8 30l22 18 20-30 20 30 22-18-6 42z" fill="#ffd166" stroke="#e0a93e" stroke-width="4" stroke-linejoin="round"/><rect x="14" y="70" width="72" height="14" rx="4" fill="#f2b23c"/><circle cx="30" cy="61" r="5" fill="#ff5a7a"/><circle cx="50" cy="57" r="6" fill="#4a90ff"/><circle cx="70" cy="61" r="5" fill="#7fd18a"/>' },
+  bow:      { name: '리본', size: 110, x: 296, y: 96,
+    svg: '<path d="M50 50L14 28c-6-4-12 0-12 8v28c0 8 6 12 12 8z" fill="#ff8fc4"/><path d="M50 50l36-22c6-4 12 0 12 8v28c0 8-6 12-12 8z" fill="#ff8fc4"/><path d="M50 50L20 36v28z" fill="#ffb3d6"/><circle cx="50" cy="50" r="12" fill="#ff5f9e"/>' },
+  glasses:  { name: '안경', size: 236, x: 200, y: 240,
+    svg: '<g fill="#bfe4ff" fill-opacity=".45" stroke="#3a2f22" stroke-width="5"><circle cx="28" cy="50" r="17"/><circle cx="72" cy="50" r="17"/></g><path d="M45 48q5-5 10 0" stroke="#3a2f22" stroke-width="5" fill="none" stroke-linecap="round"/>' },
+  hearts:   { name: '하트 안경', size: 236, x: 200, y: 236,
+    svg: '<g fill="#ff5a7a"><path d="M28 70S8 56 8 42a10 10 0 0 1 20-2 10 10 0 0 1 20 2c0 14-20 28-20 28z"/><path d="M72 70S52 56 52 42a10 10 0 0 1 20-2 10 10 0 0 1 20 2c0 14-20 28-20 28z"/></g><path d="M44 44h12" stroke="#3a2f22" stroke-width="5" stroke-linecap="round"/><circle cx="20" cy="42" r="4" fill="#fff" opacity=".7"/><circle cx="64" cy="42" r="4" fill="#fff" opacity=".7"/>' },
+  hat:      { name: '밀짚모자', size: 240, x: 200, y: 64,
+    svg: '<ellipse cx="50" cy="64" rx="46" ry="13" fill="#f2c87a"/><path d="M27 62c0-22 9-34 23-34s23 12 23 34z" fill="#f7d58f"/><path d="M27 54h46v9H27z" fill="#ff8a3d"/><circle cx="66" cy="56" r="6" fill="#ff5a7a"/>' },
+  flower:   { name: '꽃', size: 80, x: 300, y: 92,
+    svg: '<g fill="#ff8fc4"><circle cx="50" cy="24" r="15"/><circle cx="74" cy="42" r="15"/><circle cx="65" cy="70" r="15"/><circle cx="35" cy="70" r="15"/><circle cx="26" cy="42" r="15"/></g><circle cx="50" cy="50" r="13" fill="#ffd166"/>' },
+  star:     { name: '별', size: 70, x: 318, y: 300,
+    svg: '<path d="M50 6l12 25 27 3-20 19 6 27-25-14-25 14 6-27-20-19 27-3z" fill="#ffd166" stroke="#f0b429" stroke-width="4" stroke-linejoin="round"/>' },
+  mustache: { name: '콧수염', size: 120, x: 200, y: 286,
+    svg: '<path d="M50 44c-8-10-22-12-30-4-6 6-14 6-18 2 2 12 14 18 26 14 10-3 16-8 22-12 6 4 12 9 22 12 12 4 24-2 26-14-4 4-12 4-18-2-8-8-22-6-30 4z" fill="#5b3a29"/>' },
+  bowtie:   { name: '나비넥타이', size: 110, x: 200, y: 366,
+    svg: '<path d="M50 50L12 30v40z" fill="#4a90ff"/><path d="M50 50l38-20v40z" fill="#4a90ff"/><rect x="40" y="40" width="20" height="20" rx="6" fill="#2f6fd6"/><g fill="#fff" opacity=".8"><circle cx="24" cy="44" r="3"/><circle cx="24" cy="58" r="3"/><circle cx="76" cy="44" r="3"/><circle cx="76" cy="58" r="3"/></g>' },
+  phones:   { name: '헤드폰', size: 330, x: 200, y: 178,
+    svg: '<path d="M14 62V50a36 36 0 0 1 72 0v12" fill="none" stroke="#9b7bff" stroke-width="8" stroke-linecap="round"/><rect x="6" y="54" width="20" height="32" rx="9" fill="#7a5ae0"/><rect x="74" y="54" width="20" height="32" rx="9" fill="#7a5ae0"/><circle cx="16" cy="70" r="4" fill="#c9b3ff"/><circle cx="84" cy="70" r="4" fill="#c9b3ff"/>' }
+};
+export const DECO_ORDER = ['crown', 'bow', 'glasses', 'hearts', 'hat', 'flower', 'star', 'mustache', 'bowtie', 'phones'];
+export const DECO_MAX = 24;                 // 이보다 많이 붙이면 오래된 것부터 떨어진다
+export const STAGE = 400;                   // 장식 좌표의 기준 무대 크기
+
+/** 장식 한 개를 그 자체 SVG 로 (트렁크·무대·끄는 그림) */
+export const decoSvg = (id, size) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${n2(size)}" height="${n2(size)}" aria-hidden="true">${DECO[id].svg}</svg>`;
+
 /* ── 고르는 것들 ─────────────────────────────────────────────
-   카테고리마다: 상태 키 · 이름 · 고를 것들(키, 이름) · 색 키·색 목록 ·
-   고르기 칸에서 보여 줄 자리(view — 그 부분을 크게) */
+   부위 칸 다섯(얼굴·머리·눈·입·옷) — 여섯째 칸 "장식" 은 화면(index.js)이 맡는다.
+   view = 부위 칸 썸네일(그 부위를 크게) · pick = 트렁크의 고를 것 칸 */
 export const CATS = [
-  { id: 'face', name: '얼굴', key: 'face', color: 'skin', colors: SKIN, view: '0 0 200 200',
+  { id: 'face', name: '얼굴', key: 'face', color: 'skin', colors: SKIN,
+    view: '28 34 144 144', pick: '14 20 172 172',
     opts: [['round', '동글'], ['oval', '갸름'], ['square', '네모'], ['egg', '통통']] },
-  { id: 'hair', name: '머리', key: 'hair', color: 'hairColor', colors: HAIRC, view: '4 -6 192 192',
+  { id: 'hair', name: '머리', key: 'hair', color: 'hairColor', colors: HAIRC,
+    view: '30 10 140 140', pick: '0 -4 200 200',
     opts: [['tuft', '아기'], ['short', '짧은'], ['side', '옆머리'], ['spiky', '삐죽'], ['bob', '단발'],
            ['long', '긴머리'], ['pigtails', '양갈래'], ['buns', '똥머리'], ['ponytail', '포니'], ['curly', '곱슬']] },
-  { id: 'eyes', name: '눈', key: 'eyes', view: '58 72 84 84',
+  { id: 'eyes', name: '눈', key: 'eyes', view: '54 76 92 92', pick: '50 72 100 100',
     opts: [['big', '동그란'], ['dot', '콩'], ['shine', '반짝'], ['lash', '속눈썹'], ['smile', '웃는'],
            ['sleepy', '졸린'], ['wink', '윙크'], ['star', '별']] },
-  { id: 'brows', name: '눈썹', key: 'brows', view: '58 58 84 84',
-    opts: [['none', '없음'], ['soft', '보통'], ['straight', '일자'], ['thick', '진한'], ['worry', '걱정'], ['brave', '씩씩']] },
-  { id: 'nose', name: '코', key: 'nose', view: '68 94 64 64',
-    opts: [['none', '없음'], ['dot', '콩'], ['round', '동글'], ['button', '단추'], ['line', '오똑'], ['clown', '빨간 코']] },
-  { id: 'mouth', name: '입', key: 'mouth', view: '62 110 76 76',
+  { id: 'mouth', name: '입', key: 'mouth', view: '66 122 68 68', pick: '60 116 80 80',
     opts: [['smile', '웃음'], ['grin', '활짝'], ['teeth', '이 보이게'], ['o', '오'], ['cat', '고양이'],
            ['tongue', '메롱'], ['flat', '음']] },
-  { id: 'cheeks', name: '볼', key: 'cheeks', view: '40 82 120 120',
-    opts: [['none', '없음'], ['blush', '발그레'], ['round', '동글'], ['freckle', '주근깨'], ['heart', '하트']] },
-  { id: 'acc', name: '리본', key: 'acc', color: 'accColor', colors: ACCC, view: '4 -22 192 192',
-    opts: [['none', '없음'], ['bow', '리본'], ['flower', '꽃'], ['crown', '왕관'], ['band', '머리띠'],
-           ['cat', '고양이 귀'], ['bunny', '토끼 귀'], ['star', '별 핀'], ['heart', '하트 핀']] },
-  { id: 'glasses', name: '안경', key: 'glasses', view: '30 60 140 140',
-    opts: [['none', '없음'], ['round', '동글'], ['square', '네모'], ['sun', '선글라스'], ['heart', '하트'], ['star', '별']] },
-  { id: 'shirt', name: '옷', key: 'shirt', color: 'shirtColor', colors: SHIRTC, view: '0 40 200 200',
-    opts: [['tee', '티셔츠'], ['collar', '카라'], ['stripe', '줄무늬'], ['overall', '멜빵']] },
-  { id: 'bg', name: '배경', key: null, color: 'bg', colors: BGC, view: '0 0 200 200', opts: [] }
+  { id: 'shirt', name: '옷', key: 'shirt', color: 'shirtColor', colors: SHIRTC,
+    view: '40 130 120 120', pick: '20 100 160 160',
+    opts: [['tee', '티셔츠'], ['collar', '카라'], ['stripe', '줄무늬'], ['overall', '멜빵']] }
 ];
 
 export const DEFAULT = {
-  face: 'round', skin: 1, hair: 'short', hairColor: 1, eyes: 'big', brows: 'soft', nose: 'dot',
-  mouth: 'smile', cheeks: 'blush', acc: 'none', accColor: 0, glasses: 'none',
-  shirt: 'tee', shirtColor: 4, bg: 1
+  face: 'round', skin: 1, hair: 'short', hairColor: 1, eyes: 'big', mouth: 'smile',
+  shirt: 'collar', shirtColor: 4, acc: []
 };
+
+/* 예전 판(8가지 부위 + 리본·안경 고르기)의 값 → 새 장식.
+   리본·안경은 이제 트렁크에서 붙이는 장식이라, 예전에 골라 둔 건 붙인 채로 옮겨 준다. */
+const OLD_ACC = { bow: 'bow', flower: 'flower', crown: 'crown', star: 'star' };
+const OLD_GLASSES = { round: 'glasses', square: 'glasses', sun: 'glasses', star: 'glasses', heart: 'hearts' };
+
+const clamp = (v) => Math.max(0, Math.min(STAGE, Math.round(v * 10) / 10));
 
 /** 저장된 값이 깨졌거나 예전 판이어도 그릴 수 있게 다듬는다 */
 export function normalize(s) {
-  const out = { ...DEFAULT };
+  const out = { ...DEFAULT, acc: [] };
   if (!s || typeof s !== 'object') return out;
   for (const C of CATS) {
-    if (C.key && C.opts.some(([k]) => k === s[C.key])) out[C.key] = s[C.key];
+    if (C.opts.some(([k]) => k === s[C.key])) out[C.key] = s[C.key];
     if (C.color && Number.isInteger(s[C.color]) && s[C.color] >= 0 && s[C.color] < C.colors.length)
       out[C.color] = s[C.color];
+  }
+  if (Array.isArray(s.acc)) {
+    out.acc = s.acc.filter(a => a && DECO[a.id] && Number.isFinite(a.x) && Number.isFinite(a.y))
+                   .map(a => ({ id: a.id, x: clamp(a.x), y: clamp(a.y) }))
+                   .slice(-DECO_MAX);
+  } else {                                              // 예전 판
+    for (const id of [OLD_ACC[s.acc], OLD_GLASSES[s.glasses]])
+      if (id) out.acc.push({ id, x: DECO[id].x, y: DECO[id].y });
   }
   return out;
 }
 
-/** 아무거나 — 🎲 버튼. rnd 는 0~1 (점검이 씨앗을 넣을 수 있게) */
-export function randomAvatar(rnd = Math.random) {
-  const s = {};
+/** 아무거나 — 🎲 버튼. 얼굴만 바꾸고 붙인 장식은 그대로 둔다.
+    rnd 는 0~1 (점검이 씨앗을 넣을 수 있게) */
+export function randomAvatar(rnd = Math.random, acc = []) {
+  const s = { acc };
   const pick = (a) => a[Math.floor(rnd() * a.length)];
   for (const C of CATS) {
-    if (C.key) s[C.key] = pick(C.opts)[0];
+    s[C.key] = pick(C.opts)[0];
     if (C.color) s[C.color] = Math.floor(rnd() * C.colors.length);
   }
-  // 안경·장식은 반쯤만 — 매번 다 끼면 얼굴이 안 보인다
-  if (rnd() < 0.5) s.glasses = 'none';
-  if (rnd() < 0.3) s.acc = 'none';
   return normalize(s);
 }
 
 let uid = 0;
+/* id 머리말 — 모듈이 두 번 읽혀도(점검이 ?t= 로 새로 부를 때) id 가 안 겹치게 */
+const PFX = 'av' + Math.random().toString(36).slice(2, 6);
 /**
  * 아바타 한 장을 SVG 문자열로.
  * @param s     상태 (normalize 를 거친 것)
  * @param size  px
- * @param view  viewBox — 고르기 칸은 그 부분만 크게 (기본 전체)
+ * @param view  viewBox — 부위 칸은 그 부분만 크게 (기본 전체)
+ * @param deco  붙인 장식까지 그릴지 (무대는 장식을 따로 띄워 끌어야 해서 끈다)
  */
-export function avatarSvg(s, size = 120, view = '0 0 200 200') {
+export function avatarSvg(s, size = 120, view = '0 0 200 200', deco = true) {
   s = normalize(s);
   const f = FACE[s.face];
-  const skin = SKIN[s.skin], hc = HAIRC[s.hairColor], ac = ACCC[s.accColor];
-  const ey = f.cy - 4, ny = ey + 17, my = ey + 37;
-  const hair = hairParts(s.hair, f, hc, ac);
-  const acc = accParts(s.acc, f, ac);
-  const id = 'avc' + (++uid);
-  const browC = shade(hc, s.hairColor >= 3 ? -0.45 : -0.1);   // 밝은 머리면 눈썹은 진하게
-  const ears = [-1, 1].map(k => circ(100 + k * (f.rx - 1), f.cy + 6, 13, skin, shade(skin, -0.22), 3)).join('');
+  const skin = SKIN[s.skin], hc = HAIRC[s.hairColor], sc = SHIRTC[s.shirtColor];
+  const id = PFX + (++uid);
+  const sx = f.rx / RX0, sy = f.ry / RY0;
+  const hairWrap = (inner) => inner &&
+    `<g transform="matrix(${n2(sx * 1000) / 1000} 0 0 ${n2(sy * 1000) / 1000} ${n2(CX - CX * sx)} ${n2(CY - CY * sy)})">${inner}</g>`;
+  const hair = hairParts(s.hair, `url(#${id}h)`, '#ff5c8a');
+  const skinDark = tone(skin, -0.06);
+  const browC = s.hairColor >= 3 ? tone(hc, -0.4) : tone(hc, 0.06);    // 밝은 머리면 눈썹은 진하게
+  const brows = [-1, 1].map(k => {
+    const x = 100 + k * 26;
+    return stroke(`M${x - 8} 93Q${x} 88 ${x + 8} 93`, browC, 3.5);
+  }).join('');
+  const decos = deco ? s.acc.map(a => {
+    const d = DECO[a.id], w = d.size / 2;                // 400 무대 → 200 좌표
+    return `<svg x="${n2(a.x / 2 - w / 2)}" y="${n2(a.y / 2 - w / 2)}" width="${n2(w)}" height="${n2(w)}"` +
+           ` viewBox="0 0 100 100" overflow="visible">${d.svg}</svg>`;
+  }).join('') : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view}" width="${size}" height="${size}" aria-hidden="true">` +
+    `<defs>` +
     `<clipPath id="${id}"><circle cx="100" cy="100" r="100"/></clipPath>` +
+    `<clipPath id="${id}b"><path d="${BODY}"/></clipPath>` +
+    `<radialGradient id="${id}s" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="${tone(skin, 0.4)}"/>` +
+      `<stop offset="1" stop-color="${skinDark}"/></radialGradient>` +
+    `<linearGradient id="${id}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${tone(hc, 0.18)}"/>` +
+      `<stop offset="1" stop-color="${tone(hc, -0.2)}"/></linearGradient>` +
+    `<linearGradient id="${id}c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${tone(sc, 0.18)}"/>` +
+      `<stop offset="1" stop-color="${tone(sc, -0.2)}"/></linearGradient>` +
+    `<radialGradient id="${id}e" cx="50%" cy="72%" r="70%"><stop offset="0" stop-color="#9a6448"/>` +
+      `<stop offset=".6" stop-color="${INK}"/></radialGradient>` +
+    `</defs>` +
     `<g clip-path="url(#${id})">` +
-    `<rect x="-40" y="-40" width="280" height="280" fill="${BGC[s.bg]}"/>` +
-    hair.back + acc.back + shirt(s.shirt, SHIRTC[s.shirtColor]) + ears +
-    faceShape(s.face, f, skin) + cheeks(s.cheeks, ey + 22) +
-    eyes(s.eyes, ey) + brows(s.brows, ey, browC) + nose(s.nose, ny, skin) + mouth(s.mouth, my) +
-    glasses(s.glasses, ey, f) + hair.front + acc.front +
-    `</g></svg>`;
+    `<rect x="-40" y="-40" width="280" height="280" fill="${BG}"/>` +
+    hairWrap(hair.back) + shirt(s.shirt, sc, `url(#${id}c)`, id + 'b') +
+    circ(CX - f.rx, 122, 12, skinDark) + circ(CX + f.rx, 122, 12, skinDark) +
+    faceShape(s.face, f, `url(#${id}s)`) +
+    ell(58, 140, 12, 7, '#ff8fa3', ' opacity=".6"') + ell(142, 140, 12, 7, '#ff8fa3', ' opacity=".6"') +
+    eyes(s.eyes, `url(#${id}e)`) + brows +
+    ell(100, 136, 3.2, 2.2, tone(skin, -0.2)) + mouth(s.mouth) +
+    hairWrap(hair.front) +
+    `</g>` + decos + `</svg>`;
 }
 
 /* ── 저장 (localStorage) ──────────────────────────────────── */
 export const AVATAR_KEY = 'haichu.avatar';
 export function loadAvatar() {
   try { return normalize(JSON.parse(localStorage.getItem(AVATAR_KEY) || 'null')); }
-  catch { return { ...DEFAULT }; }
+  catch { return normalize(null); }
 }
 export function hasAvatar() {
   try { return !!localStorage.getItem(AVATAR_KEY); } catch { return false; }

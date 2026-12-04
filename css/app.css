@@ -45,7 +45,7 @@
 }
 .home-head h1,.card .name,.group-name,.panel-head h2,.sheet-inner h2,.lvl-name,
 .toast,.home-btn.is-pill,.rbtn.wide,.page-card .name,.hand-card .nm,.opt-card .nm,.act-chip .nm,
-.video-empty,.av-opt .nm,.face-txt,.np-tile{
+.video-empty,.av-pill,.av-save,.face-txt,.np-tile{
   font-family:"Jua",var(--font);
   font-weight:400 !important;font-synthesis:none;
 }
@@ -663,45 +663,120 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .act-chip:not(.is-on) .tile{filter:grayscale(1);opacity:.4}
 .act-chip:not(.is-on) .nm{opacity:.45}
 
-/* ───────────── 아바타 ─────────────
-   왼쪽 = 큰 얼굴, 오른쪽 = 고를 것(그 부위만 바꾼 내 얼굴) + 색.
-   세로 화면이면 얼굴이 위, 고를 것이 아래. */
-#screen-avatar{background:var(--bg)}
-.av-stage{gap:18px;align-items:center}
-.av-preview{
-  flex:0 0 auto;height:min(100% - 12px,46vw);aspect-ratio:1;margin:6px;
-  border-radius:50%;background:var(--paper);overflow:hidden;
-  box-shadow:0 0 0 6px #fff,0 12px 30px rgba(120,84,30,.22);
+/* ───────────── 아바타 9a "별빛 극장" ─────────────
+   기준 원본: design_handoff_home_redesign/아바타 9a 가이드.md.
+   av-canvas 는 디자인 px(가로 화면 높이 820 · 세로 화면 폭 820)로 짜고
+   transform:scale 로 화면에 맞춘다 — 자리(left/top/크기)는 avatar/index.js 의
+   layout() 이 넣는다. 왼손잡이면 좌우를 통째로 뒤집어 넣는다(is-mirror). */
+#screen-avatar{
+  background:radial-gradient(80% 70% at 64% 40%,#4a3570 0%,#2a1f45 60%,#1c1530 100%);
+  overflow:hidden;color:#fff;-webkit-user-select:none;user-select:none;touch-action:none;
 }
-.av-preview svg{display:block;width:100%;height:100%}
-.av-panel{
-  flex:1;min-width:0;align-self:stretch;overflow-y:auto;
-  touch-action:pan-y;-webkit-overflow-scrolling:touch;   /* 고를 것이 많으면 밀어 올린다 */
-  background:var(--paper);border-radius:14px;box-shadow:0 10px 30px rgba(120,84,30,.16);
-  padding:14px;display:flex;flex-direction:column;gap:14px;
+[data-hand="left"] #screen-avatar{
+  background:radial-gradient(80% 70% at 36% 40%,#4a3570 0%,#2a1f45 60%,#1c1530 100%);
 }
-.av-colors{display:flex;flex-wrap:wrap;gap:10px}
+.av-canvas{position:absolute;left:0;top:0;transform-origin:0 0}
+.av-canvas>*{position:absolute}
+.av-light{
+  pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,236,180,.4),rgba(255,236,180,.03));
+  clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);
+}
+.av-floor{
+  border-radius:50% 50% 0 0/40% 40% 0 0;
+  background:repeating-linear-gradient(90deg,#c98f5c 0 58px,#b97d4b 58px 62px);
+  box-shadow:inset 0 12px 0 #dba56f,0 -6px 30px rgba(255,236,180,.25);
+}
+.av-face{
+  position:absolute;inset:0;border-radius:50%;overflow:hidden;background:#fff1c9;
+  box-shadow:0 0 0 8px #ffd166,0 0 0 14px #c98f5c,0 18px 40px rgba(0,0,0,.4);
+}
+.av-face svg{display:block;width:100%;height:100%}
+.av-placed{position:absolute;inset:0}
+.av-deco{position:absolute;touch-action:none;cursor:grab}
+.av-deco svg,.av-ghost svg,.av-pick svg{display:block;width:100%;height:100%;pointer-events:none}
+.av-curtain-side{
+  top:0;bottom:0;right:0;width:120px;
+  background:repeating-linear-gradient(90deg,#c23650 0 22px,#a52a44 22px 40px);
+  box-shadow:-8px 0 20px rgba(0,0,0,.35);border-radius:0 0 0 60px;
+}
+.av-canvas.is-mirror .av-curtain-side{right:auto;left:0;box-shadow:8px 0 20px rgba(0,0,0,.35);border-radius:0 0 60px 0}
+.av-curtain-top{left:0;right:0;top:0;height:44px;background:#c23650;box-shadow:0 4px 0 #ffd166}
+.av-curtain-folds{
+  left:0;right:0;top:44px;height:34px;
+  background:radial-gradient(circle at 50% 0,#c23650 0 33px,transparent 34px) 0 0/68px 34px repeat-x;
+}
+
+/* 부위 칸 — 노란 간판. 칸 그림은 지금 내 얼굴의 그 부위를 크게 */
+.av-sign{
+  display:flex;gap:10px;padding:10px 14px;border-radius:24px;background:#ffd166;
+  box-shadow:inset 0 -5px 0 #e8b43e,0 8px 18px rgba(0,0,0,.3);
+}
+.av-tab{width:62px;height:62px;border-radius:50%;background:#fff;display:grid;place-items:center;padding:0}
+.av-tab.is-on{box-shadow:0 0 0 3px var(--sel-br)}
+.av-tab .th{
+  width:50px;height:50px;border-radius:50%;overflow:hidden;background:#fff1c9;
+  display:grid;place-items:center;
+}
+.av-tab .th svg{display:block}
+
+/* 소품 트렁크 — 장식 칸이면 장식이, 다른 칸이면 그 부위의 고를 것이 들어 있다 */
+.av-trunk .lid{
+  position:absolute;left:0;right:0;top:0;height:90px;border-radius:26px 26px 6px 6px;
+  background:#8a5a3a;box-shadow:inset 0 -6px 0 #6e4529;
+  transform:perspective(600px) rotateX(18deg);transform-origin:bottom;
+}
+.av-trunk .body{
+  position:absolute;left:0;right:0;top:86px;bottom:0;border-radius:6px 6px 26px 26px;
+  background:#8a5a3a;box-shadow:inset 0 -8px 0 #6e4529,0 14px 30px rgba(0,0,0,.35);padding:14px;
+}
+.av-trunk .lock{
+  position:absolute;left:50%;top:76px;width:56px;height:24px;margin-left:-28px;border-radius:8px;
+  background:#ffd166;box-shadow:inset 0 -4px 0 #e8b43e;
+}
+.av-lining{
+  width:100%;height:100%;border-radius:16px;background:#3d2a4f;
+  box-shadow:inset 0 6px 14px rgba(0,0,0,.4);padding:10px;
+  overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;
+}
+.av-pool{
+  min-height:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));
+  grid-auto-rows:84px;gap:4px;align-content:center;
+}
+.av-pick{display:grid;place-items:center;padding:0;touch-action:none;cursor:grab}
+.av-pick i{
+  display:block;width:68px;height:68px;pointer-events:none;
+  filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff);
+}
+.av-colors{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:2px 0 12px}
 .av-sw{
-  width:48px;height:48px;border-radius:50%;flex-shrink:0;
-  border:3px solid #fff;box-shadow:0 0 0 2px rgba(90,75,52,.18);
+  width:36px;height:36px;border-radius:50%;flex-shrink:0;padding:0;
+  border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);
 }
 .av-sw.is-on{box-shadow:0 0 0 4px var(--sel-br)}
-.av-opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.av-opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}
 .av-opt{
-  display:flex;flex-direction:column;align-items:center;gap:4px;
-  padding:8px 4px 6px;border-radius:16px;background:#f6efe2;border:2px solid transparent;
-  transition:background .14s,border-color .14s;
+  aspect-ratio:1;border-radius:20px;padding:3px;background:#fff1c9;overflow:hidden;
+  border:3px solid transparent;
 }
 .av-opt.is-on{background:var(--sel-bg);border-color:var(--sel-br)}
-.av-opt svg{display:block;width:76px;height:76px}
-.av-opt .nm{font-size:15px;opacity:.75}
-.av-dot{display:block;width:34px;height:34px;border-radius:50%;
-        border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.14)}
-@media (orientation:portrait){
-  .av-stage{flex-direction:column}
-  .av-preview{height:auto;width:min(100%,36vh)}
-  .av-panel{flex:1;align-self:stretch;min-height:0}
+.av-opt svg{display:block;width:100%;height:100%;border-radius:16px}
+
+/* 아래 버튼 — 손 쉼터 반대쪽 끝 */
+.av-btns{display:flex;gap:10px;align-items:center}
+.av-rb,.av-pill{
+  height:62px;background:#3d2f5e;box-shadow:inset 0 0 0 2px rgba(255,255,255,.12);color:#fff;
+  transition:transform .12s ease;
 }
+.av-rb{width:62px;border-radius:50%;display:grid;place-items:center}
+.av-pill{padding:0 18px;border-radius:31px;font-size:16px;white-space:nowrap}
+.av-save{
+  height:62px;padding:0 24px;border-radius:31px;background:#ffd166;color:#3a2f22;
+  display:flex;align-items:center;gap:8px;font-size:20px;
+  box-shadow:0 0 24px rgba(255,209,102,.45);transition:transform .12s ease;
+}
+.av-rb:active,.av-pill:active,.av-save:active{transform:scale(.94)}
+.av-ghost{pointer-events:none;z-index:20;filter:drop-shadow(0 0 14px rgba(255,236,180,.8))}
 
 /* 노래 화면의 "노래가 없어요" 안내 */
 .video-empty{

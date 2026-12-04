@@ -66,7 +66,7 @@ export const EN_NAME = {
 export const enName = (name) => EN_NAME[name] ?? null;
 
 /* ── 색 이름 — 색을 고르면 영어로 읽어 준다 ─────────────────
-   색칠하기 크레파스 12색 · 같은 색 칠하기 18색 · 아바타 색(머리·리본·옷·배경).
+   색칠하기 크레파스 12색 · 같은 색 칠하기 18색 · 아바타 색(머리·옷).
    키는 그 화면이 쓰는 색 값(#소문자 6자리) 그대로다 — 화면마다 색 표가 따로라
    이름표를 거기 두지 않고 여기 한 곳에 모았다 (make-voice.mjs 가 클립을 만든다).
    낱말은 아이가 배울 기본 색 이름으로 — 같은 계열이면 같은 이름이어도 된다.
@@ -85,16 +85,11 @@ export const EN_COLOR = {
   '#b8dc4a': 'Light green', '#2f8f4e': 'Dark green', '#2cb5a8': 'Teal', '#34519e': 'Navy',
   '#cfb8f0': 'Light purple', '#4a4a54': 'Black',
 
-  // 아바타 — 머리 · 리본 · 옷 · 배경 (avatar/parts.js)
+  // 아바타 — 머리 · 옷 (avatar/parts.js 의 HAIRC · SHIRTC)
   '#2e2420': 'Black', '#5b3a29': 'Dark brown', '#9a6136': 'Brown', '#e7b65a': 'Gold',
   '#e2733d': 'Orange', '#f59cc4': 'Pink', '#76a5ea': 'Blue', '#bdb7ad': 'Gray',
-  '#ff5c8a': 'Pink', '#ff8a3d': 'Orange', '#ffcf3a': 'Yellow', '#4cc38a': 'Green',
-  '#4ea8ff': 'Blue', '#a77bff': 'Purple',
   '#ff7a7a': 'Red', '#ffb347': 'Orange', '#ffe066': 'Yellow', '#7fd48b': 'Green',
-  '#6cb6ff': 'Blue', '#b39dff': 'Purple', '#f5f0e6': 'White', '#4f5d75': 'Navy',
-  '#ffe4ec': 'Light pink', '#fff1c9': 'Light yellow', '#dff5d6': 'Light green',
-  '#dcefff': 'Light blue', '#ebe3ff': 'Light purple', '#ffe1cf': 'Peach', '#d9f4f1': 'Mint',
-  '#f2ede4': 'Beige'
+  '#6cb6ff': 'Blue', '#b39dff': 'Purple', '#f5f0e6': 'White', '#4f5d75': 'Navy'
 };
 
 /** 색 값 → 영어 이름 (없으면 null) */

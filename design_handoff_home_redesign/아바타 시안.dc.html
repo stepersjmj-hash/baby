@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<style>
+body{margin:0;background:#efe9de}
+a{color:#3a2f22}a:hover{color:#ff8a3d}
+</style>
+</helmet>
+<section style="display:flex;gap:48px;padding:40px 40px 0;align-items:flex-start;flex-wrap:wrap;font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Pretendard','Malgun Gothic',system-ui,sans-serif;color:#3a2f22">
+  <sc-for list="{{ chars }}" as="v" hint-placeholder-count="3">
+    <div id="{{ v.id }}" style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;align-items:center;gap:10px"><span style="background:#3a2f22;color:#fff;font-weight:800;font-size:14px;border-radius:8px;padding:4px 10px">{{ v.id }}</span><span style="font-weight:700">{{ v.title }}</span></div>
+      <div ref="{{ v.frame }}" data-screen-label="{{ v.id }} 아바타" style="position:relative;width:1180px;height:820px;overflow:hidden;background:radial-gradient(80% 70% at 64% 40%,#4a3570 0%,#2a1f45 60%,#1c1530 100%);border-radius:24px;box-shadow:0 20px 50px rgba(30,20,60,0.35);user-select:none;touch-action:none;color:#fff">
+        <i style="position:absolute;left:560px;top:40px;width:440px;height:640px;background:linear-gradient(180deg,rgba(255,236,180,0.4),rgba(255,236,180,0.03));clip-path:polygon(38% 0,62% 0,100% 100%,0 100%)"></i>
+        <div style="position:absolute;left:470px;right:110px;top:560px;height:240px;border-radius:50% 50% 0 0 / 40% 40% 0 0;background:repeating-linear-gradient(90deg,#c98f5c 0 58px,#b97d4b 58px 62px);box-shadow:inset 0 12px 0 #dba56f, 0 -6px 30px rgba(255,236,180,0.25)"></div>
+        <div ref="{{ v.stage }}" style="position:absolute;left:580px;top:200px;width:400px;height:400px">
+          <i style="position:absolute;inset:0;border-radius:50%;background-image:url('{{ v.avatar }}');background-size:cover;box-shadow:0 0 0 8px #ffd166,0 0 0 14px #c98f5c,0 18px 40px rgba(0,0,0,0.4)"></i>
+          <sc-for list="{{ v.s.placed }}" as="p" hint-placeholder-count="1">
+            <i onPointerDown="{{ p.down }}" style="position:absolute;left:{{ p.left }}px;top:{{ p.top }}px;width:{{ p.size }}px;height:{{ p.size }}px;background-image:url('{{ p.icon }}');background-size:contain;background-repeat:no-repeat;background-position:center;cursor:grab;touch-action:none"></i>
+          </sc-for>
+        </div>
+        <i style="position:absolute;right:0;top:0;bottom:0;width:120px;background:repeating-linear-gradient(90deg,#c23650 0 22px,#a52a44 22px 40px);box-shadow:-8px 0 20px rgba(0,0,0,0.35);border-radius:0 0 0 60px"></i>
+        <div style="position:absolute;left:0;right:0;top:0;height:44px;background:#c23650;box-shadow:0 4px 0 #ffd166"></div>
+        <div style="position:absolute;left:0;right:0;top:44px;height:34px;background:radial-gradient(circle at 50% 0,#c23650 0 33px,transparent 34px) 0 0/68px 34px repeat-x"></div>
+        <div style="position:absolute;left:20px;top:94px;display:flex;gap:10px;padding:10px 14px;border-radius:24px;background:#ffd166;box-shadow:inset 0 -5px 0 #e8b43e, 0 8px 18px rgba(0,0,0,0.3)">
+          <sc-for list="{{ v.tabs }}" as="t" hint-placeholder-count="6">
+            <div style="width:62px;height:62px;border-radius:50%;background:{{ t.bgW }};box-shadow:0 0 0 3px {{ t.border }};display:flex;align-items:center;justify-content:center">
+              <i style="width:50px;height:50px;border-radius:50%;background-color:#fff1c9;background-image:url('{{ t.img }}');background-size:{{ t.size }};background-position:{{ t.pos }};background-repeat:no-repeat"></i>
+            </div>
+          </sc-for>
+        </div>
+        <div style="position:absolute;left:20px;top:210px;width:400px;height:470px">
+          <div style="position:absolute;left:0;right:0;top:0;height:90px;border-radius:26px 26px 6px 6px;background:#8a5a3a;box-shadow:inset 0 -6px 0 #6e4529;transform:perspective(600px) rotateX(18deg);transform-origin:bottom"></div>
+          <div style="position:absolute;left:0;right:0;top:86px;bottom:0;border-radius:6px 6px 26px 26px;background:#8a5a3a;box-shadow:inset 0 -8px 0 #6e4529, 0 14px 30px rgba(0,0,0,0.35);padding:14px;box-sizing:border-box">
+            <div style="width:100%;height:100%;border-radius:16px;background:#3d2a4f;box-shadow:inset 0 6px 14px rgba(0,0,0,0.4);display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:4px;padding:10px;box-sizing:border-box">
+              <sc-for list="{{ v.s.pool }}" as="q" hint-placeholder-count="10">
+                <div onPointerDown="{{ q.down }}" style="display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none"><i style="width:68px;height:68px;background-image:url('{{ q.icon }}');background-size:contain;background-repeat:no-repeat;background-position:center;pointer-events:none;filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff)"></i></div>
+              </sc-for>
+            </div>
+          </div>
+          <i style="position:absolute;left:50%;top:76px;width:56px;height:24px;margin-left:-28px;border-radius:8px;background:#ffd166;box-shadow:inset 0 -4px 0 #e8b43e"></i>
+        </div>
+        <div style="position:absolute;left:20px;bottom:22px;display:flex;gap:10px">
+          <sc-for list="{{ navBtnsD }}" as="b" hint-placeholder-count="3">
+            <div style="width:62px;height:62px;border-radius:50%;background:#3d2f5e;box-shadow:inset 0 0 0 2px rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center"><i style="width:28px;height:28px;background-image:url('{{ b.icon }}');background-size:contain;background-repeat:no-repeat;background-position:center"></i></div>
+          </sc-for>
+          <div onClick="{{ v.s.clear }}" style="height:62px;padding:0 18px;border-radius:31px;background:#3d2f5e;box-shadow:inset 0 0 0 2px rgba(255,255,255,0.12);display:flex;align-items:center;font-size:15px;font-weight:800;cursor:pointer;white-space:nowrap">모두 떼기</div>
+          <div style="height:62px;padding:0 24px;border-radius:31px;background:#ffd166;color:#3a2f22;display:flex;align-items:center;gap:8px;font-size:18px;font-weight:800;box-shadow:0 0 24px rgba(255,209,102,0.45)"><i style="width:26px;height:26px;background-image:url('{{ ic.save }}');background-size:contain;background-repeat:no-repeat"></i>저장</div>
+        </div>
+        <sc-if value="{{ v.s.hasGhost }}" hint-placeholder-val="{{ false }}">
+          <i style="position:absolute;left:{{ v.s.ghost.left }}px;top:{{ v.s.ghost.top }}px;width:{{ v.s.ghost.size }}px;height:{{ v.s.ghost.size }}px;background-image:url('{{ v.s.ghost.icon }}');background-size:contain;background-repeat:no-repeat;background-position:center;filter:drop-shadow(0 0 14px rgba(255,236,180,0.8));pointer-events:none;z-index:20"></i>
+        </sc-if>
+      </div>
+    </div>
+  </sc-for>
+</section>
+<section style="display:flex;gap:48px;padding:40px 40px 0;align-items:flex-start;flex-wrap:wrap;font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Pretendard','Malgun Gothic',system-ui,sans-serif;color:#3a2f22">
+
+  <!-- ═══ 8a 별빛 극장 ═══ -->
+  <div id="8a" style="display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;align-items:center;gap:10px"><span style="background:#3a2f22;color:#fff;font-weight:800;font-size:14px;border-radius:8px;padding:4px 10px">8a</span><span style="font-weight:700">별빛 극장 — 빨간 커튼, 나무 무대, 소품 트렁크에서 꺼내 꾸미기</span></div>
+    <div ref="{{ frameD }}" data-screen-label="8a 아바타" style="position:relative;width:1180px;height:820px;overflow:hidden;background:radial-gradient(80% 70% at 64% 40%,#4a3570 0%,#2a1f45 60%,#1c1530 100%);border-radius:24px;box-shadow:0 20px 50px rgba(30,20,60,0.35);user-select:none;touch-action:none;color:#fff">
+      <i style="position:absolute;left:560px;top:40px;width:440px;height:640px;background:linear-gradient(180deg,rgba(255,236,180,0.4),rgba(255,236,180,0.03));clip-path:polygon(38% 0,62% 0,100% 100%,0 100%)"></i>
+      <div style="position:absolute;left:470px;right:110px;top:560px;height:240px;border-radius:50% 50% 0 0 / 40% 40% 0 0;background:repeating-linear-gradient(90deg,#c98f5c 0 58px,#b97d4b 58px 62px);box-shadow:inset 0 12px 0 #dba56f, 0 -6px 30px rgba(255,236,180,0.25)"></div>
+      <div ref="{{ stageD }}" style="position:absolute;left:580px;top:200px;width:400px;height:400px">
+        <i style="position:absolute;inset:0;border-radius:50%;background-image:url('{{ avatar }}');background-size:cover;box-shadow:0 0 0 8px #ffd166,0 0 0 14px #c98f5c,0 18px 40px rgba(0,0,0,0.4)"></i>
+        <sc-for list="{{ d.placed }}" as="p" hint-placeholder-count="1">
+          <i onPointerDown="{{ p.down }}" style="position:absolute;left:{{ p.left }}px;top:{{ p.top }}px;width:{{ p.size }}px;height:{{ p.size }}px;background-image:url('{{ p.icon }}');background-size:contain;background-repeat:no-repeat;background-position:center;cursor:grab;touch-action:none"></i>
+        </sc-for>
+      </div>
+      <i style="position:absolute;right:0;top:0;bottom:0;width:120px;background:repeating-linear-gradient(90deg,#c23650 0 22px,#a52a44 22px 40px);box-shadow:-8px 0 20px rgba(0,0,0,0.35);border-radius:0 0 0 60px"></i>
+      <div style="position:absolute;left:0;right:0;top:0;height:44px;background:#c23650;box-shadow:0 4px 0 #ffd166"></div>
+      <div style="position:absolute;left:0;right:0;top:44px;height:34px;background:radial-gradient(circle at 50% 0,#c23650 0 33px,transparent 34px) 0 0/68px 34px repeat-x"></div>
+      <div style="position:absolute;left:20px;top:94px;display:flex;gap:10px;padding:10px 14px;border-radius:24px;background:#ffd166;box-shadow:inset 0 -5px 0 #e8b43e, 0 8px 18px rgba(0,0,0,0.3)">
+        <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="6">
+          <div style="width:62px;height:62px;border-radius:50%;background:{{ t.bgW }};box-shadow:0 0 0 3px {{ t.border }};display:flex;align-items:center;justify-content:center">
+            <i style="width:50px;height:50px;border-radius:50%;background-color:#fff1c9;background-image:url('{{ t.img }}');background-size:{{ t.size }};background-position:{{ t.pos }};background-repeat:no-repeat"></i>
+          </div>
+        </sc-for>
+      </div>
+      <div style="position:absolute;left:20px;top:210px;width:400px;height:470px">
+        <div style="position:absolute;left:0;right:0;top:0;height:90px;border-radius:26px 26px 6px 6px;background:#8a5a3a;box-shadow:inset 0 -6px 0 #6e4529;transform:perspective(600px) rotateX(18deg);transform-origin:bottom"></div>
+        <div style="position:absolute;left:0;right:0;top:86px;bottom:0;border-radius:6px 6px 26px 26px;background:#8a5a3a;box-shadow:inset 0 -8px 0 #6e4529, 0 14px 30px rgba(0,0,0,0.35);padding:14px;box-sizing:border-box">
+          <div style="width:100%;height:100%;border-radius:16px;background:#3d2a4f;box-shadow:inset 0 6px 14px rgba(0,0,0,0.4);display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:4px;padding:10px;box-sizing:border-box">
+            <sc-for list="{{ d.pool }}" as="q" hint-placeholder-count="10">
+              <div onPointerDown="{{ q.down }}" style="display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none"><i style="width:68px;height:68px;background-image:url('{{ q.icon }}');background-size:contain;background-repeat:no-repeat;background-position:center;pointer-events:none;filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff)"></i></div>
+            </sc-for>
+          </div>
+        </div>
+        <i style="position:absolute;left:50%;top:76px;width:56px;height:24px;margin-left:-28px;border-radius:8px;background:#ffd166;box-shadow:inset 0 -4px 0 #e8b43e"></i>
+      </div>
+      <div style="position:absolute;left:20px;bottom:22px;display:flex;gap:10px">
+        <sc-for list="{{ navBtnsD }}" as="b" hint-placeholder-count="3">
+          <div style="width:62px;height:62px;border-radius:50%;background:#3d2f5e;box-shadow:inset 0 0 0 2px rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center"><i style="width:28px;height:28px;background-image:url('{{ b.icon }}');background-size:contain;background-repeat:no-repeat;background-position:center"></i></div>
+        </sc-for>
+        <div onClick="{{ d.clear }}" style="height:62px;padding:0 18px;border-radius:31px;background:#3d2f5e;box-shadow:inset 0 0 0 2px rgba(255,255,255,0.12);display:flex;align-items:center;font-size:15px;font-weight:800;cursor:pointer;white-space:nowrap">모두 떼기</div>
+        <div style="height:62px;padding:0 24px;border-radius:31px;background:#ffd166;color:#3a2f22;display:flex;align-items:center;gap:8px;font-size:18px;font-weight:800;box-shadow:0 0 24px rgba(255,209,102,0.45)"><i style="width:26px;height:26px;background-image:url('{{ ic.save }}');background-size:contain;background-repeat:no-repeat"></i>저장</div>
+      </div>
+      <sc-if value="{{ d.hasGhost }}" hint-placeholder-val="{{ false }}">
+        <i style="position:absolute;left:{{ d.ghost.left }}px;top:{{ d.ghost.top }}px;width:{{ d.ghost.size }}px;height:{{ d.ghost.size }}px;background-image:url('{{ d.ghost.icon }}');background-size:contain;background-repeat:no-repeat;background-position:center;filter:drop-shadow(0 0 14px rgba(255,236,180,0.8));pointer-events:none;z-index:20"></i>
+      </sc-if>
+    </div>
+  </div>
+
+  <!-- ═══ 8b 우주 무대 ═══ -->
+  <div id="8b" style="display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;align-items:center;gap:10px"><span style="background:#3a2f22;color:#fff;font-weight:800;font-size:14px;border-radius:8px;padding:4px 10px">8b</span><span style="font-weight:700">우주 무대 — 달 위의 주인공, 둥둥 뜬 비눗방울에서 장식 꺼내기</span></div>
+    <div ref="{{ frameE }}" data-screen-label="8b 아바타" style="position:relative;width:1180px;height:820px;overflow:hidden;background:linear-gradient(180deg,#141a3d 0%,#231d5c 60%,#36277a 100%);border-radius:24px;box-shadow:0 20px 50px rgba(30,20,60,0.35);user-select:none;touch-action:none;color:#fff">
+      <sc-for list="{{ space }}" as="s" hint-placeholder-count="20">
+        <i style="position:absolute;left:{{ s.x }}px;top:{{ s.y }}px;width:{{ s.r }}px;height:{{ s.r }}px;border-radius:50%;background:#fff;opacity:{{ s.o }}"></i>
+      </sc-for>
+      <div style="position:absolute;right:70px;top:90px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffc9a8,#ff8a6b 70%)"></div>
+      <i style="position:absolute;right:30px;top:138px;width:200px;height:30px;border-radius:50%;border:6px solid #ffd166;transform:rotate(-16deg);box-sizing:border-box;clip-path:inset(50% 0 0 0)"></i>
+      <i style="position:absolute;left:470px;top:110px;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#bfe4ff,#7ab8f2)"></i>
+      <div style="position:absolute;left:500px;right:60px;top:600px;height:420px;border-radius:50%;background:radial-gradient(circle at 50% 20%,#f3f0fb,#cfc8e8 70%);box-shadow:0 -10px 50px rgba(200,190,255,0.35)">
+        <i style="position:absolute;left:18%;top:12%;width:60px;height:26px;border-radius:50%;background:#bdb4dc"></i>
+        <i style="position:absolute;left:62%;top:20%;width:90px;height:34px;border-radius:50%;background:#bdb4dc"></i>
+        <i style="position:absolute;left:42%;top:30%;width:40px;height:16px;border-radius:50%;background:#bdb4dc"></i>
+      </div>
+      <div ref="{{ stageE }}" style="position:absolute;left:600px;top:200px;width:400px;height:400px">
+        <i style="position:absolute;inset:0;border-radius:50%;background-image:url('{{ avatar }}');background-size:cover;box-shadow:0 0 0 8px rgba(255,255,255,0.9),0 0 50px rgba(160,140,255,0.6)"></i>
+        <sc-for list="{{ e.placed }}" as="p" hint-placeholder-count="1">
+          <i onPointerDown="{{ p.down }}" style="position:absolute;left:{{ p.left }}px;top:{{ p.top }}px;width:{{ p.size }}px;height:{{ p.size }}px;background-image:url('{{ p.icon }}');background-size:contain;background-repeat:no-repeat;background-position:center;cursor:grab;touch-action:none"></i>
+        </sc-for>
+      </div>
+      <div style="position:absolute;left:20px;top:20px;display:flex;gap:10px">
+        <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="6">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
+            <div style="width:64px;height:64px;border-radius:50%;background:{{ t.bgD }};box-shadow:0 0 0 3px {{ t.border }}, 0 0 16px rgba(160,140,255,0.35);display:flex;align-items:center;justify-content:center">
+              <i style="width:52px;height:52px;border-radius:50%;background-color:#fff1c9;background-image:url('{{ t.img }}');background-size:{{ t.size }};background-position:{{ t.pos }};background-repeat:no-repeat"></i>
+            </div>
+            <span style="font-size:11px;font-weight:800;opacity:0.8;white-space:nowrap">{{ t.name }}</span>
+          </div>
+        </sc-for>
+      </div>
+      <div style="position:absolute;left:30px;top:130px;width:400px;height:560px;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:14px 10px">
+        <sc-for list="{{ e.pool }}" as="q" hint-placeholder-count="10">
+          <div onPointerDown="{{ q.down }}" style="position:relative;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none">
+            <i style="position:absolute;width:104px;height:104px;border-radius:50%;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,0.35),rgba(255,255,255,0.06) 45%,rgba(160,140,255,0.12) 100%);box-shadow:inset 0 0 0 2px rgba(255,255,255,0.28);pointer-events:none"></i>
+            <i style="position:relative;width:70px;height:70px;background-image:url('{{ q.icon }}');background-size:contain;background-repeat:no-repeat;background-position:center;pointer-events:none;filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff)"></i>
+          </div>
+        </sc-for>
+      </div>
+      <div style="position:absolute;left:20px;bottom:22px;display:flex;gap:10px">
+        <sc-for list="{{ navBtnsD }}" as="b" hint-placeholder-count="3">
+          <div style="width:62px;height:62px;border-radius:50%;background:rgba(255,255,255,0.1);box-shadow:inset 0 0 0 2px rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center"><i style="width:28px;height:28px;background-image:url('{{ b.icon }}');background-size:contain;background-repeat:no-repeat;background-position:center"></i></div>
+        </sc-for>
+        <div onClick="{{ e.clear }}" style="height:62px;padding:0 18px;border-radius:31px;background:rgba(255,255,255,0.1);box-shadow:inset 0 0 0 2px rgba(255,255,255,0.2);display:flex;align-items:center;font-size:15px;font-weight:800;cursor:pointer;white-space:nowrap">모두 떼기</div>
+        <div style="height:62px;padding:0 24px;border-radius:31px;background:#ffd166;color:#3a2f22;display:flex;align-items:center;gap:8px;font-size:18px;font-weight:800;box-shadow:0 0 24px rgba(255,209,102,0.45)"><i style="width:26px;height:26px;background-image:url('{{ ic.save }}');background-size:contain;background-repeat:no-repeat"></i>저장</div>
+      </div>
+      <sc-if value="{{ e.hasGhost }}" hint-placeholder-val="{{ false }}">
+        <i style="position:absolute;left:{{ e.ghost.left }}px;top:{{ e.ghost.top }}px;width:{{ e.ghost.size }}px;height:{{ e.ghost.size }}px;background-image:url('{{ e.ghost.icon }}');background-size:contain;background-repeat:no-repeat;background-position:center;filter:drop-shadow(0 0 16px rgba(180,160,255,0.9));pointer-events:none;z-index:20"></i>
+      </sc-if>
+    </div>
+  </div>
+
+  <!-- ═══ 8c 오로라 모빌 ═══ -->
+  <div id="8c" style="display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;align-items:center;gap:10px"><span style="background:#3a2f22;color:#fff;font-weight:800;font-size:14px;border-radius:8px;padding:4px 10px">8c</span><span style="font-weight:700">오로라 모빌 — 나뭇가지 모빌에 매달린 장식을 떼어 구름 위 주인공에게</span></div>
+    <div ref="{{ frameF }}" data-screen-label="8c 아바타" style="position:relative;width:1180px;height:820px;overflow:hidden;background:linear-gradient(180deg,#1b2a4a 0%,#2a3e6b 55%,#3e5088 100%);border-radius:24px;box-shadow:0 20px 50px rgba(30,20,60,0.35);user-select:none;touch-action:none;color:#fff">
+      <i style="position:absolute;left:380px;top:-60px;width:620px;height:260px;border-radius:50%;background:#5fe0b0;opacity:0.35;filter:blur(50px)"></i>
+      <i style="position:absolute;left:640px;top:40px;width:520px;height:220px;border-radius:50%;background:#c48bff;opacity:0.35;filter:blur(50px)"></i>
+      <sc-for list="{{ stars }}" as="s" hint-placeholder-count="8">
+        <i style="position:absolute;left:{{ s.x }}px;top:{{ s.y }}px;width:{{ s.r }}px;height:{{ s.r }}px;border-radius:50%;background:#fff;opacity:0.8"></i>
+      </sc-for>
+      <div style="position:absolute;left:530px;top:560px;width:540px;height:170px">
+        <i style="position:absolute;left:0;top:60px;width:540px;height:110px;border-radius:55px;background:#f3f6ff"></i>
+        <i style="position:absolute;left:60px;top:10px;width:170px;height:170px;border-radius:50%;background:#f3f6ff"></i>
+        <i style="position:absolute;left:200px;top:-20px;width:200px;height:200px;border-radius:50%;background:#f3f6ff"></i>
+        <i style="position:absolute;left:360px;top:20px;width:150px;height:150px;border-radius:50%;background:#f3f6ff"></i>
+        <i style="position:absolute;left:0;right:0;bottom:0;height:40px;border-radius:0 0 55px 55px;background:#dde4fb"></i>
+      </div>
+      <div ref="{{ stageF }}" style="position:absolute;left:600px;top:180px;width:400px;height:400px">
+        <i style="position:absolute;inset:0;border-radius:50%;background-image:url('{{ avatar }}');background-size:cover;box-shadow:0 0 0 8px #fff,0 0 50px rgba(95,224,176,0.45)"></i>
+        <sc-for list="{{ f.placed }}" as="p" hint-placeholder-count="1">
+          <i onPointerDown="{{ p.down }}" style="position:absolute;left:{{ p.left }}px;top:{{ p.top }}px;width:{{ p.size }}px;height:{{ p.size }}px;background-image:url('{{ p.icon }}');background-size:contain;background-repeat:no-repeat;background-position:center;cursor:grab;touch-action:none"></i>
+        </sc-for>
+      </div>
+      <div style="position:absolute;right:20px;top:20px;display:flex;gap:8px;padding:8px;border-radius:26px;background:rgba(255,255,255,0.12);box-shadow:inset 0 0 0 2px rgba(255,255,255,0.15)">
+        <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="6">
+          <div style="width:60px;height:60px;border-radius:20px;background:{{ t.bgD }};border:2px solid {{ t.border }};display:flex;align-items:center;justify-content:center">
+            <i style="width:46px;height:46px;border-radius:50%;background-color:#fff1c9;background-image:url('{{ t.img }}');background-size:{{ t.size }};background-position:{{ t.pos }};background-repeat:no-repeat"></i>
+          </div>
+        </sc-for>
+      </div>
+      <div style="position:absolute;left:30px;top:40px;width:420px;height:600px">
+        <i style="position:absolute;left:0;top:14px;width:410px;height:14px;border-radius:7px;background:#b07a4a;box-shadow:inset 0 -4px 0 #8a5f3a"></i>
+        <i style="position:absolute;left:300px;top:0;width:40px;height:18px;border-radius:50% 50% 0 50%;background:#7fd18a;transform:rotate(-20deg)"></i>
+        <i style="position:absolute;left:10px;top:264px;width:410px;height:14px;border-radius:7px;background:#b07a4a;box-shadow:inset 0 -4px 0 #8a5f3a"></i>
+        <i style="position:absolute;left:60px;top:250px;width:36px;height:16px;border-radius:50% 50% 50% 0;background:#7fd18a;transform:rotate(18deg)"></i>
+        <sc-for list="{{ f.hang }}" as="q" hint-placeholder-count="10">
+          <i style="position:absolute;left:{{ q.x }}px;top:{{ q.strTop }}px;width:2px;height:{{ q.len }}px;margin-left:37px;background:rgba(255,255,255,0.6)"></i>
+          <div onPointerDown="{{ q.down }}" style="position:absolute;left:{{ q.x }}px;top:{{ q.itemTop }}px;width:76px;height:76px;display:flex;align-items:flex-start;justify-content:center;cursor:grab;touch-action:none"><i style="width:70px;height:70px;background-image:url('{{ q.icon }}');background-size:contain;background-repeat:no-repeat;background-position:center top;pointer-events:none;filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff)"></i></div>
+        </sc-for>
+      </div>
+      <div style="position:absolute;left:20px;bottom:22px;display:flex;gap:10px">
+        <sc-for list="{{ navBtnsD }}" as="b" hint-placeholder-count="3">
+          <div style="width:62px;height:62px;border-radius:20px;background:rgba(255,255,255,0.12);box-shadow:inset 0 0 0 2px rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center"><i style="width:28px;height:28px;background-image:url('{{ b.icon }}');background-size:contain;background-repeat:no-repeat;background-position:center"></i></div>
+        </sc-for>
+        <div onClick="{{ f.clear }}" style="height:62px;padding:0 18px;border-radius:20px;background:rgba(255,255,255,0.12);box-shadow:inset 0 0 0 2px rgba(255,255,255,0.15);display:flex;align-items:center;font-size:15px;font-weight:800;cursor:pointer;white-space:nowrap">모두 떼기</div>
+        <div style="height:62px;padding:0 24px;border-radius:20px;background:#5fe0b0;color:#1b2a4a;display:flex;align-items:center;gap:8px;font-size:18px;font-weight:800;box-shadow:0 0 24px rgba(95,224,176,0.45)"><i style="width:26px;height:26px;background-image:url('{{ ic.save }}');background-size:contain;background-repeat:no-repeat"></i>저장</div>
+      </div>
+      <sc-if value="{{ f.hasGhost }}" hint-placeholder-val="{{ false }}">
+        <i style="position:absolute;left:{{ f.ghost.left }}px;top:{{ f.ghost.top }}px;width:{{ f.ghost.size }}px;height:{{ f.ghost.size }}px;background-image:url('{{ f.ghost.icon }}');background-size:contain;background-repeat:no-repeat;background-position:center;filter:drop-shadow(0 0 16px rgba(95,224,176,0.9));pointer-events:none;z-index:20"></i>
+      </sc-if>
+    </div>
+  </div>
+
+</section>
+<section style="display:flex;gap:48px;padding:40px;align-items:flex-start;flex-wrap:wrap;font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Pretendard','Malgun Gothic',system-ui,sans-serif;color:#3a2f22">
+
+  <!-- ═══ 7a 거울 화장대 ═══ -->
+  <div id="7a" style="display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;align-items:center;gap:10px"><span style="background:#3a2f22;color:#fff;font-weight:800;font-size:14px;border-radius:8px;padding:4px 10px">7a</span><span style="font-weight:700">거울 화장대 — 전구 거울 앞에서 서랍 속 장식을 끌어다 붙이기</span></div>
+    <div ref="{{ frameA }}" data-screen-label="7a 아바타" style="position:relative;width:1180px;height:820px;overflow:hidden;background:linear-gradient(180deg,#ffe6df 0%,#fff4ec 100%);border-radius:24px;box-shadow:0 20px 50px rgba(90,64,30,0.18);user-select:none;touch-action:none">
+      <div style="position:absolute;left:20px;top:20px;display:flex;gap:8px">
+        <sc-for list="{{ navBtns }}" as="b" hint-placeholder-count="3">
+          <div style="width:58px;height:58px;border-radius:18px;background:#fff;box-shadow:0 4px 14px rgba(160,80,60,0.14);display:flex;align-items:center;justify-content:center"><i style="width:28px;height:28px;background-image:url('{{ b.icon }}');background-size:contain;background-repeat:no-repeat;background-position:center"></i></div>
+        </sc-for>
+      </div>
+      <div style="position:absolute;left:20px;top:100px;display:flex;flex-direction:column;gap:8px">
+        <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="6">
+          <div style="width:94px;height:68px;border-radius:20px;background:{{ t.bgW }};border:2px solid {{ t.border }};display:flex;align-items:center;gap:8px;padding:0 8px;box-sizing:border-box;box-shadow:0 3px 10px rgba(160,80,60,0.10)">
+            <i style="width:44px;height:44px;border-radius:50%;flex-shrink:0;background-color:#fff1c9;background-image:url('{{ t.img }}');background-size:{{ t.size }};background-position:{{ t.pos }};background-repeat:no-repeat"></i>
+            <span style="font-size:12px;font-weight:800;opacity:0.65;white-space:nowrap">{{ t.name }}</span>
+          </div>
+        </sc-for>
+      </div>
+      <div style="position:absolute;left:20px;bottom:20px;height:60px;padding:0 22px;border-radius:30px;background:#ff8a3d;color:#fff;display:flex;align-items:center;gap:8px;font-size:18px;font-weight:800;box-shadow:0 6px 16px rgba(255,138,61,0.35)"><i style="width:26px;height:26px;background-image:url('{{ ic.saveW }}');background-size:contain;background-repeat:no-repeat"></i>저장</div>
+      <div style="position:absolute;left:380px;top:26px;width:480px;height:540px;border-radius:50%;background:#ffc9b9;box-shadow:0 14px 30px rgba(200,110,90,0.25), inset 0 -8px 0 #f4b29f">
+        <sc-for list="{{ bulbs }}" as="u" hint-placeholder-count="12">
+          <i style="position:absolute;left:{{ u.x }}px;top:{{ u.y }}px;width:22px;height:22px;border-radius:50%;background:#fff6c9;box-shadow:0 0 12px 4px rgba(255,230,150,0.8)"></i>
+        </sc-for>
+        <div style="position:absolute;inset:34px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#ffffff 0%,#eef7ff 60%,#dceefc 100%);overflow:hidden">
+          <i style="position:absolute;left:40px;top:60px;width:60px;height:160px;border-radius:30px;background:rgba(255,255,255,0.6);transform:rotate(20deg)"></i>
+        </div>
+        <div ref="{{ stageA }}" style="position:absolute;left:40px;top:80px;width:400px;height:400px">
+          <i style="position:absolute;inset:0;border-radius:50%;background-image:url('{{ avatar }}');background-size:cover"></i>
+          <sc-for list="{{ a.placed }}" as="p" hint-placeholder-count="1">
+            <i onPointerDown="{{ p.down }}" style="position:absolute;left:{{ p.left }}px;top:{{ p.top }}px;width:{{ p.size }}px;height:{{ p.size }}px;background-image:url('{{ p.icon }}');background-size:contain;background-repeat:no-repeat;background-position:center;cursor:grab;touch-action:none"></i>
+          </sc-for>
+        </div>
+      </div>
+      <div style="position:absolute;left:150px;bottom:20px;width:760px;height:200px;border-radius:28px;background:#f4b29f;box-shadow:inset 0 -8px 0 #e59c86, 0 10px 24px rgba(200,110,90,0.22);padding:16px 18px 22px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;align-items:center;gap:8px;color:#fff"><i style="width:28px;height:8px;border-radius:4px;background:#ffe6df;display:block"></i><span style="font-size:15px;font-weight:800">끌어서 거울에 붙여요</span></div>
+        <div style="flex:1;display:grid;grid-template-columns:repeat(5,1fr);gap:8px">
+          <sc-for list="{{ a.pool }}" as="q" hint-placeholder-count="10">
+            <div onPointerDown="{{ q.down }}" style="border-radius:16px;background:#ffe6df;box-shadow:inset 0 3px 0 rgba(200,110,90,0.15);display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none"><i style="width:52px;height:52px;background-image:url('{{ q.icon }}');background-size:contain;background-repeat:no-repeat;background-position:center;pointer-events:none"></i></div>
+          </sc-for>
+        </div>
+      </div>
+      <div onClick="{{ a.clear }}" style="position:absolute;left:20px;bottom:96px;height:48px;padding:0 16px;border-radius:24px;background:#fff;box-shadow:0 4px 14px rgba(160,80,60,0.14);display:flex;align-items:center;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap">모두 떼기</div>
+      <sc-if value="{{ a.hasGhost }}" hint-placeholder-val="{{ false }}">
+        <i style="position:absolute;left:{{ a.ghost.left }}px;top:{{ a.ghost.top }}px;width:{{ a.ghost.size }}px;height:{{ a.ghost.size }}px;background-image:url('{{ a.ghost.icon }}');background-size:contain;background-repeat:no-repeat;background-position:center;filter:drop-shadow(0 10px 12px rgba(0,0,0,0.25));pointer-events:none;z-index:20"></i>
+      </sc-if>
+    </div>
+  </div>
+
+  <!-- ═══ 7b 스티커북 ═══ -->
+  <div id="7b" style="display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;align-items:center;gap:10px"><span style="background:#3a2f22;color:#fff;font-weight:800;font-size:14px;border-radius:8px;padding:4px 10px">7b</span><span style="font-weight:700">스티커북 — 줄 공책 위, 스티커 판에서 떼어 사진에 붙이기</span></div>
+    <div ref="{{ frameB }}" data-screen-label="7b 아바타" style="position:relative;width:1180px;height:820px;overflow:hidden;background-color:#f9fbff;background-image:repeating-linear-gradient(180deg,transparent 0 38px,#dde8f6 38px 40px);border-radius:24px;box-shadow:0 20px 50px rgba(90,64,30,0.18);user-select:none;touch-action:none">
+      <i style="position:absolute;left:110px;top:0;bottom:0;width:3px;background:#ffb3b3"></i>
+      <div style="position:absolute;left:20px;top:18px;right:20px;display:flex;gap:8px;align-items:center">
+        <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="6">
+          <div style="height:60px;padding:0 14px 0 8px;border-radius:30px;background:{{ t.bgW }};border:2px solid {{ t.border }};display:flex;align-items:center;gap:8px;box-shadow:0 3px 10px rgba(70,100,150,0.12)">
+            <i style="width:44px;height:44px;border-radius:50%;background-color:#fff1c9;background-image:url('{{ t.img }}');background-size:{{ t.size }};background-position:{{ t.pos }};background-repeat:no-repeat"></i>
+            <span style="font-size:14px;font-weight:800;opacity:0.7;white-space:nowrap">{{ t.name }}</span>
+          </div>
+        </sc-for>
+      </div>
+      <div style="position:absolute;left:40px;top:110px;width:340px;height:580px;border-radius:24px;background:#fff;box-shadow:0 12px 30px rgba(70,100,150,0.18);transform:rotate(-2deg);padding:18px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:18px;font-weight:800;color:#4a90ff">스티커</span><span style="font-size:12px;font-weight:700;opacity:0.5">떼어서 붙여요</span></div>
+        <div style="flex:1;display:grid;grid-template-columns:repeat(2,1fr);grid-auto-rows:1fr;gap:10px">
+          <sc-for list="{{ b.pool }}" as="q" hint-placeholder-count="10">
+            <div onPointerDown="{{ q.down }}" style="border-radius:20px;border:2px dashed #cfdcf0;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none"><i style="width:68px;height:68px;background-image:url('{{ q.icon }}');background-size:contain;background-repeat:no-repeat;background-position:center;filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 3px 4px rgba(0,0,0,0.15));pointer-events:none"></i></div>
+          </sc-for>
+        </div>
+      </div>
+      <div style="position:absolute;left:470px;top:110px;width:500px;height:560px;border-radius:12px;background:#fff;box-shadow:0 14px 34px rgba(70,100,150,0.2);transform:rotate(1.5deg)">
+        <i style="position:absolute;left:50%;top:-16px;width:130px;height:34px;margin-left:-65px;background:rgba(255,214,102,0.75);transform:rotate(-3deg)"></i>
+        <div ref="{{ stageB }}" style="position:absolute;left:50px;top:40px;width:400px;height:400px;border-radius:8px;overflow:hidden">
+          <i style="position:absolute;inset:0;background-image:url('{{ avatar }}');background-size:cover"></i>
+          <sc-for list="{{ b.placed }}" as="p" hint-placeholder-count="1">
+            <i onPointerDown="{{ p.down }}" style="position:absolute;left:{{ p.left }}px;top:{{ p.top }}px;width:{{ p.size }}px;height:{{ p.size }}px;background-image:url('{{ p.icon }}');background-size:contain;background-repeat:no-repeat;background-position:center;filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff);cursor:grab;touch-action:none"></i>
+          </sc-for>
+        </div>
+        <span style="position:absolute;left:0;right:0;bottom:40px;text-align:center;font-size:30px;font-weight:800;color:#4a90ff">나야 나!</span>
+      </div>
+      <div style="position:absolute;left:40px;bottom:22px;display:flex;gap:10px">
+        <sc-for list="{{ navBtns }}" as="b" hint-placeholder-count="3">
+          <div style="width:62px;height:62px;border-radius:50%;background:#fff;box-shadow:0 4px 14px rgba(70,100,150,0.16);display:flex;align-items:center;justify-content:center"><i style="width:28px;height:28px;background-image:url('{{ b.icon }}');background-size:contain;background-repeat:no-repeat;background-position:center"></i></div>
+        </sc-for>
+        <div onClick="{{ b.clear }}" style="height:62px;padding:0 18px;border-radius:31px;background:#fff;box-shadow:0 4px 14px rgba(70,100,150,0.16);display:flex;align-items:center;font-size:15px;font-weight:800;cursor:pointer;white-space:nowrap">모두 떼기</div>
+        <div style="height:62px;padding:0 24px;border-radius:31px;background:#4a90ff;color:#fff;display:flex;align-items:center;gap:8px;font-size:18px;font-weight:800;box-shadow:0 6px 16px rgba(74,144,255,0.35)"><i style="width:26px;height:26px;background-image:url('{{ ic.saveW }}');background-size:contain;background-repeat:no-repeat"></i>저장</div>
+      </div>
+      <sc-if value="{{ b.hasGhost }}" hint-placeholder-val="{{ false }}">
+        <i style="position:absolute;left:{{ b.ghost.left }}px;top:{{ b.ghost.top }}px;width:{{ b.ghost.size }}px;height:{{ b.ghost.size }}px;background-image:url('{{ b.ghost.icon }}');background-size:contain;background-repeat:no-repeat;background-position:center;filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 10px 12px rgba(0,0,0,0.25));transform:rotate(-6deg);pointer-events:none;z-index:20"></i>
+      </sc-if>
+    </div>
+  </div>
+
+  <!-- ═══ 7c 밤 무대 ═══ -->
+  <div id="7c" style="display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;align-items:center;gap:10px"><span style="background:#3a2f22;color:#fff;font-weight:800;font-size:14px;border-radius:8px;padding:4px 10px">7c</span><span style="font-weight:700">밤 무대 — 조명 아래 주인공, 옆 선반에서 소품을 골라 꾸미기</span></div>
+    <div ref="{{ frameC }}" data-screen-label="7c 아바타" style="position:relative;width:1180px;height:820px;overflow:hidden;background:radial-gradient(90% 80% at 62% 20%,#4a4380 0%,#2d2850 60%,#221e3d 100%);border-radius:24px;box-shadow:0 20px 50px rgba(30,20,60,0.35);user-select:none;touch-action:none;color:#fff">
+      <i style="position:absolute;left:560px;top:-40px;width:420px;height:760px;background:linear-gradient(180deg,rgba(255,240,190,0.35),rgba(255,240,190,0.04));clip-path:polygon(40% 0,60% 0,100% 100%,0 100%)"></i>
+      <i style="position:absolute;left:520px;top:600px;width:500px;height:110px;border-radius:50%;background:#5a5196;box-shadow:inset 0 -10px 0 #4a4280"></i>
+      <sc-for list="{{ stars }}" as="s" hint-placeholder-count="8">
+        <i style="position:absolute;left:{{ s.x }}px;top:{{ s.y }}px;width:{{ s.r }}px;height:{{ s.r }}px;border-radius:50%;background:#fff6c9;opacity:0.7"></i>
+      </sc-for>
+      <div style="position:absolute;left:20px;top:20px;right:20px;display:flex;gap:8px">
+        <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="6">
+          <div style="width:76px;height:76px;border-radius:22px;background:{{ t.bgD }};border:2px solid {{ t.border }};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">
+            <i style="width:44px;height:44px;border-radius:50%;background-color:#fff1c9;background-image:url('{{ t.img }}');background-size:{{ t.size }};background-position:{{ t.pos }};background-repeat:no-repeat"></i>
+            <span style="font-size:11px;font-weight:800;color:{{ t.ink }};white-space:nowrap">{{ t.name }}</span>
+          </div>
+        </sc-for>
+      </div>
+      <div style="position:absolute;left:20px;top:118px;width:330px;height:560px;border-radius:24px;background:rgba(255,255,255,0.06);box-shadow:inset 0 0 0 2px rgba(255,255,255,0.08);padding:16px 14px 0;box-sizing:border-box;display:grid;grid-template-rows:repeat(3,1fr)">
+        <sc-for list="{{ c.shelves }}" as="row" hint-placeholder-count="3">
+          <div style="position:relative;display:flex;align-items:flex-end;justify-content:space-around;padding-bottom:18px">
+            <i style="position:absolute;left:-4px;right:-4px;bottom:4px;height:14px;border-radius:7px;background:#c98f5c;box-shadow:inset 0 -4px 0 #a8703f, 0 6px 10px rgba(0,0,0,0.3)"></i>
+            <sc-for list="{{ row }}" as="q" hint-placeholder-count="4">
+              <div onPointerDown="{{ q.down }}" style="position:relative;width:70px;height:70px;display:flex;align-items:flex-end;justify-content:center;cursor:grab;touch-action:none"><i style="width:64px;height:64px;background-image:url('{{ q.icon }}');background-size:contain;background-repeat:no-repeat;background-position:center bottom;pointer-events:none;filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff)"></i></div>
+            </sc-for>
+          </div>
+        </sc-for>
+      </div>
+      <div ref="{{ stageC }}" style="position:absolute;left:570px;top:230px;width:400px;height:400px">
+        <i style="position:absolute;inset:0;border-radius:50%;background-image:url('{{ avatar }}');background-size:cover;box-shadow:0 0 0 8px rgba(255,246,201,0.5),0 0 60px rgba(255,240,190,0.45)"></i>
+        <sc-for list="{{ c.placed }}" as="p" hint-placeholder-count="1">
+          <i onPointerDown="{{ p.down }}" style="position:absolute;left:{{ p.left }}px;top:{{ p.top }}px;width:{{ p.size }}px;height:{{ p.size }}px;background-image:url('{{ p.icon }}');background-size:contain;background-repeat:no-repeat;background-position:center;cursor:grab;touch-action:none"></i>
+        </sc-for>
+      </div>
+      <div style="position:absolute;left:20px;bottom:22px;display:flex;gap:10px">
+        <sc-for list="{{ navBtnsD }}" as="b" hint-placeholder-count="3">
+          <div style="width:62px;height:62px;border-radius:20px;background:#3d3768;box-shadow:inset 0 0 0 2px rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center"><i style="width:28px;height:28px;background-image:url('{{ b.icon }}');background-size:contain;background-repeat:no-repeat;background-position:center"></i></div>
+        </sc-for>
+        <div onClick="{{ c.clear }}" style="height:62px;padding:0 18px;border-radius:20px;background:#3d3768;box-shadow:inset 0 0 0 2px rgba(255,255,255,0.1);display:flex;align-items:center;font-size:15px;font-weight:800;cursor:pointer;white-space:nowrap">모두 떼기</div>
+        <div style="height:62px;padding:0 24px;border-radius:20px;background:#ffd166;color:#3a2f22;display:flex;align-items:center;gap:8px;font-size:18px;font-weight:800;box-shadow:0 0 24px rgba(255,209,102,0.45)"><i style="width:26px;height:26px;background-image:url('{{ ic.save }}');background-size:contain;background-repeat:no-repeat"></i>저장</div>
+      </div>
+      <sc-if value="{{ c.hasGhost }}" hint-placeholder-val="{{ false }}">
+        <i style="position:absolute;left:{{ c.ghost.left }}px;top:{{ c.ghost.top }}px;width:{{ c.ghost.size }}px;height:{{ c.ghost.size }}px;background-image:url('{{ c.ghost.icon }}');background-size:contain;background-repeat:no-repeat;background-position:center;filter:drop-shadow(0 0 14px rgba(255,240,190,0.7));pointer-events:none;z-index:20"></i>
+      </sc-if>
+    </div>
+  </div>
+
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const R = () => React.createRef();
+    this.frames = { a: R(), b: R(), c: R(), d: R(), e: R(), f: R(), g: R(), h: R(), i: R() };
+    this.stages = { a: R(), b: R(), c: R(), d: R(), e: R(), f: R(), g: R(), h: R(), i: R() };
+    const P = (id, x, y) => ({ id, x, y });
+    this.state = { drag: null, placed: {
+      a: [P('crown', 200, 62)],
+      b: [P('glasses', 200, 214), P('flower', 312, 96)],
+      c: [P('bow', 290, 80), P('bowtie', 200, 372)],
+      d: [P('crown', 200, 58), P('bowtie', 200, 372)],
+      e: [P('phones', 200, 150), P('star', 318, 300)],
+      f: [P('flower', 300, 86), P('hearts', 200, 214)],
+      g: [P('crown', 200, 56), P('bowtie', 200, 366)],
+      h: [P('bow', 300, 96)],
+      i: [P('star', 312, 300), P('glasses', 200, 236)]
+    } };
+  }
+  componentWillUnmount() { this.unbind(); }
+  unbind() { window.removeEventListener('pointermove', this.onMove); window.removeEventListener('pointerup', this.onUp); }
+  local(ref, e) {
+    const el = ref.current, r = el.getBoundingClientRect(), s = r.width / el.offsetWidth;
+    return { x: (e.clientX - r.left) / s, y: (e.clientY - r.top) / s, w: el.offsetWidth, h: el.offsetHeight };
+  }
+  startDrag(f, id, idx, e) {
+    e.preventDefault(); e.stopPropagation();
+    const p = this.local(this.frames[f], e);
+    this.setState({ drag: { f, id, idx, x: p.x, y: p.y } });
+    window.addEventListener('pointermove', this.onMove);
+    window.addEventListener('pointerup', this.onUp);
+  }
+  onMove = (e) => {
+    const d = this.state.drag; if (!d) return;
+    const p = this.local(this.frames[d.f], e);
+    this.setState({ drag: { ...d, x: p.x, y: p.y } });
+  };
+  onUp = (e) => {
+    this.unbind();
+    const d = this.state.drag; if (!d) return;
+    const s = this.local(this.stages[d.f], e);
+    const inside = s.x > -20 && s.y > -20 && s.x < s.w + 20 && s.y < s.h + 20;
+    const list = (this.state.placed[d.f] || []).slice();
+    const item = { id: d.id, x: Math.max(0, Math.min(s.w, s.x)), y: Math.max(0, Math.min(s.h, s.y)) };
+    if (d.idx != null) { if (inside) list[d.idx] = item; else list.splice(d.idx, 1); }
+    else if (inside) list.push(item);
+    this.setState({ drag: null, placed: { ...this.state.placed, [d.f]: list } });
+  };
+  avatarDefault() {
+    const shade = (hex, amt) => { const n = parseInt(hex.slice(1), 16); const f = (c) => Math.round(amt > 0 ? c + (255 - c) * amt : c * (1 + amt)); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
+    const r = (v) => Math.round(v * 10) / 10;
+    const path = (d, fill, stroke, sw = 3, ex = '') => `<path d="${d}" fill="${fill}"` + (stroke ? ` stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round"` : '') + `${ex}/>`;
+    const line = (d, s, sw = 4) => path(d, 'none', s, sw);
+    const circ = (x, y, rr, fill, stroke, sw = 3, ex = '') => `<circle cx="${r(x)}" cy="${r(y)}" r="${r(rr)}" fill="${fill}"` + (stroke ? ` stroke="${stroke}" stroke-width="${sw}"` : '') + `${ex}/>`;
+    const ell = (x, y, rx, ry, fill, stroke, sw = 3, ex = '') => `<ellipse cx="${r(x)}" cy="${r(y)}" rx="${r(rx)}" ry="${r(ry)}" fill="${fill}"` + (stroke ? ` stroke="${stroke}" stroke-width="${sw}"` : '') + `${ex}/>`;
+    const INK = '#3b2a22', skin = '#fdd2b4', hc = '#5b3a29', shirtC = '#6cb6ff', bg = '#fff1c9';
+    const f = { rx: 62, ry: 64, cy: 112, pad: 4 }, cx = 100, top = f.cy - f.ry;
+    const L = cx - f.rx - f.pad, R = cx + f.rx + f.pad;
+    const y = (k) => r(top + f.ry * k), x = (k) => r(cx + f.rx * k);
+    const edge = `Q${r(R - 4)} ${y(0.6)} ${x(0.55)} ${y(0.42)} Q${x(0.25)} ${y(0.58)} ${cx} ${y(0.44)} Q${x(-0.25)} ${y(0.58)} ${x(-0.55)} ${y(0.42)} Q${r(L + 4)} ${y(0.6)} ${r(L)} ${r(f.cy - 8)}`;
+    const hairFront = path(`M${r(L)} ${f.cy} A${r(f.rx + f.pad)} ${r(f.ry + f.pad + 2)} 0 0 1 ${r(R)} ${f.cy} ${edge} Z`, hc, shade(hc, -0.25), 2.5);
+    const ey = f.cy - 4, ny = ey + 17, my = ey + 37;
+    const sst = shade(shirtC, -0.22);
+    const shirt = path('M16 206 C20 172 58 160 100 160 C142 160 180 172 184 206 Z', shirtC, sst, 3) + line('M82 162 Q100 176 118 162', sst, 3.5);
+    const ears = [-1, 1].map(k => circ(100 + k * (f.rx - 1), f.cy + 6, 13, skin, shade(skin, -0.22), 3)).join('');
+    const face = ell(cx, f.cy, f.rx, f.ry, skin, shade(skin, -0.22), 3);
+    const cheeks = [-1, 1].map(s => ell(100 + s * 40, ey + 22, 11, 7, '#ff8fa3', null, 0, ' opacity=".55"')).join('');
+    const eyes = [-1, 1].map(s => { const ex = 100 + s * 24; return ell(ex, ey, 12, 13, '#fff', INK, 2.5) + circ(ex, ey + 1.5, 8, INK) + circ(ex + 3, ey - 2.5, 3, '#fff') + circ(ex - 3, ey + 5, 1.5, '#fff'); }).join('');
+    const browC = shade(hc, -0.1);
+    const brows = [-1, 1].map(s => { const bx = 100 + s * 24, by = ey - 20, i = bx - s * 9, o = bx + s * 9; return line(`M${i} ${by + 2} Q${bx} ${by - 4} ${o} ${by + 2}`, browC, 4); }).join('');
+    const nose = ell(100, ny, 4.5, 3.2, shade(skin, -0.3));
+    const mouth = line(`M86 ${my - 4} Q100 ${my + 9} 114 ${my - 4}`, INK, 4);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="${bg}"/>` + shirt + ears + face + cheeks + eyes + brows + nose + mouth + hairFront + '</svg>';
+    return 'data:image/svg+xml,' + encodeURIComponent(svg);
+  }
+  charSvgs() {
+    const U = (s) => 'data:image/svg+xml,' + encodeURIComponent(s);
+    const W = (inner) => U(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${inner}</svg>`);
+    const jellyEyes = [-1, 1].map(s => { const ex = 100 + s * 26, ey = 120; return `<ellipse cx="${ex}" cy="${ey}" rx="13" ry="16" fill="url(#ey)"/><circle cx="${ex + 4}" cy="${ey - 6}" r="5" fill="#fff"/><circle cx="${ex - 4}" cy="${ey + 6}" r="2.4" fill="#fff"/><path d="M${ex + s * 11} ${ey - 11} l${s * 6} -5" stroke="#3b2a22" stroke-width="3" stroke-linecap="round"/><path d="M${ex - 8} ${ey - 27} Q${ex} ${ey - 32} ${ex + 8} ${ey - 27}" stroke="#6b3f2a" stroke-width="3.5" fill="none" stroke-linecap="round"/>`; }).join('');
+    const jelly = W(`<defs><radialGradient id="sk" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#ffe9da"/><stop offset="1" stop-color="#fcc39f"/></radialGradient><linearGradient id="hr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5236"/><stop offset="1" stop-color="#5a3322"/></linearGradient><radialGradient id="ey" cx="50%" cy="72%" r="70%"><stop offset="0" stop-color="#9a6448"/><stop offset=".6" stop-color="#3b2a22"/></radialGradient></defs>
+      <rect width="200" height="200" fill="#fff1c9"/>
+      <ellipse cx="100" cy="106" rx="76" ry="72" fill="url(#hr)"/>
+      <path d="M22 210C26 172 60 160 100 160S174 172 178 210Z" fill="#ff9fb3"/><path d="M76 162Q88 180 100 168Q112 180 124 162Z" fill="#fff"/>
+      <circle cx="38" cy="122" r="12" fill="#fcc39f"/><circle cx="162" cy="122" r="12" fill="#fcc39f"/>
+      <ellipse cx="100" cy="114" rx="62" ry="58" fill="url(#sk)"/>
+      <ellipse cx="58" cy="140" rx="12" ry="7" fill="#ff8fa3" opacity=".6"/><ellipse cx="142" cy="140" rx="12" ry="7" fill="#ff8fa3" opacity=".6"/>
+      ${jellyEyes}
+      <ellipse cx="100" cy="136" rx="3.2" ry="2.2" fill="#eaa27f"/>
+      <path d="M89 148Q100 162 111 148Q100 153 89 148Z" fill="#d4506a"/><ellipse cx="100" cy="154.5" rx="5" ry="2.2" fill="#ff8fa3"/>
+      <path d="M30 116C26 62 60 34 100 34C140 34 174 62 170 116C164 96 154 84 144 78C140 92 128 98 112 96C118 88 120 80 118 74C106 90 84 98 62 96C52 102 40 108 30 116Z" fill="url(#hr)"/>
+      <path d="M64 50Q100 36 136 50" stroke="#fff" stroke-opacity=".35" stroke-width="6" fill="none" stroke-linecap="round"/>`);
+    const book = W(`<rect width="200" height="200" fill="#dff3ff"/>
+      <path d="M32 118C28 62 62 36 100 36C138 36 172 62 168 118V156C168 166 156 168 150 160L146 124H54L50 160C44 168 32 166 32 156Z" fill="#4a2f24"/>
+      <path d="M28 210C32 174 62 164 100 164S168 174 172 210Z" fill="#7fd18a"/><path d="M84 164L100 180L116 164L108 162L100 172L92 162Z" fill="#fff"/>
+      <circle cx="100" cy="116" r="56" fill="#ffd9bf"/>
+      <circle cx="80" cy="122" r="6.5" fill="#3a2f22"/><circle cx="82.2" cy="119.6" r="2" fill="#fff"/>
+      <circle cx="120" cy="122" r="6.5" fill="#3a2f22"/><circle cx="122.2" cy="119.6" r="2" fill="#fff"/>
+      <circle cx="66" cy="138" r="10" fill="#ff9e9e" opacity=".7"/><circle cx="134" cy="138" r="10" fill="#ff9e9e" opacity=".7"/>
+      <g fill="#e2a084"><circle cx="61" cy="131" r="1.5"/><circle cx="68" cy="133" r="1.5"/><circle cx="132" cy="133" r="1.5"/><circle cx="139" cy="131" r="1.5"/></g>
+      <path d="M93 141Q100 148 107 141" stroke="#3a2f22" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M46 108C44 66 70 48 100 48C130 48 156 66 154 108C138 100 120 96 100 96C80 96 62 100 46 108Z" fill="#4a2f24"/>
+      <path d="M80 74l-4 22M104 70v24M126 76l3 20" stroke="#634033" stroke-width="2.5" stroke-linecap="round"/>`);
+    const clayEyes = [-1, 1].map(s => { const ex = 100 + s * 24, ey = 120; return `<ellipse cx="${ex}" cy="${ey}" rx="10" ry="12" fill="#2b1d18"/><ellipse cx="${ex + 3}" cy="${ey - 5}" rx="4" ry="3" fill="#fff"/><circle cx="${ex - 3}" cy="${ey + 5}" r="1.6" fill="#fff"/><ellipse cx="${ex}" cy="${ey - 21}" rx="7" ry="2.6" fill="#7a4a33"/>`; }).join('');
+    const clay = W(`<defs><radialGradient id="sk" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#fff0e6"/><stop offset=".55" stop-color="#ffcfb0"/><stop offset="1" stop-color="#e9a383"/></radialGradient><radialGradient id="hr" cx="35%" cy="25%" r="85%"><stop offset="0" stop-color="#c0835f"/><stop offset=".6" stop-color="#7a4a33"/><stop offset="1" stop-color="#4e2c1f"/></radialGradient><linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9c8ff"/><stop offset="1" stop-color="#5d8ee8"/></linearGradient><radialGradient id="ck"><stop offset="0" stop-color="#ff8fb0" stop-opacity=".85"/><stop offset="1" stop-color="#ff8fb0" stop-opacity="0"/></radialGradient></defs>
+      <rect width="200" height="200" fill="#ffe0ec"/>
+      <circle cx="44" cy="58" r="26" fill="url(#hr)"/><circle cx="156" cy="58" r="26" fill="url(#hr)"/>
+      <ellipse cx="100" cy="108" rx="70" ry="64" fill="url(#hr)"/>
+      <path d="M24 210C28 172 60 160 100 160S172 172 176 210Z" fill="url(#sh)"/>
+      <ellipse cx="100" cy="116" rx="60" ry="56" fill="url(#sk)"/>
+      <ellipse cx="64" cy="138" rx="17" ry="12" fill="url(#ck)"/><ellipse cx="136" cy="138" rx="17" ry="12" fill="url(#ck)"/>
+      ${clayEyes}
+      <ellipse cx="100" cy="133" rx="5" ry="4" fill="#f2ad8b"/><circle cx="98.5" cy="131.5" r="1.5" fill="#fff" opacity=".7"/>
+      <path d="M88 145H112Q112 161 100 161Q88 161 88 145Z" fill="#a8344c"/><rect x="91" y="145" width="18" height="4.5" rx="2" fill="#fff"/><ellipse cx="100" cy="157" rx="6" ry="3" fill="#ff7a96"/>
+      <path d="M40 110C38 70 66 48 100 48C134 48 162 70 160 110C150 90 132 80 116 80C120 88 118 94 112 98C104 86 92 80 78 82C64 84 50 94 40 110Z" fill="url(#hr)"/>
+      <ellipse cx="78" cy="62" rx="16" ry="6" fill="#fff" opacity=".35" transform="rotate(-20 78 62)"/><circle cx="38" cy="48" r="6" fill="#fff" opacity=".3"/>`);
+    return { jelly, book, clay };
+  }
+  statics() {
+    if (this._s) return this._s;
+    const U = (s) => 'data:image/svg+xml,' + encodeURIComponent(s);
+    const A = (inner) => U(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${inner}</svg>`);
+    const I = (inner, c) => U(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="${c || '#5a4b34'}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`);
+    const ACC = {
+      crown: [130, A('<path d="M14 72L8 30l22 18 20-30 20 30 22-18-6 42z" fill="#ffd166" stroke="#e0a93e" stroke-width="4" stroke-linejoin="round"/><rect x="14" y="70" width="72" height="14" rx="4" fill="#f2b23c"/><circle cx="30" cy="61" r="5" fill="#ff5a7a"/><circle cx="50" cy="57" r="6" fill="#4a90ff"/><circle cx="70" cy="61" r="5" fill="#7fd18a"/>')],
+      bow: [110, A('<path d="M50 50L14 28c-6-4-12 0-12 8v28c0 8 6 12 12 8z" fill="#ff8fc4"/><path d="M50 50l36-22c6-4 12 0 12 8v28c0 8-6 12-12 8z" fill="#ff8fc4"/><path d="M50 50L20 36v28z" fill="#ffb3d6"/><circle cx="50" cy="50" r="12" fill="#ff5f9e"/>')],
+      glasses: [170, A('<g fill="#bfe4ff" fill-opacity=".45" stroke="#3a2f22" stroke-width="5"><circle cx="28" cy="50" r="17"/><circle cx="72" cy="50" r="17"/></g><path d="M45 48q5-5 10 0" stroke="#3a2f22" stroke-width="5" fill="none" stroke-linecap="round"/>')],
+      hearts: [170, A('<g fill="#ff5a7a"><path d="M28 70S8 56 8 42a10 10 0 0 1 20-2 10 10 0 0 1 20 2c0 14-20 28-20 28z"/><path d="M72 70S52 56 52 42a10 10 0 0 1 20-2 10 10 0 0 1 20 2c0 14-20 28-20 28z"/></g><path d="M44 44h12" stroke="#3a2f22" stroke-width="5" stroke-linecap="round"/><circle cx="20" cy="42" r="4" fill="#fff" opacity=".7"/><circle cx="64" cy="42" r="4" fill="#fff" opacity=".7"/>')],
+      hat: [240, A('<ellipse cx="50" cy="64" rx="46" ry="13" fill="#f2c87a"/><path d="M27 62c0-22 9-34 23-34s23 12 23 34z" fill="#f7d58f"/><path d="M27 54h46v9H27z" fill="#ff8a3d"/><circle cx="66" cy="56" r="6" fill="#ff5a7a"/>')],
+      flower: [80, A('<g fill="#ff8fc4"><circle cx="50" cy="24" r="15"/><circle cx="74" cy="42" r="15"/><circle cx="65" cy="70" r="15"/><circle cx="35" cy="70" r="15"/><circle cx="26" cy="42" r="15"/></g><circle cx="50" cy="50" r="13" fill="#ffd166"/>')],
+      star: [70, A('<path d="M50 6l12 25 27 3-20 19 6 27-25-14-25 14 6-27-20-19 27-3z" fill="#ffd166" stroke="#f0b429" stroke-width="4" stroke-linejoin="round"/>')],
+      mustache: [120, A('<path d="M50 44c-8-10-22-12-30-4-6 6-14 6-18 2 2 12 14 18 26 14 10-3 16-8 22-12 6 4 12 9 22 12 12 4 24-2 26-14-4 4-12 4-18-2-8-8-22-6-30 4z" fill="#5b3a29"/>')],
+      bowtie: [110, A('<path d="M50 50L12 30v40z" fill="#4a90ff"/><path d="M50 50l38-20v40z" fill="#4a90ff"/><rect x="40" y="40" width="20" height="20" rx="6" fill="#2f6fd6"/><g fill="#fff" opacity=".8"><circle cx="24" cy="44" r="3"/><circle cx="24" cy="58" r="3"/><circle cx="76" cy="44" r="3"/><circle cx="76" cy="58" r="3"/></g>')],
+      phones: [250, A('<path d="M14 62V50a36 36 0 0 1 72 0v12" fill="none" stroke="#9b7bff" stroke-width="8" stroke-linecap="round"/><rect x="6" y="54" width="20" height="32" rx="9" fill="#7a5ae0"/><rect x="74" y="54" width="20" height="32" rx="9" fill="#7a5ae0"/><circle cx="16" cy="70" r="4" fill="#c9b3ff"/><circle cx="84" cy="70" r="4" fill="#c9b3ff"/>')]
+    };
+    const ORDER = ['crown', 'bow', 'glasses', 'hearts', 'hat', 'flower', 'star', 'mustache', 'bowtie', 'phones'];
+    const avatar = this.avatarDefault();
+    const tabDefs = [['얼굴', '150%', '50% 45%'], ['머리', '230%', '50% 4%'], ['눈', '300%', '50% 44%'], ['입', '320%', '50% 64%'], ['옷', '220%', '50% 100%'], ['장식', 'contain', 'center']];
+    const tabs = tabDefs.map(([name, size, pos], i) => {
+      const on = i === 5;
+      return { name, size, pos, img: i === 5 ? ACC.crown[1] : avatar,
+        bgW: on ? '#fff3df' : '#fff', bgD: on ? '#fff3df' : '#3d3768',
+        border: on ? '#ff8a3d' : 'transparent', ink: on ? '#3a2f22' : '#e9e4ff' };
+    });
+    const ic = {
+      home: I('<path d="M8 22L24 8l16 14v16a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3z"/><path d="M19 41V29h10v12"/>'),
+      undo: I('<path d="M14 19h16a9 9 0 1 1 0 18h-7"/><path d="M20 11l-8 8 8 8"/>'),
+      dice: I('<rect x="8" y="8" width="32" height="32" rx="8"/><g fill="#5a4b34" stroke="none"><circle cx="17" cy="17" r="3"/><circle cx="31" cy="17" r="3"/><circle cx="24" cy="24" r="3"/><circle cx="17" cy="31" r="3"/><circle cx="31" cy="31" r="3"/></g>'),
+      save: I('<path d="M24 6l5.4 11 12 1.7-8.7 8.5 2 12L24 33.6 13.3 39.2l2-12-8.7-8.5 12-1.7z"/>'),
+      saveW: I('<path d="M24 6l5.4 11 12 1.7-8.7 8.5 2 12L24 33.6 13.3 39.2l2-12-8.7-8.5 12-1.7z"/>', '#fff')
+    };
+    const icD = ['home', 'undo', 'dice'].map(k => ({ icon: I(ic[k] && ({ home: '<path d="M8 22L24 8l16 14v16a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3z"/><path d="M19 41V29h10v12"/>', undo: '<path d="M14 19h16a9 9 0 1 1 0 18h-7"/><path d="M20 11l-8 8 8 8"/>', dice: '<rect x="8" y="8" width="32" height="32" rx="8"/><g fill="#e9e4ff" stroke="none"><circle cx="17" cy="17" r="3"/><circle cx="31" cy="17" r="3"/><circle cx="24" cy="24" r="3"/><circle cx="17" cy="31" r="3"/><circle cx="31" cy="31" r="3"/></g>' })[k], '#e9e4ff') }));
+    const bulbs = [];
+    for (let i = 0; i < 14; i++) { const t = (i / 14) * Math.PI * 2; bulbs.push({ x: Math.round(240 + 226 * Math.cos(t) - 11), y: Math.round(270 + 256 * Math.sin(t) - 11) }); }
+    const stars = [[400, 120, 4], [470, 60, 3], [1040, 90, 5], [1110, 180, 3], [980, 40, 3], [430, 260, 3], [1080, 320, 4], [1130, 500, 3]].map(([x, y, r]) => ({ x, y, r }));
+    let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    const space = Array.from({ length: 46 }, () => ({ x: Math.round(rnd() * 1170), y: Math.round(rnd() * 800), r: rnd() < 0.15 ? 4 : rnd() < 0.5 ? 2.5 : 1.6, o: (0.4 + rnd() * 0.6).toFixed(2) }));
+    const marquee = Array.from({ length: 16 }, (_, i) => ({ x: 14 + i * 37 }));
+    this._s = { ACC, ORDER, avatar, tabs, ic, bulbs, stars, space, marquee,
+      navBtns: [{ icon: ic.home }, { icon: ic.undo }, { icon: ic.dice }], navBtnsD: icD };
+    return this._s;
+  }
+  renderVals() {
+    const S = this.statics(), d = this.state.drag;
+    const per = (f) => {
+      const pool = S.ORDER.map(id => ({ id, icon: S.ACC[id][1], down: (e) => this.startDrag(f, id, null, e) }));
+      const placed = (this.state.placed[f] || []).map((p, i) => ({ p, i })).filter(({ i }) => !(d && d.f === f && d.idx === i)).map(({ p, i }) => {
+        const size = S.ACC[p.id][0];
+        return { icon: S.ACC[p.id][1], size, left: Math.round(p.x - size / 2), top: Math.round(p.y - size / 2), down: (e) => this.startDrag(f, p.id, i, e) };
+      });
+      const hasGhost = !!(d && d.f === f);
+      const gs = hasGhost ? S.ACC[d.id][0] : 0;
+      return { pool, placed, hasGhost,
+        ghost: hasGhost ? { icon: S.ACC[d.id][1], size: gs, left: Math.round(d.x - gs / 2), top: Math.round(d.y - gs / 2) } : { icon: '', size: 0, left: 0, top: 0 },
+        clear: () => this.setState({ placed: { ...this.state.placed, [f]: [] } }),
+        shelves: [pool.slice(0, 3), pool.slice(3, 6), pool.slice(6, 10)],
+        hang: pool.map((q, i) => {
+          const b = i < 5 ? 0 : 1, len = [44, 104, 64, 124, 54][i % 5] + (b ? 20 : 0), top = b * 250 + 20;
+          return { ...q, x: 18 + (i % 5) * 78, strTop: top, len, itemTop: top + len };
+        }) };
+    };
+    if (!this._cs) this._cs = this.charSvgs();
+    const CS = this._cs;
+    const mkTabs = (img) => S.tabs.map((t, i) => i === 5 ? t : { ...t, img });
+    const chars = [
+      { id: '9a', title: '말랑 젤리 — 큰 눈망울에 반짝이 두 개, 볼터치, 윤기 나는 앞머리', key: 'g', avatar: CS.jelly },
+      { id: '9b', title: '동화책 — 외곽선 없는 납작한 그림, 단발 앞머리, 점 눈과 주근깨', key: 'h', avatar: CS.book },
+      { id: '9c', title: '말랑 클레이 — 입체 그라데이션, 양갈래 똥머리, 활짝 웃는 입', key: 'i', avatar: CS.clay }
+    ].map(c => ({ ...c, frame: this.frames[c.key], stage: this.stages[c.key], tabs: mkTabs(c.avatar), s: per(c.key) }));
+    return { ...S, chars, frameA: this.frames.a, frameB: this.frames.b, frameC: this.frames.c,
+      frameD: this.frames.d, frameE: this.frames.e, frameF: this.frames.f,
+      stageA: this.stages.a, stageB: this.stages.b, stageC: this.stages.c,
+      stageD: this.stages.d, stageE: this.stages.e, stageF: this.stages.f,
+      a: per('a'), b: per('b'), c: per('c'), d: per('d'), e: per('e'), f: per('f') };
+  }
+}
+</script>
+</body>
+</html>
