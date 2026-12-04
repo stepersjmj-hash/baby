@@ -18,7 +18,6 @@
    같은 그림이 그대로 재생된다.
    ============================================================ */
 
-import { fitPaper } from '../core/fit.js';
 import { attachPen, rng } from '../core/pen.js';
 import { BRUSHES, TOOL_ORDER, SPECIAL, STICKERS, FLOWERS, stampText } from './brushes.js';
 import { emojiSvg, preloadEmoji } from '../core/emoji.js';
@@ -32,18 +31,20 @@ import { refreshSketch } from './naspages.js';
 import { toolIcon } from '../core/icons.js';
 
 const DPR = Math.min(window.devicePixelRatio || 1, 2);
-const PAGE = { x: 0, y: 0, w: 1000, h: 700 };   // 밑그림 좌표계 (종이는 이보다 넓을 수 있다)
 const MAX_RECS = 24;
 const SIZES = [0.010, 0.022, 0.042];      // 캔버스 가로폭 대비 붓 굵기
-const SIZE_DOT = [12, 22, 34];            // 굵기 버튼 안 동그라미 지름(px)
+const SIZE_DOT = [10, 18, 26];            // 굵기 버튼 안 동그라미 지름(px)
 
-const COLORS = [
-  '#ff4d4d','#ff7a3d','#ffb02e','#ffe14d','#b7e04a','#4fd06b','#46cfe0','#4a90ff','#7b5bff','#ff6fb5',
-  '#e03131','#e8590c','#f08c00','#f2c400','#74b816','#22a04a','#1c9bb5','#2b6ee8','#5b3fd4','#e34d95',
-  '#8b2f2f','#a34a12','#a06a00','#7a6a00','#4d7a12','#157a37','#12707f','#1c4aa0','#3d2a91','#a03566',
-  '#ffd6c9','#ffe6b3','#fff6bf','#e6f5c2','#c9f0d6','#c9eef7','#cfe0ff','#ded0ff','#ffd6ea','#f7e0c8',
-  '#ffffff','#d9d9d9','#a6a6a6','#6b6b6b','#333333','#000000','#8b5a2b','#c68642','#5a3b1a','#2f4f2f'
-];
+/* 크레파스 상자 12색 (6a). 색마다 키가 조금씩 달라 손으로 꺼내 쓴 느낌이 난다.
+   예전엔 동그라미 50색 팝오버였다 — 색 이름 영어는 core/english.js 의 EN_COLOR. */
+const COLORS = ['#ff5a5a', '#ff8a3d', '#ffc94d', '#ffe14d', '#7fd18a', '#4fbf7a',
+                '#7ab8f2', '#4a90ff', '#9b7bff', '#ff8fc4', '#b07a4a', '#3a2f22'];
+const CRAYON_H = [92, 86, 96, 82, 90, 98, 88, 94, 84, 92, 86, 90];
+
+/* 집게 판 — 800:520 을 지키며 무대에 맞춘다. 종이는 판 안쪽 (padding 30·26·22) */
+const BOARD = { w: 800, h: 520, padX: 26 * 2, padY: 30 + 22 };
+const STAGE_PAD = 18;                     // #screen-coloring .stage 의 padding
+const CLEAR_HOLD = 1200;                  // 전체 지우개 — 이만큼 꾹 눌러야 지운다
 
 const widthFor = (b, base, p) => {
   const [lo, hi] = b.width;
@@ -100,13 +101,12 @@ export function initColoring({ toast, goHome }) {
   let mask = null;                                     // 밑그림 알파 (물감통 벽)
   let page = PAGES[0];
   let tool = 'crayon';
-  let color = '#ff4d4d';
+  let color = COLORS[0];
   let sizeIdx = 1;
   let sticker = '⭐';
   /* 스티커·꽃 그림(Fluent SVG)을 미리 구워 둔다. 안 구워진 채로 찍으면 그 한 번만
      기기 이모지로 나와서, 되돌리기 재생 때 다른 그림으로 바뀐다 (core/emoji.js). */
   preloadEmoji([...STICKERS, ...FLOWERS]);
-  let recent = JSON.parse(localStorage.getItem('recentColors') || '[]');
 
   /* 내 사진 밑그림 (외곽선 PNG). draw 가 이미지를 그리는 것 말고는
      기본 밑그림과 똑같이 취급된다 — 물감통 벽도 그대로 잡힌다 */
@@ -153,11 +153,24 @@ export function initColoring({ toast, goHome }) {
     replay();
   }
 
+  /* 집게 판 크기 — 판의 가로세로 비율(800:520)을 지키며 무대에 꽉 맞추고,
+     종이는 판 안쪽이다. 판은 종이 + padding 이라 종이 크기만 박으면 된다. */
+  function fitBoard() {
+    const st = $('stage').getBoundingClientRect();
+    if (st.width < 60 || st.height < 60) return null;
+    const k = Math.min((st.width - STAGE_PAD * 2) / BOARD.w, (st.height - STAGE_PAD * 2) / BOARD.h);
+    const w = Math.max(80, Math.floor(BOARD.w * k) - BOARD.padX);
+    const h = Math.max(56, Math.floor(BOARD.h * k) - BOARD.padY);
+    paper.style.width = w + 'px';
+    paper.style.height = h + 'px';
+    return { W: Math.round(w * DPR), H: Math.round(h * DPR) };
+  }
+
   function layout() {
     // 색칠은 종이 전체가 그리는 자리다. 밑그림은 drawPage() 가 1000×700
     // 비율을 지켜 가운데에 앉히므로, 종이가 넓어지면 그림은 그대로고
     // 마음대로 그릴 여백만 넓어진다 — 원점은 옮기지 않는다.
-    const fit = fitPaper($('stage'), paper, PAGE, DPR);
+    const fit = fitBoard();
     if (!fit) return;                                 // 아직 화면에 안 붙었다
     const { W: nW, H: nH } = fit;
     if (nW === W && nH === H) return;
@@ -188,6 +201,10 @@ export function initColoring({ toast, goHome }) {
 
   /* ── 기록 재생 ────────────────────────────────────────── */
   function renderRec(rec, dctx) {
+    if (rec.k === 'c') {                  // 전체 지우개 — 기록이라 되돌리기로 살린다
+      dctx.clearRect(0, 0, W, H);
+      return;
+    }
     if (rec.k === 'f') {
       floodFill(dctx, mask, W, H, aX(rec.x), aY(rec.y), hexToRgba(rec.c));
       return;
@@ -396,13 +413,16 @@ export function initColoring({ toast, goHome }) {
     updateButtons(); sfx.tap(); scheduleAutosave();
   }
 
+  /* 다 지우기도 기록 하나(k:'c')다 — 지우기 직전 그림이 recs 에 남아 있어서
+     되돌리기(↩)로 살아난다. 오래돼 baseline 에 구워질 때도 baseline 을 지운다. */
   function clearAll() {
-    recs = []; redo = [];
-    bctx.clearRect(0, 0, W, H);
-    replay();
-    sfx.clear();
-    drafts.del(page.id).catch(() => {});
-    toast('깨끗해졌어요!');
+    const rec = { k: 'c' };
+    renderRec(rec, pctx);
+    pushRec(rec);
+    sfx.swish();
+    paper.classList.remove('flash');
+    void paper.offsetWidth;                         // 애니메이션 다시 걸기
+    paper.classList.add('flash');
   }
 
   function updateButtons() {
@@ -470,7 +490,8 @@ export function initColoring({ toast, goHome }) {
       b.type = 'button';
       b.className = 'tool' + (id === tool ? ' is-on' : '');
       b.dataset.tool = id;
-      b.innerHTML = `<span class="ico">${toolIcon(meta.id)}</span><span class="lbl">${meta.label}</span>`;
+      b.setAttribute('aria-label', meta.label);         // 화면엔 아이콘만 (6a)
+      b.innerHTML = `<span class="ico">${toolIcon(meta.id, 34)}</span>`;
       b.addEventListener('click', () => selectTool(id));
       strip.appendChild(b);
     }
@@ -480,7 +501,6 @@ export function initColoring({ toast, goHome }) {
     tool = id;
     for (const el of document.querySelectorAll('.tool'))
       el.classList.toggle('is-on', el.dataset.tool === id);
-    updateSwatchButton();
     sfx.tool(id);
     if (id === 'sticker') openPopover();          // 스티커는 무엇을 찍을지 먼저 고른다
   }
@@ -493,6 +513,7 @@ export function initColoring({ toast, goHome }) {
       b.type = 'button';
       b.className = 'size' + (i === sizeIdx ? ' is-on' : '');
       b.innerHTML = `<i style="width:${d}px;height:${d}px"></i>`;
+      b.setAttribute('aria-label', ['가늘게', '보통', '굵게'][i]);
       b.addEventListener('click', () => {
         sizeIdx = i; sfx.tap();
         for (const el of strip.children) el.classList.remove('is-on');
@@ -502,66 +523,48 @@ export function initColoring({ toast, goHome }) {
     });
   }
 
-  /* ── 색 / 스티커 고르기 ───────────────────────────────── */
-  function updateSwatchButton() {
-    const dotEl = $('current-swatch');
-    if (tool === 'sticker') {
-      dotEl.style.background = 'transparent';
-      dotEl.style.boxShadow = 'none';
-      // Fluent SVG 로 보여 준다 — 찍히는 그림과 같아야 한다. 표에 없으면 글자 그대로.
-      dotEl.innerHTML = emojiSvg(sticker, 38) || sticker;
-      dotEl.style.font = '34px/46px "Apple Color Emoji","Segoe UI Emoji",sans-serif';
-      dotEl.style.textAlign = 'center';
-      dotEl.style.display = 'grid';
-      dotEl.style.placeItems = 'center';
-    } else {
-      dotEl.textContent = '';
-      dotEl.style.display = '';
-      dotEl.style.background = color;
-      dotEl.style.boxShadow = '0 0 0 3px #fff,0 2px 6px rgba(0,0,0,.2)';
-    }
+  /* ── 크레파스 상자 / 스티커 고르기 ───────────────────── */
+  function buildCrayons() {
+    const strip = $('crayon-strip');
+    strip.innerHTML = '';
+    COLORS.forEach((c, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'crayon';
+      b.dataset.color = c;
+      b.style.setProperty('--c', c);
+      b.style.setProperty('--h', CRAYON_H[i] + 'px');
+      b.setAttribute('aria-label', enColor(c) || c);
+      b.innerHTML = '<i class="tip"></i><i class="body"></i>';
+      b.addEventListener('click', () => pickColor(c));
+      strip.appendChild(b);
+    });
+    updateColorUI();
+  }
+
+  /* 고른 크레파스에 테두리, 굵기 점은 지금 색으로 */
+  function updateColorUI() {
+    for (const el of $('crayon-strip').children)
+      el.classList.toggle('is-on', el.dataset.color === color);
+    $('size-strip').style.setProperty('--dot', color);
   }
 
   function openPopover() {
     const grid = $('palette-grid');
-    const row = $('recent-colors');
     grid.innerHTML = '';
-    row.innerHTML = '';
-
-    if (tool === 'sticker') {
-      grid.style.gridTemplateColumns = 'repeat(10,1fr)';
-      for (const s of STICKERS) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'sw' + (s === sticker ? ' is-on' : '');
-        b.style.background = '#f6efe2';
-        b.style.font = '26px/46px "Apple Color Emoji","Segoe UI Emoji",sans-serif';
-        b.style.display = 'grid';
-        b.style.placeItems = 'center';
-        b.innerHTML = emojiSvg(s, 32) || s;
-        b.addEventListener('click', () => {
-          sticker = s; updateSwatchButton(); sfx.sticker(); closePopover();
-        });
-        grid.appendChild(b);
-      }
-    } else {
-      grid.style.gridTemplateColumns = 'repeat(10,1fr)';
-      for (const c of COLORS) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'sw' + (c === color ? ' is-on' : '');
-        b.style.background = c;
-        b.addEventListener('click', () => { pickColor(c); closePopover(); });
-        grid.appendChild(b);
-      }
-      for (const c of recent.slice(0, 4)) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'sw';
-        b.style.background = c;
-        b.addEventListener('click', () => { pickColor(c); closePopover(); });
-        row.appendChild(b);
-      }
+    grid.style.gridTemplateColumns = 'repeat(10,1fr)';
+    for (const s of STICKERS) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sw' + (s === sticker ? ' is-on' : '');
+      b.style.background = '#f6efe2';
+      b.style.font = '26px/46px "Apple Color Emoji","Segoe UI Emoji",sans-serif';
+      b.style.display = 'grid';
+      b.style.placeItems = 'center';
+      // Fluent SVG 로 보여 준다 — 찍히는 그림과 같아야 한다. 표에 없으면 글자 그대로.
+      b.innerHTML = emojiSvg(s, 32) || s;
+      b.addEventListener('click', () => { sticker = s; sfx.sticker(); closePopover(); });
+      grid.appendChild(b);
     }
     $('popover-color').hidden = false;
   }
@@ -570,10 +573,9 @@ export function initColoring({ toast, goHome }) {
 
   function pickColor(c) {
     color = c;
-    if (tool === 'eraser') selectTool('crayon');   // 색을 골랐다는 건 다시 그리겠다는 뜻
-    recent = [c, ...recent.filter(x => x !== c)].slice(0, 8);
-    localStorage.setItem('recentColors', JSON.stringify(recent));
-    updateSwatchButton();
+    // 색을 골랐다는 건 그 색으로 그리겠다는 뜻 — 색이 없는 도구면 크레용으로
+    if (tool === 'eraser' || tool === 'sticker') selectTool('crayon');
+    updateColorUI();
     sfx.tap();
     const en = enColor(c);                         // 고른 색을 영어로 ("Red") — 탭 안이라 iOS 도 난다
     if (en) say(en, 'en-US');
@@ -691,7 +693,6 @@ export function initColoring({ toast, goHome }) {
   $('btn-home').addEventListener('click', () => { clearTimeout(saveTimer); scheduleAutosaveNow(); goHome(); });
   $('btn-next').addEventListener('click', () => { buildPageSheet(); $('sheet-pages').hidden = false; sfx.tap(); });
   $('btn-pages-close').addEventListener('click', () => { $('sheet-pages').hidden = true; });
-  $('btn-color').addEventListener('click', () => { openPopover(); sfx.tap(); });
   $('btn-color-close').addEventListener('click', closePopover);
   $('popover-color').addEventListener('click', (e) => { if (e.target.id === 'popover-color') closePopover(); });
   $('sheet-pages').addEventListener('click', (e) => { if (e.target.id === 'sheet-pages') $('sheet-pages').hidden = true; });
@@ -700,20 +701,39 @@ export function initColoring({ toast, goHome }) {
     cPaint.toBlob(b => { if (b) drafts.put(page.id, b).catch(() => {}); }, 'image/png');
   }
 
-  /* 전체 지우기는 1초 길게 누르기 — 아이가 실수로 다 날리는 걸 막는 잠금장치 */
+  /* 전체 지우개 — 1.2초 꾹 누르기. 아이가 실수로 다 날리는 걸 막는 잠금장치다.
+     누르는 동안 버튼 안에 게이지가 왼쪽부터 차고, 중간에 떼면 0.2초에 걸쳐
+     되돌아간다. 짧게 탭만 하면 종이 위에 "꾹 누르고 있으면…" 안내가 뜬다. */
   (function holdToClear() {
     const btn = $('btn-clear');
-    const fill = btn.querySelector('.hold-fill');
-    let t0 = 0, raf = 0;
-    const HOLD = 1000;
-    const stop = () => { cancelAnimationFrame(raf); raf = 0; fill.style.height = '0%'; };
+    const gauge = btn.querySelector('.clear-gauge');
+    const tip = $('clear-tip');
+    let t0 = 0, raf = 0, tipTimer = 0, held = false;
+    const showTip = () => {
+      tip.hidden = false;
+      clearTimeout(tipTimer);
+      tipTimer = setTimeout(() => { tip.hidden = true; }, 1500);
+    };
     const tick = () => {
-      const r = Math.min(1, (performance.now() - t0) / HOLD);
-      fill.style.height = (r * 100) + '%';
-      if (r >= 1) { stop(); clearAll(); return; }
+      if (!held) return;                              // 뗀 뒤에 늦게 온 프레임 (rAF 를 갈아 끼운 점검 환경 등)
+      const r = Math.min(1, (performance.now() - t0) / CLEAR_HOLD);
+      gauge.style.width = (r * 100) + '%';
+      if (r >= 1) { raf = 0; held = false; gauge.classList.add('back'); gauge.style.width = '0%'; clearAll(); return; }
       raf = requestAnimationFrame(tick);
     };
-    btn.addEventListener('pointerdown', (e) => { e.preventDefault(); t0 = performance.now(); tick(); });
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      cancelAnimationFrame(raf);
+      gauge.classList.remove('back');
+      tip.hidden = true;
+      held = true; t0 = performance.now(); tick();
+    });
+    const stop = () => {
+      if (!held) return;                              // 다 차서 지웠거나 안 누르고 있었다
+      held = false; cancelAnimationFrame(raf); raf = 0;
+      gauge.classList.add('back'); gauge.style.width = '0%';
+      showTip();
+    };
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) btn.addEventListener(ev, stop);
   })();
 
@@ -723,7 +743,7 @@ export function initColoring({ toast, goHome }) {
   window.addEventListener('resize', layout);
   window.addEventListener('orientationchange', () => setTimeout(layout, 250));
 
-  buildTools(); buildSizes(); updateSwatchButton();
+  buildTools(); buildSizes(); buildCrayons();
 
   return {
     /** 색칠 화면을 열 때 호출 — 그림을 무작위로 하나 펼쳐 준다.

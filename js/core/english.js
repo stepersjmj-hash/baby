@@ -66,29 +66,17 @@ export const EN_NAME = {
 export const enName = (name) => EN_NAME[name] ?? null;
 
 /* ── 색 이름 — 색을 고르면 영어로 읽어 준다 ─────────────────
-   색칠하기 팔레트 50색 · 같은 색 칠하기 18색 · 아바타 색(머리·리본·옷·배경).
+   색칠하기 크레파스 12색 · 같은 색 칠하기 18색 · 아바타 색(머리·리본·옷·배경).
    키는 그 화면이 쓰는 색 값(#소문자 6자리) 그대로다 — 화면마다 색 표가 따로라
    이름표를 거기 두지 않고 여기 한 곳에 모았다 (make-voice.mjs 가 클립을 만든다).
    낱말은 아이가 배울 기본 색 이름으로 — 같은 계열이면 같은 이름이어도 된다.
    아바타 피부색은 읽지 않는다 (사람 피부를 색 이름으로 부르지 않는다).
    표에 없는 색은 조용히 넘어간다. */
 export const EN_COLOR = {
-  // 색칠하기 — 1줄 선명 · 2줄 진하게 · 3줄 어둡게 · 4줄 연하게 · 5줄 무채색·갈색
-  '#ff4d4d': 'Red', '#ff7a3d': 'Orange', '#ffb02e': 'Yellow orange', '#ffe14d': 'Yellow',
-  '#b7e04a': 'Yellow green', '#4fd06b': 'Green', '#46cfe0': 'Sky blue', '#4a90ff': 'Blue',
-  '#7b5bff': 'Purple', '#ff6fb5': 'Pink',
-  '#e03131': 'Red', '#e8590c': 'Orange', '#f08c00': 'Yellow orange', '#f2c400': 'Yellow',
-  '#74b816': 'Yellow green', '#22a04a': 'Green', '#1c9bb5': 'Sky blue', '#2b6ee8': 'Blue',
-  '#5b3fd4': 'Purple', '#e34d95': 'Pink',
-  '#8b2f2f': 'Dark red', '#a34a12': 'Dark orange', '#a06a00': 'Dark yellow', '#7a6a00': 'Olive',
-  '#4d7a12': 'Grass green', '#157a37': 'Dark green', '#12707f': 'Teal', '#1c4aa0': 'Navy',
-  '#3d2a91': 'Dark purple', '#a03566': 'Dark pink',
-  '#ffd6c9': 'Peach', '#ffe6b3': 'Light orange', '#fff6bf': 'Light yellow', '#e6f5c2': 'Light green',
-  '#c9f0d6': 'Mint', '#c9eef7': 'Light sky blue', '#cfe0ff': 'Light blue', '#ded0ff': 'Light purple',
-  '#ffd6ea': 'Light pink', '#f7e0c8': 'Beige',
-  '#ffffff': 'White', '#d9d9d9': 'Light gray', '#a6a6a6': 'Silver', '#6b6b6b': 'Gray',
-  '#333333': 'Dark gray', '#000000': 'Black', '#8b5a2b': 'Brown', '#c68642': 'Light brown',
-  '#5a3b1a': 'Dark brown', '#2f4f2f': 'Forest green',
+  // 색칠하기 — 크레파스 상자 12색 (coloring/index.js 의 COLORS)
+  '#ff5a5a': 'Red', '#ff8a3d': 'Orange', '#ffc94d': 'Yellow orange', '#ffe14d': 'Yellow',
+  '#7fd18a': 'Light green', '#4fbf7a': 'Green', '#7ab8f2': 'Sky blue', '#4a90ff': 'Blue',
+  '#9b7bff': 'Purple', '#ff8fc4': 'Pink', '#b07a4a': 'Brown', '#3a2f22': 'Black',
 
   // 같은 색 칠하기 (match/pics.js 의 C)
   '#ef4b4b': 'Red', '#ff9a3c': 'Orange', '#ffd23f': 'Yellow', '#5cbf5a': 'Green',
