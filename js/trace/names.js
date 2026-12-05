@@ -59,7 +59,7 @@ function clampBox(id, box) {
 
 /** 자모 획들을 블록 안 상자에 맞춰 옮긴 새 획 함수들을 만든다.
     R 은 그 블록 좌표의 길 굵기 — ㅈ·ㅊ 다리와 ㅊ·ㅎ 꼭지를 R 기준으로 다듬는다 */
-function place(id, box0, blk, R = 0) {
+function place(id, box0, blk, R = 0, tight = false) {
   const box = clampBox(id, box0);
   const b = bboxOf(id);
   const tx0 = blk.x + box[0] * blk.s, ty0 = blk.y + box[1] * blk.s;
@@ -90,7 +90,9 @@ function place(id, box0, blk, R = 0) {
       const p = ring(i / 64);
       x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
     }
-    const top = Math.max(y0, barY + 1.4 * R), h = y1 - top, w0 = x1 - x0;
+    // tight(받침 — 아래 칸이 낮다): 동그라미가 사라지지 않게 1.1R 높이는 남긴다
+    const want = tight ? Math.min(barY + 1.4 * R, y1 - 1.1 * R) : barY + 1.4 * R;
+    const top = Math.max(y0, want), h = y1 - top, w0 = x1 - x0;
     const w = Math.min(w0, h / 0.8), cx = (x0 + x1) / 2;
     if (top > y0 || w < w0)
       out[ci] = t => { const p = ring(t);
@@ -102,6 +104,11 @@ function place(id, box0, blk, R = 0) {
     const [ti, bi] = TICKED[id], tk = out[ti];
     const x = tk(0).x, top = tk(0).y, bot = tk(1).y, barY = out[bi](0).y;
     const nb = Math.min(bot, barY - R), len = Math.max(bot - top, 0.8 * R);
+    if (tight) {
+      // 받침 ㅎ — 위로 올리면 모음을 찌른다. 상자 위끝에서 시작해 짧게 (가로획과 0.4R 은 띄운다)
+      const s0 = Math.max(nb - len, ty0), e0 = Math.min(barY - 0.4 * R, Math.max(nb, s0 + 0.45 * R));
+      out[ti] = t => ({ x, y: s0 + t * (e0 - s0) });
+    } else
     out[ti] = t => ({ x, y: nb - len + t * len });
   }
   return out;
@@ -163,17 +170,209 @@ const SYL = {
          ['eo', [0.74, 0.00, 0.94, 0.58]], ['n', FIN]]
 };
 
+/* ── 아무 음절이나 짜기 ──────────────────────────────────
+   부모가 설정에서 이름을 넣으므로 위 SYL 표에 없는 글자도 나온다. 그런 글자는
+   유니코드에서 초성·중성·종성을 갈라 **모음 모양(세로·가로·섞임) × 받침 유무**
+   틀에 끼워 짠다. 틀의 상자는 위 손질한 글자들(지·루·최·명·문·원…)에서 가져와
+   같은 규칙(자모 사이 ≥ 1.6R)을 지키게 맞췄다. 손질한 글자는 SYL 이 먼저다.
+   쌍자음·겹받침(ㄲ·ㅆ·ㄺ…)은 한 상자를 좌우로 나눠 둘을 넣는다. */
+const CHO = ['g', 'gg', 'n', 'd', 'dd', 'r', 'm', 'b', 'bb', 's', 'ss', 'ng', 'j', 'jj', 'ch', 'k', 't', 'p', 'h'];
+const JUNG = ['a', 'ai', 'ya', 'yai', 'eo', 'eoi', 'yeo', 'yeoi', 'o', 'oa', 'oai', 'oi', 'yo', 'u', 'ueo',
+              'ueoi', 'ui', 'yu', 'eu', 'eui', 'i'];
+const JONG = [null, 'g', 'gg', 'gs', 'n', 'nj', 'nh', 'd', 'r', 'rg', 'rm', 'rb', 'rs', 'rt', 'rp', 'rh',
+              'm', 'b', 'bs', 's', 'ss', 'ng', 'j', 'ch', 'k', 't', 'p', 'h'];
+const CLUSTER = { gg: ['g', 'g'], dd: ['d', 'd'], bb: ['b', 'b'], ss: ['s', 's'], jj: ['j', 'j'],
+                  gs: ['g', 's'], nj: ['n', 'j'], nh: ['n', 'h'], rg: ['r', 'g'], rm: ['r', 'm'],
+                  rb: ['r', 'b'], rs: ['r', 's'], rt: ['r', 't'], rp: ['r', 'p'], rh: ['r', 'h'], bs: ['b', 's'] };
+const DENSE = new Set(['r', 't', 'ch', 'h', 'p']);   // 줄 많은 자음 — 상자를 높게 (규칙 ③)
+
+/** 한 글자 → [초성, 중성, 종성|null] (완성형 한글이 아니면 null) */
+export function splitSyl(ch) {
+  const c = ch.charCodeAt(0) - 0xAC00;
+  if (ch.length !== 1 || c < 0 || c > 11171) return null;
+  return [CHO[Math.floor(c / 588)], JUNG[Math.floor((c % 588) / 28)], JONG[c % 28]];
+}
+
+/** 자음 하나(또는 쌍·겹)를 상자에 — 둘이면 좌우로 나눈다 */
+function cons(id, box, tight = false) {
+  const two = CLUSTER[id];
+  if (!two) return [[id, box, null, tight]];
+  const [x0, y0, x1, y1] = box, w = x1 - x0;
+  // 셋째 칸 = 짝 표시 — 한 상자를 나눈 둘은 서로 틈 검사에서 뺀다 (쌍자음은 붙어 쓰는 게 맞다)
+  return [[two[0], [x0, y0, x0 + w * 0.42, y1], box, tight], [two[1], [x1 - w * 0.42, y0, x1, y1], box, tight]];
+}
+/** 받침 — 상자가 낮아 ㅎ 꼭지·동그라미를 상자 안에 가둔다(tight) */
+const fin = (id, top, wide) => cons(id, finalBox(id, top, wide), true);
+const isDense = (id) => (CLUSTER[id] ?? [id]).some(j => DENSE.has(j));
+
+/** 받침 상자 — 모음이 끝나는 높이(top)부터 아래 끝까지 */
+function finalBox(id, top, wide = [0.18, 0.82]) {
+  if (id === 'ng') return [0.5 - (1 - top) * 0.55, top, 0.5 + (1 - top) * 0.55, 1.0];
+  if (isDense(id) || CLUSTER[id]) return [wide[0], top, wide[1], 1.0];
+  return [wide[0], top, wide[1], 0.98];
+}
+
+/** SYL 에 없는 글자의 자모 상자를 틀로 만든다 */
+function compose(ch) {
+  const [c, v, f] = splitSyl(ch);
+  const dense = isDense(c);
+  const V = (id, box) => [id, box];
+  // 초성 ㅎ 은 상자가 낮아도 동그라미가 사라지지 않게 tight 로 (꼭지·동그라미를 상자 안에)
+  const cho = (box) => cons(c, box, c === 'h');
+  const out = [];
+  if (!f) {
+    switch (v) {
+      /* 세로 모음 — 자음 왼쪽, 모음 오른쪽 끝 */
+      case 'a': case 'ya': case 'eo': case 'yeo': case 'i': {
+        const box = c === 'ng' ? [0.06, 0.28, 0.50, 0.72] : c === 'h' ? [0.02, 0.02, 0.52, 0.98]
+          : dense ? [0.04, 0.06, 0.52, 0.94] : [0.04, 0.18, 0.52, 0.82];
+        out.push(...cho(box));
+        out.push(v === 'i' ? V('i', [0.78, 0.05, 0.78, 0.95])
+          : v === 'a' || v === 'ya' ? V(v, [0.76, 0.05, 0.96, 0.95]) : V(v, [0.74, 0.05, 0.94, 0.95]));
+        break;
+      }
+      case 'ai': case 'yai': case 'eoi': case 'yeoi': {
+        const e = v.startsWith('eo') || v.startsWith('yeo'), r = e ? 0.40 : 0.44;
+        out.push(...cho(c === 'ng' ? [0.04, 0.30, r, 0.70] : dense ? [0.02, 0.04, r, 0.96] : [0.02, 0.18, r, 0.82]));
+        const base = v.slice(0, -1);
+        out.push(e ? V(base, [0.62, 0.05, 0.76, 0.95]) : V(base, [0.66, 0.05, 0.90, 0.95]));
+        out.push(V('i', e ? [0.94, 0.05, 0.94, 0.95] : [0.90, 0.05, 0.90, 0.95]));
+        break;
+      }
+      /* 가로 모음 — 자음 위, 모음 아래 (두 층) */
+      case 'o': case 'yo': case 'u': case 'yu': {
+        const top = dense ? 0.66 : 0.62;
+        out.push(...cho(dense ? [0.24, 0.00, 0.76, top - 0.22] : [0.22, 0.02, 0.78, 0.40]));
+        out.push(V(v, v === 'o' || v === 'yo' ? [0.06, top, 0.94, top + 0.28] : [0.06, top, 0.94, 0.96]));
+        break;
+      }
+      case 'eu':
+        out.push(...cho(dense ? [0.24, 0.00, 0.76, 0.56] : [0.22, 0.04, 0.78, 0.52]));
+        out.push(V('eu', [0.04, 0.80, 0.96, 0.80]));
+        break;
+      /* 섞인 모음 — 자음 왼쪽 위, 가로 모음 아래, 세로 모음 오른쪽 */
+      case 'oi': case 'ui':
+        out.push(...cho(dense ? [0.06, 0.00, 0.58, 0.42] : [0.06, 0.02, 0.58, 0.40]));
+        out.push(V(v[0], v === 'oi' ? [0.02, 0.64, 0.64, 0.84] : [0.02, 0.64, 0.64, 0.96]));
+        out.push(V('i', [0.88, 0.04, 0.88, 0.96]));
+        break;
+      case 'eui':
+        out.push(...cho(dense ? [0.14, 0.00, 0.60, 0.70] : [0.14, 0.06, 0.60, 0.66]));
+        out.push(V('eu', [0.02, 0.92, 0.70, 0.92]));
+        out.push(V('i', [0.90, 0.02, 0.90, 0.98]));
+        break;
+      case 'oa': case 'ueo':
+        out.push(...cho(dense ? [0.06, 0.00, 0.50, 0.42] : [0.06, 0.02, 0.50, 0.40]));
+        out.push(v === 'oa' ? V('o', [0.02, 0.64, 0.52, 0.84]) : V('u', [0.02, 0.64, 0.52, 0.96]));
+        out.push(v === 'oa' ? V('a', [0.74, 0.05, 0.94, 0.95]) : V('eo', [0.74, 0.05, 0.94, 0.95]));
+        break;
+      case 'oai': case 'ueoi':
+        out.push(...cho(dense ? [0.04, 0.00, 0.42, 0.42] : [0.04, 0.02, 0.42, 0.40]));
+        out.push(v === 'oai' ? V('o', [0.02, 0.64, 0.44, 0.84]) : V('u', [0.02, 0.64, 0.44, 0.96]));
+        if (v === 'oai') out.push(V('a', [0.66, 0.05, 0.90, 0.95]), V('i', [0.90, 0.05, 0.90, 0.95]));
+        else out.push(V('eo', [0.64, 0.05, 0.76, 0.95]), V('i', [0.94, 0.05, 0.94, 0.95]));
+        break;
+    }
+    return out;
+  }
+  /* 받침 있음 — 세 층. 초성 ㅎ(hh)은 꼭지·가로획·동그라미 세 줄이라 위층을 높이고
+     아래(모음·받침)를 내린다 — 안 그러면 동그라미가 점만 하게 눌린다 */
+  const hh = c === 'h';
+  switch (v) {
+    case 'a': case 'ya': case 'eo': case 'yeo': case 'i': {
+      const b = hh ? 0.04 : 0;                     // 모음·받침을 내리는 만큼
+      out.push(...cho(hh ? [0.04, 0.00, 0.50, 0.56] : dense ? [0.04, 0.00, 0.50, 0.50] : [0.04, 0.03, 0.50, 0.47]));
+      out.push(v === 'i' ? V('i', [0.90, 0.02, 0.90, 0.56 + b])
+        : v === 'a' || v === 'ya' ? V(v, [0.72, 0.02, 0.92, 0.54 + b]) : V(v, [0.74, 0.02, 0.94, 0.56 + b]));
+      out.push(...fin(f, 0.74 + b));
+      break;
+    }
+    case 'ai': case 'yai': case 'eoi': case 'yeoi': {
+      const e = v.startsWith('eo') || v.startsWith('yeo'), r = e ? 0.40 : 0.42, b = hh ? 0.04 : 0;
+      out.push(...cho(hh ? [0.02, 0.00, r, 0.56] : dense ? [0.02, 0.00, r, 0.50] : [0.02, 0.03, r, 0.47]));
+      const base = v.slice(0, -1);
+      out.push(e ? V(base, [0.60, 0.02, 0.74, 0.56 + b]) : V(base, [0.62, 0.02, 0.86, 0.56 + b]));
+      out.push(V('i', e ? [0.92, 0.02, 0.92, 0.56 + b] : [0.86, 0.02, 0.86, 0.56 + b]));
+      out.push(...fin(f, 0.74 + b));
+      break;
+    }
+    case 'o': case 'yo': case 'u': case 'yu': {
+      const o = v === 'o' || v === 'yo';
+      out.push(...cho(hh ? [0.26, 0.00, 0.74, 0.38] : dense ? [0.24, 0.00, 0.76, 0.30] : [0.24, 0.00, 0.76, o ? 0.24 : 0.27]));
+      const y0 = hh ? 0.56 : o ? (dense ? 0.48 : 0.42) : (dense ? 0.48 : 0.45);
+      out.push(V(v, o ? [0.10, y0, 0.90, y0 + (hh ? 0.11 : 0.14)] : [0.10, y0, 0.90, y0 + (hh ? 0.11 : 0.13)]));
+      out.push(...fin(f, hh ? 0.84 : dense ? 0.80 : 0.76, [0.24, 0.76]));
+      break;
+    }
+    case 'eu':
+      out.push(...cho(hh ? [0.30, 0.00, 0.70, 0.44] : dense ? [0.30, 0.00, 0.70, 0.34] : [0.30, 0.00, 0.70, 0.30]));
+      out.push(V('eu', [0.04, hh ? 0.62 : dense ? 0.52 : 0.48, 0.96, hh ? 0.62 : dense ? 0.52 : 0.48]));
+      out.push(...fin(f, hh ? 0.80 : dense ? 0.70 : 0.66));
+      break;
+    case 'oi': case 'ui': {
+      const y0 = hh ? 0.54 : dense ? 0.42 : 0.38, b = hh ? 0.06 : 0;
+      out.push(...cho(hh ? [0.12, 0.00, 0.58, 0.36] : dense ? [0.12, 0.00, 0.58, 0.24] : [0.12, 0.00, 0.58, 0.20]));
+      out.push(V(v[0], v === 'oi' ? [0.02, y0, 0.62, 0.56 + b] : [0.02, y0, 0.62, 0.62 + b]));
+      out.push(V('i', [0.86, 0.00, 0.86, 0.62 + b]));
+      out.push(...fin(f, hh ? 0.86 : 0.80));
+      break;
+    }
+    case 'eui':
+      out.push(...cho(hh ? [0.14, 0.00, 0.60, 0.42] : dense ? [0.14, 0.00, 0.60, 0.34] : [0.14, 0.00, 0.60, 0.30]));
+      out.push(V('eu', [0.02, hh ? 0.60 : 0.52, 0.70, hh ? 0.60 : 0.52]));
+      out.push(V('i', [0.88, 0.00, 0.88, hh ? 0.64 : 0.58]));
+      out.push(...fin(f, hh ? 0.82 : 0.78));
+      break;
+    case 'oa': case 'ueo': {
+      const b = hh ? 0.06 : 0;
+      out.push(...cho(hh ? [0.12, 0.00, 0.46, 0.36] : dense ? [0.12, 0.00, 0.46, 0.24] : [0.14, 0.00, 0.44, 0.22]));
+      out.push(v === 'oa' ? V('o', [0.02, hh ? 0.54 : dense ? 0.42 : 0.40, 0.54, 0.58 + b])
+                          : V('u', [0.02, hh ? 0.54 : 0.44, 0.58, 0.58 + b]));
+      out.push(v === 'oa' ? V('a', [0.74, 0.00, 0.94, 0.62 + b]) : V('eo', [0.74, 0.00, 0.94, 0.58 + b]));
+      out.push(...fin(f, hh ? 0.86 : 0.80));
+      break;
+    }
+    case 'oai': case 'ueoi': {
+      const b = hh ? 0.06 : 0;
+      out.push(...cho(hh ? [0.10, 0.00, 0.42, 0.36] : dense ? [0.10, 0.00, 0.42, 0.24] : [0.10, 0.00, 0.42, 0.22]));
+      out.push(v === 'oai' ? V('o', [0.02, hh ? 0.54 : dense ? 0.42 : 0.40, 0.46, 0.58 + b])
+                           : V('u', [0.02, hh ? 0.54 : 0.44, 0.50, 0.58 + b]));
+      if (v === 'oai') out.push(V('a', [0.62, 0.00, 0.86, 0.62 + b]), V('i', [0.86, 0.00, 0.86, 0.62 + b]));
+      else out.push(V('eo', [0.62, 0.00, 0.76, 0.58 + b]), V('i', [0.92, 0.00, 0.92, 0.62 + b]));
+      out.push(...fin(f, hh ? 0.86 : 0.80));
+      break;
+    }
+  }
+  return out;
+}
+
+const sylCache = new Map();
+/** 음절의 자모 상자 — 손질한 SYL 이 먼저, 없으면 틀로 짠다 */
+function sylDef(ch) {
+  if (SYL[ch]) return SYL[ch];
+  if (!sylCache.has(ch)) {
+    if (!splitSyl(ch)) throw new Error('한글 음절이 아님: ' + ch);
+    sylCache.set(ch, compose(ch));
+  }
+  return sylCache.get(ch);
+}
+/** 이름으로 쓸 수 있나 — 완성형 한글 1~5글자 */
+export const nameOk = (name) => /^[가-힣]{1,5}$/.test(name);
+
 /* 규칙 3 — 받침 있는 글자는 길을 가늘게 (R × 0.8), 그 초성이 줄 많은 자음
    (ㄹ·ㅌ·ㅊ·ㅎ·ㅍ)이면 더 가늘게 (R × 0.75). 판정 여유 tol 도 같은 비율로 준다 */
-const DENSE = new Set(['r', 't', 'ch', 'h', 'p']);
 const hasFinal = (ch) => (ch.charCodeAt(0) - 0xAC00) % 28 !== 0;
 export function rScale(ch) {
   if (!hasFinal(ch)) return 1;
-  return DENSE.has(SYL[ch][0][0]) ? 0.75 : 0.8;
+  return DENSE.has(sylDef(ch)[0][0]) ? 0.75 : 0.8;
 }
 
-/* 가족 그룹. 색은 칩 얼굴 둘레의 링(3px)과 진행 기둥의 큰 얼굴 링에 쓴다
-   (가족 구분 — 예전 칩 아래 색 띠와 같은 색이다) */
+/* 예전 가족 목록 — 이름 쓰기가 "미리 넣어 둔 가족" 이던 시절의 것.
+   지금은 이름을 부모가 설정(⚙)에서 넣고 계정(구글 드라이브 동기화)에 붙어 다닌다
+   (haichu.names). 이 기기에서 이름 쓰기를 쓴 적이 있는데 아직 목록을 저장한 적이
+   없으면, 이 목록을 **보여 주기만** 한다(저장은 안 한다 — 막 로그인한 새 기기가
+   동기화보다 먼저 이걸 써 버리면 계정의 목록을 덮는다). 손대는 순간 저장된다.
+   색은 칩 얼굴 둘레의 링(3px)과 진행 기둥의 큰 얼굴 링이다. */
 const FAMILIES = [
   ['우리 가족',   '#7fd18a', ['주하이', '주명진', '최해진']],
   ['이모네',     '#ffc94d', ['최은영', '손지성', '손나희', '손하루']],
@@ -221,10 +420,10 @@ function fitter(strokes) {
 
 /** 음절의 자모별 획 (판 좌표) — 점검이 자모 틈을 잴 때 쓴다 */
 export function sylParts(ch) {
-  const parts = SYL[ch];
-  if (!parts) throw new Error('음절 정의 없음: ' + ch);
+  const parts = sylDef(ch);
   const Ru = NAME_ROAD * rScale(ch) * UNIT.s / SYL_BLOCK;      // 블록(UNIT) 좌표의 R
-  const placed = parts.map(([jamo, box]) => ({ jamo, kind: jamoKind(jamo), strokes: place(jamo, box, UNIT, Ru) }));
+  const placed = parts.map(([jamo, box, pair, tight]) =>
+    ({ jamo, kind: jamoKind(jamo), pair, strokes: place(jamo, box, UNIT, Ru, tight) }));
   const fit = fitter(placed.flatMap(p => p.strokes));
   return placed.map(p => ({ ...p, strokes: p.strokes.map(fit) }));
 }
@@ -239,13 +438,54 @@ export function sylKinds(ch) {
 }
 export const SYLLABLES = Object.keys(SYL);
 
-export const NAMES = [];
-let k = 0;
-for (const [family, ring, list] of FAMILIES) {
-  for (const name of list) {
-    const syllables = [...name].map(ch => ({ ch, strokes: sylStrokes(ch), kinds: sylKinds(ch),
-                                            rs: rScale(ch), tol: NAME_TOL * rScale(ch) }));
-    NAMES.push({ id: 'nm-' + name, name, say: name, family, ring, face: FACES[k++ % FACES.length],
-                 short: name.slice(1), syllables });
-  }
+/* ── 이름 목록 (계정에 붙는다) ─────────────────────────
+   localStorage['haichu.names'] = [{ name, photo?, nas?, ring? }]
+     photo — 설정에서 고른 사진(정사각 JPEG data URL, 160px). haichu.* 열쇠라
+             드라이브 동기화(core/sync.js)가 별·설정과 함께 계정으로 맞춘다.
+     nas   — 예전 가족: 사진을 집 NAS 에서 이름으로 찾는다(trace/index.js 의 faceSrc).
+     ring  — 얼굴 둘레 색. 없으면 순서대로 RINGS. */
+export const LIST_KEY = 'haichu.names';
+const RINGS = ['#7fd18a', '#ffc94d', '#ff8a6b', '#7ab8f2', '#c9a0e8', '#ff9fb3'];
+const LEGACY = FAMILIES.flatMap(([, ring, list]) => list.map(name => ({ name, nas: true, ring })));
+
+/** 저장된 목록. 저장한 적이 없으면 — 이름 쓰기를 써 본 기기는 예전 가족, 아니면 빈 목록 */
+export function loadPeople() {
+  try {
+    const v = JSON.parse(localStorage.getItem(LIST_KEY));
+    if (Array.isArray(v)) return v.filter(p => p && nameOk(p.name));
+  } catch { /* 깨진 값이면 처음처럼 */ }
+  // 예전 가족 이름으로 별을 땄거나 쓰던 기기만 (견본 '하이츄' 를 쓴 건 치지 않는다)
+  let ids = [];
+  try { ids = JSON.parse(localStorage.getItem('namesDone') || '[]'); } catch { /* 없음 */ }
+  ids.push(localStorage.getItem('namesDone:at'));
+  const used = LEGACY.some(p => ids.includes('nm-' + p.name));
+  return used ? LEGACY.map(p => ({ ...p })) : [];
 }
+export function savePeople(list) {
+  try { localStorage.setItem(LIST_KEY, JSON.stringify(list)); return true; }
+  catch { return false; }                    // 용량 초과(사진이 너무 많음) · 사생활 모드
+}
+
+/** 사람 하나 → 이름 쓰기 단계(칩 하나). id 는 이름 그대로라 예전 별이 이어진다.
+    얼굴 색은 이름에서 정한다 — 순서로 정하면 앞사람을 지울 때 뒷사람 색이 바뀐다
+    (예전 가족은 예전 순서 그대로) */
+export function nameEntry(p) {
+  const name = p.name, old = LEGACY.findIndex(x => x.name === name);
+  const k = old >= 0 ? old : [...name].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
+  const syllables = [...name].map(ch => ({ ch, strokes: sylStrokes(ch), kinds: sylKinds(ch),
+                                          rs: rScale(ch), tol: NAME_TOL * rScale(ch) }));
+  return { id: 'nm-' + name, name, say: name, ring: p.ring ?? RINGS[k % RINGS.length],
+           face: FACES[k % FACES.length], photo: p.photo ?? null, nas: !!p.nas,
+           short: name.length > 2 ? name.slice(-2) : name, syllables };
+}
+/** 목록이 비었을 때 보여 줄 견본 — 저장하지 않는다 */
+export const SAMPLE = { name: '하이츄', ring: '#ff8a3d' };
+
+/** 지금 이름 쓰기에 나올 단계들 (목록이 비면 견본 하나) */
+export function peopleEntries() {
+  const list = loadPeople();
+  return (list.length ? list : [SAMPLE]).map(p => nameEntry(p));
+}
+
+/** 예전 가족 이름들 — 음성 생성기·자가 점검용 */
+export const NAMES = LEGACY.map(p => nameEntry(p));

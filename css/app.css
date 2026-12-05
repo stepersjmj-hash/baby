@@ -471,6 +471,28 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 /* 이름 쓰기 ⚙ — 나올 사람 고르기 (홈에 나올 놀이와 같은 칩, 타일 자리에 얼굴) */
 .act-chip .pick-face{width:52px;height:52px;box-shadow:0 0 0 3px var(--ring)}
 .pick-face .face-txt{font-size:20px}
+/* 이름 넣기 칸 — 얼굴(누르면 사진 고르기) · 이름 · 넣기 */
+.name-add{display:flex;align-items:center;gap:12px}
+.name-photo{position:relative;flex-shrink:0;padding:4px;border-radius:50%}
+.name-add .pick-face{width:60px;height:60px}
+.name-add .pick-face.is-empty{background:#efe5d3;box-shadow:0 0 0 3px #e2d4bb}
+.name-photo-tag{position:absolute;right:-4px;bottom:-2px;font-size:18px;
+                background:#fff;border-radius:50%;width:28px;height:28px;
+                display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.18)}
+#name-input{flex:1;min-width:0;height:56px;padding:0 16px;border-radius:16px;
+            border:2px solid #e8dcc6;background:#fff;font:inherit;font-size:20px;font-weight:700;color:inherit}
+#name-input:focus{outline:none;border-color:var(--sel-br)}
+.name-add-btn{flex-shrink:0;height:56px;padding:0 20px;border-radius:16px;
+              background:var(--sel-br);color:#fff;font-size:18px;font-weight:800}
+.name-note{font-size:14px;line-height:1.5;opacity:.6;margin:10px 2px 0}
+/* 나올 사람 칸 — 칩 + 모서리 📷(사진 바꾸기) ✕(지우기) */
+.name-cell{position:relative}
+.name-cell .act-chip{width:100%}
+.nc-btn{position:absolute;top:-6px;width:30px;height:30px;border-radius:50%;background:#fff;
+        font-size:15px;display:flex;align-items:center;justify-content:center;
+        box-shadow:0 1px 4px rgba(0,0,0,.2);z-index:1}
+.nc-photo{left:-6px}
+.nc-del{right:-6px;color:#b0412e;font-weight:800}
 
 /* 글자 뒤 판 — 캔버스 아래(z 0)에 깐다. 길 레이어에 칠하면 아이 자국이 가려진다 */
 .name-board{position:absolute;z-index:0;box-sizing:border-box;

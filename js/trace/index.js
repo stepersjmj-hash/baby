@@ -34,7 +34,8 @@ import { NUMBERS } from './numbers.js';
 import { ENGLISH } from './english.js';
 import { MAZES, newMazes } from './maze.js';
 import { DOTS } from './dots.js';
-import { NAMES, BOARD, PILLAR, NAME_BOX, DESIGN_PX, NAME_ROAD, NAME_TOL } from './names.js';
+import { NAMES, BOARD, PILLAR, NAME_BOX, DESIGN_PX, NAME_ROAD, NAME_TOL,
+         peopleEntries, loadPeople, savePeople, nameOk, nameEntry } from './names.js';
 
 /* 스테이지 위 그림: 출발점을 타고 가는 그림 · 도착점에서 기다리는 그림.
    단계의 level.from/to 가 먼저고(선 긋기 🐝→🌻, 미로 🐭→🧀), 없으면 코스의
@@ -70,7 +71,10 @@ const COURSES = {
      한 번에 한 음절만 큰 판에 그린다. box 는 진행 기둥 + 판 고정 상자.
      full 이면 열 때 이름을 미리 읽지 않고(intro 만) 완성 후 📣 로 듣는다.
      길은 한글 쓰기와 같은 4b 색 길이다 — 음절의 획마다 자음/모음(level.kinds). */
+  /* 이름은 부모가 ⚙ 에서 넣는다(계정에 붙는다 — names.js 의 haichu.names).
+     fresh 라 들어올 때마다 목록을 다시 읽는다 (다른 기기에서 넣은 이름도 동기화로 온다) */
   names:  { levels: NAMES,   guide: true,  tol: NAME_TOL, key: 'namesDone', voice: 'write',
+            fresh: peopleEntries,
             ...PEN_STAR, lang: 'ko-KR', full: true, intro: '이름을 써 보자',
             syl: true, box: NAME_BOX, jamo: true,
             road: NAME_ROAD, icon: 50, badge: 19, photos: true }   // 받침 글자는 음절의 rs 만큼 가늘게
@@ -789,11 +793,14 @@ function faceSrc(name) {
   return faceCache.get(name);
 }
 
-/** 얼굴 동그라미(el)에 사진을 얹는다. 없으면 색 원 + 이름 끝 두 글자 그대로 */
-function faceInto(el, name) {
+/** 얼굴 동그라미(el)에 사진을 얹는다. 없으면 색 원 + 이름 끝 두 글자 그대로.
+    설정에서 고른 사진(L.photo)이 먼저, 예전 가족(L.nas)은 NAS 에서 이름으로 찾는다 */
+function faceInto(el, L) {
+  const name = L.name;
   el.dataset.who = name;
   el.querySelector('.face-img')?.remove();
-  faceSrc(name).then(src => {
+  const src0 = L.photo ? Promise.resolve(L.photo) : L.nas ? faceSrc(name) : Promise.resolve(null);
+  src0.then(src => {
     if (!src || el.dataset.who !== name) return;        // 그사이 다른 사람으로 바뀌었다
     const im = new Image();
     im.className = 'face-img'; im.alt = ''; im.src = src;
@@ -822,7 +829,7 @@ const faceHtml = (L, cls) =>
     pFace.style.setProperty('--ring', entry.ring);
     pFace.style.setProperty('--face', entry.face);
     pFace.querySelector('.face-txt').textContent = entry.short;
-    faceInto(pFace, entry.name);
+    faceInto(pFace, entry);
     pTiles.innerHTML = '';
     entry.syls.forEach((s, k) => {
       const t = document.createElement('button');
@@ -930,7 +937,7 @@ const faceHtml = (L, cls) =>
         }
         openLevel(i);
       });
-      if (course.photos) faceInto(b.querySelector('.face'), L.name);
+      if (course.photos) faceInto(b.querySelector('.face'), L);
       strip.appendChild(b);
     });
   }
@@ -983,15 +990,103 @@ const faceHtml = (L, cls) =>
                  : '자석을 켰어요 — 길에서 벗어나도 괜찮아요');
   });
 
-  /* 이 화면의 설정(오른쪽 위 ⚙) — 지금은 이름 쓰기의 "나올 사람" 하나.
-     사람마다 켜고 끄고, 끈 사람은 칩·사진·이름·따라 쓰기 판에 아예 안 나온다. */
+  /* 이 화면의 설정(오른쪽 위 ⚙) — 이름 쓰기의 "이름 넣기" 와 "나올 사람".
+     이름은 부모가 넣는다(한글 1~5글자 + 사진은 골라도 되고 안 골라도 된다 — 없으면
+     색 원에 이름 끝 두 글자). 목록은 haichu.names 라 로그인하면 계정에 붙어 다닌다.
+     사람마다 켜고 끄고(끈 사람은 칩·사진·이름·판에 아예 안 나온다), ✕ 로 지운다. */
   const optSheet = $('sheet-trace-opts');
   /** 켜 둔 사람만 — 이름 쓰기가 아닌 코스는 그대로 */
   const visible = (list) => course.photos ? list.filter(L => nameOn(L.name)) : list;
+
+  /** 고른 사진 파일 → 정사각 JPEG data URL (240px — 기둥 큰 얼굴 120px × 레티나).
+      가운데를 자르되 세로 사진은 조금 위쪽(얼굴이 대개 위에 있다) */
+  async function photoData(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const im = await new Promise((res, rej) => {
+        const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url;
+      });
+      const w = im.naturalWidth, h = im.naturalHeight, s = Math.min(w, h), N = 240;
+      const c = document.createElement('canvas');
+      c.width = c.height = N;
+      c.getContext('2d').drawImage(im, (w - s) / 2, (h - s) * 0.3, s, s, 0, 0, N, N);
+      return c.toDataURL('image/jpeg', 0.8);
+    } finally { URL.revokeObjectURL(url); }
+  }
+  /** 사진 고르기 창을 열고 고른 사진을 돌려준다 (취소하면 아무 일도 없다) */
+  const fileIn = $('name-file');
+  let onPhoto = null;
+  fileIn.addEventListener('change', async () => {
+    const f = fileIn.files?.[0], cb = onPhoto;
+    fileIn.value = ''; onPhoto = null;
+    if (!f || !cb) return;
+    try { cb(await photoData(f)); } catch { toast('사진을 읽지 못했어요'); }
+  });
+  const pickPhoto = (cb) => { onPhoto = cb; fileIn.click(); };
+
+  /** 목록을 바꿨으면 — 칩 줄을 다시 짠다 */
+  function peopleChanged(jumpTo) {
+    if (courseId !== 'names') return;
+    course.levels = peopleEntries();
+    baked[courseId] = bake(course);
+    buildNamePick();
+    applyNamePick(jumpTo);
+  }
+  function store(list, msg) {
+    if (!savePeople(list)) { sfx.again(); toast('저장할 자리가 모자라요 — 사진을 줄여 주세요'); return false; }
+    if (msg) toast(msg);
+    return true;
+  }
+
+  /* ── 이름 넣기 칸 ── */
+  const nameIn = $('name-input'), addFace = $('name-add-face');
+  let newPhoto = null;
+  function paintAddFace() {
+    const nm = nameIn.value.trim();
+    const L = nameEntry({ name: nameOk(nm) ? nm : '' });
+    addFace.style.setProperty('--ring', L.ring);
+    addFace.style.setProperty('--face', L.face);
+    addFace.querySelector('.face-txt').textContent = nm ? L.short : '';
+    addFace.querySelector('.face-img')?.remove();
+    addFace.classList.toggle('is-empty', !newPhoto && !nm);
+    if (newPhoto) {
+      const im = new Image(); im.className = 'face-img'; im.alt = ''; im.src = newPhoto;
+      addFace.append(im);
+    }
+  }
+  nameIn.addEventListener('input', paintAddFace);
+  nameIn.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) addName(); });
+  $('btn-name-photo').addEventListener('click', () => {
+    sfx.tap();
+    pickPhoto(src => { newPhoto = src; paintAddFace(); });
+  });
+  function addName() {
+    const nm = nameIn.value.trim().replace(/\s+/g, '');
+    if (!nameOk(nm)) { sfx.again(); toast('이름은 한글 1~5글자로 넣어 주세요'); nameIn.focus(); return; }
+    const list = loadPeople();
+    if (list.some(p => p.name === nm)) { sfx.again(); toast('이미 있는 이름이에요'); return; }
+    const wasEmpty = !list.length;
+    list.push(newPhoto ? { name: nm, photo: newPhoto } : { name: nm });
+    if (!store(list, `${nm} — 넣었어요`)) return;
+    setNameOn(nm, true);                         // 예전에 숨겼던 이름이면 다시 보이게
+    sfx.pair(0, 1);
+    nameIn.value = ''; newPhoto = null;
+    paintAddFace();
+    nameIn.blur();
+    peopleChanged(wasEmpty ? 'nm-' + nm : null); // 견본만 있었으면 넣은 사람으로 바로
+  }
+  $('btn-name-add').addEventListener('click', addName);
+
+  /* ── 나올 사람 (켜고 끄기 · 사진 바꾸기 · 지우기) ── */
   function buildNamePick() {
     const wrap = $('name-pick');
     wrap.innerHTML = '';
-    for (const L of baked[courseId]) {
+    const people = loadPeople();
+    $('name-pick-empty').hidden = people.length > 0;
+    people.forEach((p) => {
+      const L = nameEntry(p);
+      const cell = document.createElement('div');
+      cell.className = 'name-cell';
       const b = document.createElement('button');
       b.type = 'button';
       const paint = () => {
@@ -1000,7 +1095,7 @@ const faceHtml = (L, cls) =>
       };
       b.className = 'act-chip';
       b.innerHTML = `<span class="tile">${faceHtml(L, 'pick-face')}</span><span class="nm">${L.name}</span>`;
-      faceInto(b.querySelector('.face'), L.name);
+      faceInto(b.querySelector('.face'), L);
       paint();
       b.addEventListener('click', () => {
         const on = !nameOn(L.name);
@@ -1012,22 +1107,47 @@ const faceHtml = (L, cls) =>
         toast(on ? `${L.name} — 나와요` : `${L.name} — 숨겼어요`);
         applyNamePick();
       });
-      wrap.appendChild(b);
-    }
+      const ph = document.createElement('button');
+      ph.type = 'button'; ph.className = 'nc-btn nc-photo'; ph.textContent = '📷';
+      ph.setAttribute('aria-label', `${L.name} 사진 바꾸기`);
+      ph.addEventListener('click', () => {
+        sfx.tap();
+        pickPhoto(src => {
+          const list = loadPeople(), q = list.find(x => x.name === L.name);
+          if (!q) return;
+          q.photo = src; delete q.nas;              // 고른 사진이 NAS 사진보다 먼저다
+          if (store(list, `${L.name} — 사진을 바꿨어요`)) peopleChanged();
+        });
+      });
+      const del = document.createElement('button');
+      del.type = 'button'; del.className = 'nc-btn nc-del'; del.textContent = '✕';
+      del.setAttribute('aria-label', `${L.name} 지우기`);
+      del.addEventListener('click', () => {
+        if (!confirm(`${L.name} 이름을 지울까요?\n(모은 별은 남아 있다가 같은 이름을 다시 넣으면 이어져요)`)) return;
+        const list = loadPeople().filter(x => x.name !== L.name);
+        if (store(list, `${L.name} — 지웠어요`)) { sfx.undo(); peopleChanged(); }
+      });
+      cell.append(b, ph, del);
+      wrap.appendChild(cell);
+    });
   }
   /** 고른 사람으로 칩 줄을 다시 짠다. 지금 쓰던 사람이 남아 있으면 그대로 이어 쓰고,
-      꺼졌으면 남은 첫 사람으로 옮긴다 */
-  function applyNamePick() {
-    const cur = entry?.id;
+      꺼졌으면 남은 첫 사람으로 옮긴다. jumpTo(id) 를 주면 그 사람으로 */
+  function applyNamePick(jumpTo) {
+    const cur = jumpTo ?? entry?.id;
     built = visible(baked[courseId]);
+    if (!built.length) built = baked[courseId];   // (다 숨긴 채 지웠을 때) 그래도 한 명은
     buildStrip();
     const i = built.findIndex(L => L.id === cur);
-    if (i < 0) { openLevel(0); return; }
+    if (i < 0 || jumpTo) { openLevel(Math.max(0, i)); return; }
     li = i;
+    entry = built[i];                              // 사진을 바꿨으면 새 entry 로
+    buildPillar();
     $('btn-trace-prev').disabled = li === 0;
     $('btn-trace-next').disabled = li === built.length - 1;
   }
-  $('btn-trace-opts').addEventListener('click', () => { sfx.tap(); buildNamePick(); optSheet.hidden = false; });
+  function openOpts() { buildNamePick(); paintAddFace(); optSheet.hidden = false; }
+  $('btn-trace-opts').addEventListener('click', () => { sfx.tap(); openOpts(); });
   $('btn-trace-opts-close').addEventListener('click', () => { optSheet.hidden = true; });
   optSheet.addEventListener('click', (e) => { if (e.target === optSheet) optSheet.hidden = true; });
 
@@ -1063,6 +1183,7 @@ const faceHtml = (L, cls) =>
         delete boxes[courseId];                 // 상자도 다시 재 둔다
       }
       built = visible(baked[courseId]);            // 이름 쓰기는 ⚙ 에서 켜 둔 사람만
+      if (!built.length) built = baked[courseId];
       // 출발/도착 그림(Color)을 미리 읽는다 — 읽히는 대로 onArtReady 가 다시 그린다
       preloadEmojiArt([course.from, course.to, ...built.flatMap(L => [L.from, L.to, L.ico])].filter(Boolean));
       done = new Set(JSON.parse(localStorage.getItem(course.key) || '[]'));
@@ -1079,6 +1200,8 @@ const faceHtml = (L, cls) =>
       openLevel(i);
       quiet = false;                            // 다음부터(칩·◀▶)는 평소대로 읽는다
       layout();
+      // 이름을 아직 하나도 안 넣었으면(견본만 있다) 넣는 칸부터 보여 준다
+      if (course.photos && !loadPeople().length) openOpts();
     }
   };
 }

@@ -12,8 +12,10 @@
     '숫자':    [(await import('/js/trace/numbers.js' + q)).NUMBERS, 40],
     '영어':    [(await import('/js/trace/english.js' + q)).ENGLISH, 40],
     // 이름 쓰기는 음절 하나가 판 하나다 (3c "한 글자씩") — 음절마다 시험한다
-    '이름':    [(await import('/js/trace/names.js' + q)).NAMES.flatMap(N =>
-                  N.syllables.map(s => ({ ...s, name: N.name + '·' + s.ch }))), 30],
+    // 예전 가족 이름 + 설정에서 넣을 법한 이름(SYL 표에 없는 글자는 틀로 짠다)
+    '이름':    [await (async () => { const N = await import('/js/trace/names.js' + q);
+                  return [...N.NAMES, ...['김빛나', '박서윤', '황보뤠', '정쌍꽃', '홍흰훈'].map(n => N.nameEntry({ name: n }))]
+                    .flatMap(E => E.syllables.map(s => ({ ...s, name: E.name + '·' + s.ch }))); })(), 30],
     '미로':    [(await import('/js/trace/maze.js' + q)).MAZES, 40],
     '점 잇기': [(await import('/js/trace/dots.js' + q)).DOTS, 60]
   };
@@ -142,17 +144,22 @@
     let worst = 1e9;
     const pts = (fns) => fns.flatMap(fn => Array.from({ length: 97 }, (_, i) => fn(i / 96)));
     const md = (A, B) => { let d = 1e9; for (const p of A) for (const r of B) d = Math.min(d, Math.hypot(p.x - r.x, p.y - r.y)); return d; };
-    for (const ch of N.SYLLABLES) {
+    // 손질한 글자 전부 + 틀로 짜는 글자(11172자 중 37자마다 하나 — 모든 모음·받침 꼴이 걸린다)
+    const auto = Array.from({ length: Math.ceil(11172 / 37) }, (_, i) => String.fromCharCode(0xAC00 + i * 37))
+      .filter(ch => !N.SYLLABLES.includes(ch));
+    for (const ch of [...N.SYLLABLES, ...auto]) {
       const R = N.NAME_ROAD * N.rScale(ch);
       const parts = N.sylParts(ch).map(p => ({ ...p, pts: pts(p.strokes) }));
       for (let a = 0; a < parts.length; a++)
         for (let b = a + 1; b < parts.length; b++) {
           if (parts[a].kind === 'vowel' && parts[b].kind === 'vowel') continue;
+          if (parts[a].pair && parts[a].pair === parts[b].pair) continue;   // 쌍자음·겹받침 둘은 붙여 쓴다
           const d = md(parts[a].pts, parts[b].pts) / R;
           worst = Math.min(worst, d);
           if (d < 1.6 - 1e-3) bad.push(`${ch}(${parts[a].jamo}-${parts[b].jamo} ${d.toFixed(2)}R)`);
         }
       for (const P of parts) {
+        if (!N.SYLLABLES.includes(ch)) break;    // 틀로 짠 글자의 ㅎ·ㅊ 속 간격은 상자에 가둬 줄인다(tight)
         const S2 = P.strokes;
         if (P.jamo === 'h' && md(pts([S2[1]]), pts([S2[2]])) / R < 1.4 - 1e-3) bad.push(`${ch}(ㅎ 가로-동그라미)`);
         if ((P.jamo === 'h' || P.jamo === 'ch') && md(pts([S2[0]]), pts([S2[1]])) / R < 1 - 1e-3) bad.push(`${ch}(꼭지)`);
