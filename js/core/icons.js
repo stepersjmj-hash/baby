@@ -160,6 +160,9 @@ export const ACT_ICON = {
                 '<path d="M19 13l12 22M19 35l12-22"/>'),
   stack:    act('<rect x="14" y="32" width="20" height="10" rx="2"/><rect x="14" y="21" width="20" height="11" rx="2"/>' +
                 '<rect x="14" y="6" width="20" height="11" rx="2" stroke-dasharray="4 3"/>'),
+  // 모으기 가르기 — 위 동그라미 하나에서 아래 둘로 갈라지는 수 묶음 그림
+  bond:     act('<circle cx="24" cy="11" r="7"/><circle cx="11" cy="37" r="7"/>' +
+                '<circle cx="37" cy="37" r="7"/><path d="M20 17l-6 13M28 17l6 13"/>'),
   spot:     act('<circle cx="20" cy="20" r="11"/><path d="M29 29l11 11"/>'),
   hidden:   act('<path d="M6 40c3-10 9-15 18-15s15 5 18 15z"/>' +
                 '<path d="M24 25c-3-6-9-8-13-6M24 25c3-6 9-8 13-6"/>' +

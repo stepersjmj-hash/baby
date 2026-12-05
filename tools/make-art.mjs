@@ -58,7 +58,9 @@ export const TABLE = {
   sheart: 'Sparkling heart', fallen: 'Fallen leaf',
   cow: 'Cow', cake: 'Birthday cake', train: 'Locomotive', snowman: 'Snowman without snow',
   // ── 세어서 잇기 · 블록 쌓기 ──
-  ladybug: 'Lady beetle', monkey: 'Monkey', sheep: 'Ewe'
+  ladybug: 'Lady beetle', monkey: 'Monkey', sheep: 'Ewe',
+  // ── 모으기 가르기 ──
+  sandwich: 'Sandwich', popcorn: 'Popcorn', panda: 'Panda'
 };
 
 const snake_ = (name) => name.toLowerCase().replace(/ /g, '_');

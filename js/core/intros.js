@@ -32,6 +32,7 @@ export const INTRO = {
   match:    '같은 색으로 칠해 보자',
   link:     '세어 보고 선을 이어 보자',
   stack:    '블록을 차례대로 쌓아 보자',
+  bond:     '둘로 나누고 모아 보자',
 
   avatar:   '내 얼굴을 꾸며 보자',
   music:    '노래를 들어 보자'
