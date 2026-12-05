@@ -24,6 +24,7 @@ import { buildLevel, createTracer } from '../core/trace.js';
 import { sfx, voice, say, sayAfter } from '../core/audio.js';
 import { enName } from '../core/english.js';
 import { optOn, setOpt, nameOn, setNameOn } from '../core/opts.js';
+import { cropPhoto } from '../core/crop.js';
 import { party, partyStop } from '../core/party.js';
 import { createInk, inkInto } from '../core/ink.js';
 import { onEmojiReady } from '../core/emoji.js';
@@ -998,21 +999,6 @@ const faceHtml = (L, cls) =>
   /** 켜 둔 사람만 — 이름 쓰기가 아닌 코스는 그대로 */
   const visible = (list) => course.photos ? list.filter(L => nameOn(L.name)) : list;
 
-  /** 고른 사진 파일 → 정사각 JPEG data URL (240px — 기둥 큰 얼굴 120px × 레티나).
-      가운데를 자르되 세로 사진은 조금 위쪽(얼굴이 대개 위에 있다) */
-  async function photoData(file) {
-    const url = URL.createObjectURL(file);
-    try {
-      const im = await new Promise((res, rej) => {
-        const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url;
-      });
-      const w = im.naturalWidth, h = im.naturalHeight, s = Math.min(w, h), N = 240;
-      const c = document.createElement('canvas');
-      c.width = c.height = N;
-      c.getContext('2d').drawImage(im, (w - s) / 2, (h - s) * 0.3, s, s, 0, 0, N, N);
-      return c.toDataURL('image/jpeg', 0.8);
-    } finally { URL.revokeObjectURL(url); }
-  }
   /** 사진 고르기 창을 열고 고른 사진을 돌려준다 (취소하면 아무 일도 없다) */
   const fileIn = $('name-file');
   let onPhoto = null;
@@ -1020,7 +1006,10 @@ const faceHtml = (L, cls) =>
     const f = fileIn.files?.[0], cb = onPhoto;
     fileIn.value = ''; onPhoto = null;
     if (!f || !cb) return;
-    try { cb(await photoData(f)); } catch { toast('사진을 읽지 못했어요'); }
+    // 동그라미 가이드에 맞춰 옮기고 키운 뒤 [확인] — 가이드 안만 240px 로 잘린다 (취소면 null)
+    let src = null;
+    try { src = await cropPhoto(f); } catch { toast('사진을 읽지 못했어요'); return; }
+    if (src) cb(src);
   });
   const pickPhoto = (cb) => { onPhoto = cb; fileIn.click(); };
 

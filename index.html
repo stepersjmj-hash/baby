@@ -483,6 +483,25 @@
   </div>
 </div>
 
+<!-- 사진 맞추기 — 동그라미 가이드에 얼굴을 맞춰 자른다 (core/crop.js). 이름 쓰기 시트 위에 뜬다 -->
+<div class="overlay" id="sheet-crop" hidden>
+  <div class="panel crop-panel">
+    <div class="panel-head"><h2>사진 맞추기</h2></div>
+    <p class="name-note">끌어서 옮기고, 두 손가락으로 벌리거나 오므려 크기를 맞춰 주세요.
+      동그라미 안만 남아요.</p>
+    <div class="crop-stage" id="crop-stage"><canvas id="crop-cv"></canvas></div>
+    <div class="crop-zoom">
+      <span aria-hidden="true">－</span>
+      <input type="range" id="crop-zoom" min="1" max="5" step="0.01" value="1" aria-label="크기">
+      <span aria-hidden="true">＋</span>
+    </div>
+    <div class="crop-btns">
+      <button class="crop-cancel" id="btn-crop-cancel" type="button">취소</button>
+      <button class="name-add-btn" id="btn-crop-ok" type="button">확인</button>
+    </div>
+  </div>
+</div>
+
 <!-- ───────────────────────── 모양 분류 ───────────────────────── -->
 <section id="screen-sort" class="screen">
 

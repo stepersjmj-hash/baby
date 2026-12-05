@@ -485,6 +485,17 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .name-add-btn{flex-shrink:0;height:56px;padding:0 20px;border-radius:16px;
               background:var(--sel-br);color:#fff;font-size:18px;font-weight:800}
 .name-note{font-size:14px;line-height:1.5;opacity:.6;margin:10px 2px 0}
+/* 사진 맞추기 (core/crop.js) — 정사각 무대 + 동그라미 가이드는 캔버스에 그린다 */
+#sheet-crop{z-index:45}
+.crop-panel{width:auto}
+.crop-stage{width:min(420px,78vw,46vh);aspect-ratio:1;margin:14px auto 0;border-radius:20px;overflow:hidden;
+            touch-action:none;-webkit-user-select:none;user-select:none}
+.crop-stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.crop-zoom{display:flex;align-items:center;gap:12px;margin:16px auto 0;width:min(420px,78vw,46vh);
+           font-size:22px;font-weight:800;opacity:.75}
+.crop-zoom input{flex:1;accent-color:var(--sel-br);height:32px}
+.crop-btns{display:flex;justify-content:flex-end;gap:12px;margin-top:18px}
+.crop-cancel{height:56px;padding:0 22px;border-radius:16px;background:#f6efe2;font-size:18px;font-weight:800}
 /* 나올 사람 칸 — 칩 + 모서리 📷(사진 바꾸기) ✕(지우기) */
 .name-cell{position:relative}
 .name-cell .act-chip{width:100%}
