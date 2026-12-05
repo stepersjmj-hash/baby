@@ -61,7 +61,9 @@ export const EN_NAME = {
   '원숭이': 'Monkey', '양': 'Sheep', '강아지': 'Puppy', '고양이': 'Cat', '토끼': 'Rabbit',
   '곰': 'Bear', '펭귄': 'Penguin', '개구리': 'Frog', '호랑이': 'Tiger', '코끼리': 'Elephant',
   // 모으기 가르기 (개구리·간식·연못·꽃밭·생일은 위에 있다)
-  '다람쥐': 'Chipmunk', '샌드위치': 'Sandwich', '영화관': 'Movie theater', '팝콘': 'Popcorn'
+  '다람쥐': 'Chipmunk', '샌드위치': 'Sandwich', '영화관': 'Movie theater', '팝콘': 'Popcorn',
+  // 규칙 찾기 (동물·과일·하늘·하트·바닷속·탈것은 위에 있다)
+  '마을': 'Village', '가족': 'Family', '벌레': 'Bugs'
 };
 
 /** 단계 이름 → 영어 (없으면 null) */

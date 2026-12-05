@@ -163,6 +163,9 @@ export const ACT_ICON = {
   // 모으기 가르기 — 위 동그라미 하나에서 아래 둘로 갈라지는 수 묶음 그림
   bond:     act('<circle cx="24" cy="11" r="7"/><circle cx="11" cy="37" r="7"/>' +
                 '<circle cx="37" cy="37" r="7"/><path d="M20 17l-6 13M28 17l6 13"/>'),
+  // 규칙 찾기 — 동그라미 네모 동그라미 다음은? (점선 칸)
+  pattern:  act('<circle cx="8" cy="24" r="5"/><rect x="16" y="19" width="10" height="10" rx="2"/>' +
+                '<circle cx="34" cy="24" r="5"/><rect x="39" y="18" width="8" height="12" rx="2" stroke-dasharray="3 3"/>'),
   spot:     act('<circle cx="20" cy="20" r="11"/><path d="M29 29l11 11"/>'),
   hidden:   act('<path d="M6 40c3-10 9-15 18-15s15 5 18 15z"/>' +
                 '<path d="M24 25c-3-6-9-8-13-6M24 25c3-6 9-8 13-6"/>' +

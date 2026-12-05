@@ -6,22 +6,23 @@
      예전 캐시를 계속 쓴다 (가장 자주 겪는 함정).
    ============================================================ */
 
-const VERSION = 'v84';
+const VERSION = 'v85';
 const CACHE = `ainori-${VERSION}`;
 
 /* 콘텐츠 그림 (tools/make-art.mjs 가 받은 Fluent Color SVG) */
 const ART = [
-  'ant', 'apple', 'ball', 'balloon', 'bear', 'bee', 'bheart', 'bird', 'blossom', 'boat',
-  'bone', 'bubbles', 'bug', 'bus', 'butterfly', 'cake', 'car', 'carrot', 'castle', 'cat',
-  'cheese', 'chestnut', 'chick', 'chipmunk', 'cloud', 'cookie', 'coral', 'cow', 'crab',
-  'crown', 'cupcake', 'dino', 'dog', 'donut', 'duck', 'egg', 'elephant', 'fallen',
-  'fish', 'fishb', 'flag', 'flower', 'frog', 'fullmoon', 'gem', 'gheart', 'gift',
-  'giraffe', 'glow', 'heart', 'hibiscus', 'honey', 'horse', 'house', 'island', 'ladybug',
-  'leaf', 'lemon', 'lion', 'lollipop', 'monkey', 'moon', 'mouse', 'octopus', 'palm', 'panda',
-  'parasol', 'pear', 'pencil', 'penguin', 'pheart', 'planet', 'popcorn', 'rabbit', 'rocket',
-  'sandwich', 'santa', 'seedling', 'sheart', 'sheep', 'shell', 'snail', 'snake', 'snowman', 'star',
-  'strawberry', 'sun', 'suncloud', 'sunflower', 'taxi', 'tiger', 'train', 'tree', 'trex',
-  'tulip', 'volcano', 'yarn', 'yheart'
+  'airplane', 'ant', 'apple', 'ball', 'balloon', 'bear', 'bee', 'bheart', 'bird',
+  'blossom', 'boat', 'bone', 'boy', 'bubbles', 'bug', 'bus', 'butterfly', 'cake', 'car',
+  'carrot', 'castle', 'cat', 'cheese', 'chestnut', 'chick', 'chipmunk', 'cloud', 'cookie',
+  'coral', 'cow', 'crab', 'crown', 'cupcake', 'dino', 'dog', 'donut', 'duck', 'egg',
+  'elephant', 'fallen', 'fish', 'fishb', 'flag', 'flower', 'frog', 'fullmoon', 'garden',
+  'gem', 'gheart', 'gift', 'giraffe', 'girl', 'glow', 'heart', 'helicopter', 'hibiscus',
+  'honey', 'horse', 'house', 'hut', 'island', 'ladybug', 'leaf', 'lemon', 'lion',
+  'lollipop', 'man', 'monkey', 'moon', 'mouse', 'octopus', 'oldman', 'oldwoman', 'palm',
+  'panda', 'parasol', 'pear', 'pencil', 'penguin', 'pheart', 'pig', 'planet', 'popcorn',
+  'rabbit', 'rocket', 'sandwich', 'santa', 'seedling', 'sheart', 'sheep', 'shell', 'snail',
+  'snake', 'snowman', 'star', 'strawberry', 'sun', 'suncloud', 'sunflower', 'taxi',
+  'tiger', 'train', 'tree', 'trex', 'tulip', 'volcano', 'woman', 'yarn', 'yheart'
 ];
 
 const SHELL = [
@@ -88,6 +89,8 @@ const SHELL = [
   './js/stack/levels.js',
   './js/bond/index.js',
   './js/bond/levels.js',
+  './js/pattern/index.js',
+  './js/pattern/levels.js',
   './assets/voice/manifest.json',
   './favicon.ico',
   './favicon-96.png',

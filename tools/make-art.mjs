@@ -60,7 +60,11 @@ export const TABLE = {
   // ── 세어서 잇기 · 블록 쌓기 ──
   ladybug: 'Lady beetle', monkey: 'Monkey', sheep: 'Ewe',
   // ── 모으기 가르기 ──
-  sandwich: 'Sandwich', popcorn: 'Popcorn', panda: 'Panda'
+  sandwich: 'Sandwich', popcorn: 'Popcorn', panda: 'Panda',
+  // ── 규칙 찾기 ──
+  pig: 'Pig face', hut: 'Hut', garden: 'House with garden',
+  oldman: 'Old man', oldwoman: 'Old woman', boy: 'Boy', girl: 'Girl', man: 'Man', woman: 'Woman',
+  airplane: 'Airplane', helicopter: 'Helicopter'
 };
 
 const snake_ = (name) => name.toLowerCase().replace(/ /g, '_');

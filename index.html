@@ -376,6 +376,32 @@
   </div>
 </section>
 
+<!-- ───────────────────────── 규칙 찾기 ───────────────────────── -->
+<section id="screen-pattern" class="screen">
+
+  <div class="tray tray-top">
+    <div class="tools" id="pattern-strip"></div>
+  </div>
+
+  <div class="stage" id="pattern-stage">
+    <div class="paper" id="pattern-paper">
+      <canvas id="pt-board"></canvas>
+      <canvas id="pt-drag"></canvas>
+      <div class="paper-rings" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <div class="tray tray-bottom">
+    <button data-icon="home" class="rbtn" id="btn-pattern-home" type="button"></button>
+    <button data-icon="undo" class="rbtn" id="btn-pattern-again" type="button"></button>
+    <div class="spacer"></div>
+    <button data-icon="prev" class="rbtn" id="btn-pattern-prev" type="button"></button>
+    <span class="lvl-name" id="pattern-name"></span>
+    <button data-icon="next" class="rbtn" id="btn-pattern-next" type="button"></button>
+    <div class="palm" aria-hidden="true"></div>
+  </div>
+</section>
+
 <!-- ───────────────────────── 갤러리 ───────────────────────── -->
 <!-- ───────────────────────── 설정 (손잡이) ───────────────────────── -->
 <div class="overlay" id="sheet-settings" hidden>

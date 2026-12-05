@@ -432,7 +432,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 
 /* ───────────── 따라 그리기 ───────────── */
 #screen-trace,#screen-puzzle,#screen-spot,#screen-hidden,#screen-match,#screen-count,#screen-sort,
-#screen-link,#screen-stack,#screen-bond{background:var(--bg)}
+#screen-link,#screen-stack,#screen-bond,#screen-pattern{background:var(--bg)}
 
 /* 모양 분류 레이어 */
 #so-board{z-index:1}
