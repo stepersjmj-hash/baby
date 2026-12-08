@@ -45,7 +45,9 @@ export const EN_NAME = {
 
   // 숨은그림찾기
   '숲속': 'Forest', '밤 캠핑': 'Night camping', '꽃밭': 'Flower garden',
-  '눈 마을': 'Snowy village',
+  '눈 마을': 'Snowy village', '부엌': 'Kitchen', '사막': 'Desert', '가을 숲': 'Autumn forest',
+  '내 방': 'My room', '정글': 'Jungle', '남극': 'Antarctica',
+  // (농장·바닷가·우주·성은 다른 놀이 쪽에 있다)
 
   // 같은 색 칠하기
   '아이스콘': 'Ice cream', '무지개': 'Rainbow', '화분': 'Flower pot',

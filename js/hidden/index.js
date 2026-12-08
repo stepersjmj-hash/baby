@@ -49,13 +49,23 @@ const boxOf = (list) => {
 export const BOX = boxOf(LIST);
 export const BOX_TALL = boxOf(LIST_TALL);
 
-/** 목록 칸에서 i 번째 물건 자리 — 칸이 길쭉한 쪽으로 고르게 늘어선다 */
+/** 목록 칸에서 i 번째 물건 자리 — 칸이 길쭉한 쪽으로 고르게 늘어선다.
+    물건이 많아(7·8개) 한 줄이면 칸이 너무 작아질 때는 두 줄로 세운다 —
+    둘 중 칸이 더 큰 쪽. 홀수면 마지막 하나는 가운데에. */
 export function slotOf(i, n, list = LIST) {
   const gap = 12, across = list.w > list.h;
   const long = across ? list.w : list.h, short = across ? list.h : list.w;
-  const size = Math.min(100, short - 24, (long - 24 - gap * (n - 1)) / n);
-  const total = n * size + (n - 1) * gap;
-  const a = (long - total) / 2 + i * (size + gap), b = (short - size) / 2;
+  const sizeOf = (k) => {                       // k 줄일 때 칸 크기
+    const per = Math.ceil(n / k);
+    return Math.min(100, (short - 24 - gap * (k - 1)) / k, (long - 24 - gap * (per - 1)) / per);
+  };
+  const k = n > 1 && sizeOf(2) > sizeOf(1) ? 2 : 1;
+  const size = sizeOf(k), per = Math.ceil(n / k);
+  const row = i % k, col = Math.floor(i / k);   // 두 줄이면 지그재그로 채운다 (가로 2칸씩)
+  const inCol = Math.min(k, n - col * k);       // 이 칸 묶음에 든 물건 수 (홀수면 마지막은 1)
+  const total = per * size + (per - 1) * gap;
+  const a = (long - total) / 2 + col * (size + gap);
+  const b = (short - (inCol * size + (inCol - 1) * gap)) / 2 + row * (size + gap);
   return across ? { x: list.x + a, y: list.y + b, size }
                 : { x: list.x + b, y: list.y + a, size };
 }

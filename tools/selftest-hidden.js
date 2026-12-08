@@ -26,11 +26,13 @@
   };
   const hex = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 
-  // 1) 구성: 5문제, 찾을 개수 3·4·4·5·5, 난이도 하·하·중·중·상, 물건 종류가 있음
+  // 1) 구성: 15문제, 찾을 개수 3·4·4·5·5 + 더 어려움 5·5·6·6·6·7·7·7·8·8,
+  //    난이도 하·하·중·중·상 + 상 열, 물건 종류가 있음
   {
     const bad = [];
-    const want = [[1, 3], [1, 4], [2, 4], [2, 5], [3, 5]];
-    if (LEVELS.length !== 5) bad.push(`문제 ${LEVELS.length}개`);
+    const want = [[1, 3], [1, 4], [2, 4], [2, 5], [3, 5],
+                  ...[5, 5, 6, 6, 6, 7, 7, 7, 8, 8].map(n => [3, n])];
+    if (LEVELS.length !== want.length) bad.push(`문제 ${LEVELS.length}개`);
     LEVELS.forEach((L, i) => {
       if (want[i] && (L.hard !== want[i][0] || L.items.length !== want[i][1]))
         bad.push(`${L.id}: 난이도${L.hard}·${L.items.length}개`);
@@ -90,6 +92,17 @@
         const p = ((it.y | 0) * PANEL.w + (it.x | 0)) * 4;
         const dg = Math.hypot(a[p] - g[0], a[p+1] - g[1], a[p+2] - g[2]);
         if (dg > 40) bad.push(`${L.id}:${it.kind} bg 가 실제 바탕과 다름(${dg | 0})`);
+        // 물건이 다른 장면 요소의 경계에 걸치지 않았나 — 둘레(반지름 0.4s) 바탕도 bg 여야 한다.
+        // narrow 는 좁은 면에 맞춰 세운 가는 물건이다 (울타리 판자 위 숟가락)
+        if (it.narrow) return;
+        let off = 0;
+        for (let k = 0; k < 24; k++) {
+          const x = Math.round(it.x + Math.cos(k / 24 * 6.283) * it.s * 0.4);
+          const y = Math.round(it.y + Math.sin(k / 24 * 6.283) * it.s * 0.4);
+          const q = (y * PANEL.w + x) * 4;
+          if (Math.hypot(a[q] - g[0], a[q+1] - g[1], a[q+2] - g[2]) > 40) off++;
+        }
+        if (off > 2) bad.push(`${L.id}:${it.kind} 경계에 걸침(${off}/24)`);
       });
     }
     log.push(`그려짐·묻힘:      ${bad.length ? 'FAIL → ' + bad.slice(0, 4).join(' ') : 'OK'}`);

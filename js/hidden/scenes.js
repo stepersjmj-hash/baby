@@ -1,5 +1,5 @@
 /* ============================================================
-   hidden/scenes.js — 숨은그림찾기 문제 5개 (직접 그린 장면)
+   hidden/scenes.js — 숨은그림찾기 문제 15개 (직접 그린 장면)
    ------------------------------------------------------------
    장면 하나 = 바탕 그림(draw) + 그 안에 숨긴 물건 목록(items).
    물건은 objects.js 가 그리고, 숨길 때는 그 자리 색(fill)과 그보다
@@ -9,6 +9,7 @@
      하  3~4개, 큼(80 안팎), 테두리가 또렷하고 거의 똑바로 서 있다
      중  4~5개, 보통(64 안팎), 테두리가 옅고 조금 기운다
      상  5개,   작음(56 안팎), 바탕과 거의 같은 색이고 많이 기운다
+     더 어려움 (h6~h15, 띠는 상) 5 → 8개, 54 → 44, 숨김 색이 바탕에 더 붙는다
    어려워도 "모양" 은 그대로 보이게 둔다 — 이 나이에 숨은 그림은
    찾는 재미가 먼저다. 선 위에 선을 겹쳐 모양을 지우지 않는다.
 
@@ -22,8 +23,8 @@
 import { paint } from './objects.js';
 
 export const VIEW = { w: 1000, h: 700 };
-/* 왼쪽 큰 그림판 + 오른쪽 "찾을 것" 칸. 목록 칸은 물건이 다섯 개까지
-   세로로 선다 — 아이 손가락 하나 크기(약 90)로. */
+/* 왼쪽 큰 그림판 + 오른쪽 "찾을 것" 칸. 목록 칸은 물건이 여섯 개까지
+   한 줄로, 일곱·여덟 개면 두 줄로 선다 (index.js 의 slotOf). */
 export const PANEL = { x: 18, y: 76, w: 760, h: 560 };
 export const LIST = { x: 800, y: 76, w: 182, h: 560 };
 
@@ -269,15 +270,291 @@ function drawSnow(c) {
   }
 }
 
+/* ============================================================
+   더 어려움 (h6~h15) — 찾을 것 5 → 8개. 난이도 띠는 그대로 상(3)이고,
+   개수가 늘수록 물건이 작아지고(54 → 44) 숨김 색이 바탕에 더 붙는다.
+   바탕은 넓고 고른 면(벽·언덕·바다·행성)을 일부러 크게 둔다 —
+   물건이 경계에 걸치지 않고 그 면 안에 통째로 묻히게.
+   ============================================================ */
+
+/* ── 장면 6: 농장 (5개) ─────────────────────────────────── */
+function drawFarm(c) {
+  sky(c, '#bfe6ff', '#eef9ff');
+  sun(c, 90, 80, 32);
+  cloud(c, 330, 70, 1.2);
+  ground(c, 330, '#9fd98a', 30);
+  ground(c, 420, '#86c96a', 10);
+  // 헛간
+  rr(c, 430, 170, 240, 230, 6, '#d9534f');
+  poly(c, [[410, 184], [550, 90], [690, 184]], '#a63c3a');
+  rr(c, 525, 196, 50, 44, 4, '#f6e3c6');
+  rr(c, 510, 290, 80, 110, 4, '#f6e3c6');
+  c.strokeStyle = '#a63c3a'; c.lineWidth = 5;
+  c.beginPath(); c.moveTo(514, 294); c.lineTo(586, 396); c.moveTo(586, 294); c.lineTo(514, 396); c.stroke();
+  // 건초 더미
+  rr(c, 70, 380, 180, 100, 18, '#f2c94c');
+  c.strokeStyle = '#d9a92a'; c.lineWidth = 4;
+  c.beginPath(); c.roundRect(70, 380, 180, 100, 18); c.stroke();
+  // 연못
+  ell(c, 330, 505, 120, 40, '#7cc4ea');
+  // 울타리 (오른쪽 아래)
+  c.strokeStyle = '#b07a4a'; c.lineWidth = 8; c.lineCap = 'round';
+  c.beginPath();
+  for (const x of [600, 650, 700, 750]) { c.moveTo(x, 450); c.lineTo(x, 520); }
+  c.moveTo(590, 468); c.lineTo(760, 468); c.moveTo(590, 500); c.lineTo(760, 500);
+  c.stroke();
+}
+
+/* ── 장면 7: 바닷가 (5개) ───────────────────────────────── */
+function drawBeach(c) {
+  sky(c, '#9fdcff', '#e9f8ff', 200);
+  sun(c, 660, 76, 32);
+  cloud(c, 420, 70, 1);
+  c.fillStyle = '#4fb3e8'; c.fillRect(0, 196, 760, 140);
+  c.fillStyle = '#f5dca0'; c.beginPath();
+  c.moveTo(0, 330); c.quadraticCurveTo(200, 316, 380, 332); c.quadraticCurveTo(570, 348, 760, 328);
+  c.lineTo(760, 560); c.lineTo(0, 560); c.closePath(); c.fill();
+  c.strokeStyle = '#ffffff'; c.lineWidth = 5;                  // 물거품
+  c.beginPath();
+  c.moveTo(0, 330); c.quadraticCurveTo(200, 316, 380, 332); c.quadraticCurveTo(570, 348, 760, 328);
+  c.stroke();
+  // 수건
+  rr(c, 90, 400, 200, 110, 10, '#ff7a8a');
+  rr(c, 90, 400, 24, 110, 6, '#ffffff');
+  rr(c, 266, 400, 24, 110, 6, '#ffffff');
+  // 모래성
+  rr(c, 470, 380, 150, 100, 6, '#e8c27a');
+  rr(c, 456, 336, 44, 64, 4, '#e8c27a');
+  rr(c, 590, 336, 44, 64, 4, '#e8c27a');
+  for (const x of [456, 476, 590, 610]) rr(c, x, 324, 14, 16, 2, '#e8c27a');
+  poly(c, [[574, 480], [574, 450], [590, 438], [606, 450], [606, 480]], '#c99a4e');
+  // 비치볼
+  disc(c, 680, 470, 30, '#ffffff');
+  c.fillStyle = '#ff6b6b'; c.beginPath(); c.moveTo(680, 470); c.arc(680, 470, 30, -1.2, 0.2); c.fill();
+  c.fillStyle = '#4a90ff'; c.beginPath(); c.moveTo(680, 470); c.arc(680, 470, 30, 1.9, 3.3); c.fill();
+  // 조개
+  ell(c, 320, 400, 14, 10, '#ffc2a8');
+  ell(c, 450, 372, 12, 8, '#ffd9b8');
+}
+
+/* ── 장면 8: 부엌 (6개) ─────────────────────────────────── */
+function drawKitchen(c) {
+  c.fillStyle = '#fde9c9'; c.fillRect(0, 0, 760, 560);
+  // 창문
+  rr(c, 70, 40, 200, 140, 10, '#ffffff');
+  rr(c, 82, 52, 176, 116, 6, '#bfe6ff');
+  c.fillStyle = '#ffffff'; c.fillRect(166, 52, 8, 116); c.fillRect(82, 106, 176, 8);
+  // 찬장
+  rr(c, 330, 30, 400, 140, 8, '#8fc6a0');
+  c.strokeStyle = '#6aa57e'; c.lineWidth = 4;
+  c.beginPath(); c.moveTo(530, 36); c.lineTo(530, 164); c.stroke();
+  disc(c, 516, 140, 6, '#6aa57e'); disc(c, 544, 140, 6, '#6aa57e');
+  // 조리대 + 아래 수납장
+  rr(c, 0, 300, 760, 26, 4, '#d9b48a');
+  c.fillStyle = '#f3a65a'; c.fillRect(0, 326, 760, 194);
+  c.strokeStyle = '#d4863a'; c.lineWidth = 4;
+  c.beginPath();
+  for (const x of [190, 380, 570]) { c.moveTo(x, 326); c.lineTo(x, 520); }
+  c.stroke();
+  for (const x of [176, 204, 366, 394, 556, 584]) disc(c, x, 350, 6, '#b8692a');
+  c.fillStyle = '#c98f5a'; c.fillRect(0, 520, 760, 40);
+  // 냄비
+  rr(c, 560, 220, 130, 80, 14, '#e05a4f');
+  rr(c, 546, 236, 18, 12, 4, '#b23a33'); rr(c, 686, 236, 18, 12, 4, '#b23a33');
+  rr(c, 552, 210, 146, 14, 6, '#b23a33');
+  // 도마
+  rr(c, 380, 276, 120, 22, 6, '#c98f5a');
+}
+
+/* ── 장면 9: 사막 (6개) ─────────────────────────────────── */
+function drawDesert(c) {
+  sky(c, '#ffe2a8', '#fff6dc', 300);
+  sun(c, 650, 86, 40);
+  // 피라미드
+  poly(c, [[420, 330], [560, 150], [700, 330]], '#d9a35a');
+  poly(c, [[560, 150], [700, 330], [600, 330]], '#c48a45');
+  ground(c, 300, '#f2c27a', 50);
+  // 선인장
+  rr(c, 132, 200, 64, 240, 30, '#5aa55a');
+  rr(c, 80, 250, 40, 90, 20, '#5aa55a');
+  rr(c, 100, 312, 40, 26, 10, '#5aa55a');
+  rr(c, 208, 230, 40, 80, 20, '#5aa55a');
+  rr(c, 190, 282, 36, 26, 10, '#5aa55a');
+  ground(c, 400, '#e9ad5e', -24);
+  // 돌멩이
+  ell(c, 400, 520, 26, 14, '#b9a58a');
+  ell(c, 690, 500, 20, 11, '#b9a58a');
+}
+
+/* ── 장면 10: 가을 숲 (6개) ─────────────────────────────── */
+function drawAutumn(c) {
+  sky(c, '#ffe9c7', '#fff8ec');
+  ground(c, 380, '#d99a4e', 20);
+  // 나무 줄기
+  rr(c, 128, 230, 44, 180, 10, '#8a5a3a');
+  rr(c, 538, 240, 44, 170, 10, '#8a5a3a');
+  rr(c, 348, 290, 24, 110, 8, '#8a5a3a');
+  // 잎
+  disc(c, 90, 230, 60, '#f39c3d'); disc(c, 220, 230, 64, '#f39c3d'); disc(c, 150, 180, 90, '#f39c3d');
+  disc(c, 500, 220, 60, '#e2563f'); disc(c, 630, 220, 64, '#e2563f'); disc(c, 560, 170, 95, '#e2563f');
+  disc(c, 360, 250, 62, '#f6c343');
+  // 낙엽 더미
+  ell(c, 250, 470, 110, 40, '#c9502f');
+  ell(c, 620, 480, 120, 44, '#f0b040');
+  // 떨어지는 잎
+  for (const [x, y, r, f] of [[300, 140, 0.6, '#f39c3d'], [460, 330, -0.5, '#e2563f'],
+                              [700, 360, 0.4, '#f6c343'], [60, 330, -0.3, '#e2563f']])
+    ell(c, x, y, 12, 6, f, r);
+}
+
+/* ── 장면 11: 내 방 (7개) ───────────────────────────────── */
+function drawRoom(c) {
+  c.fillStyle = '#d9ecff'; c.fillRect(0, 0, 760, 380);
+  c.fillStyle = '#e8c79a'; c.fillRect(0, 380, 760, 180);
+  // 액자
+  rr(c, 140, 60, 120, 90, 6, '#ffffff');
+  rr(c, 150, 70, 100, 70, 4, '#bfe8c3');
+  // 창문 + 커튼
+  rr(c, 420, 60, 170, 140, 10, '#ffffff');
+  rr(c, 432, 72, 146, 116, 6, '#a9dcff');
+  c.fillStyle = '#ffffff'; c.fillRect(501, 72, 8, 116); c.fillRect(432, 126, 146, 8);
+  rr(c, 395, 50, 40, 170, 8, '#ffd36b'); rr(c, 575, 50, 40, 170, 8, '#ffd36b');
+  // 침대
+  rr(c, 20, 190, 36, 210, 10, '#a77a52');
+  rr(c, 30, 300, 300, 100, 12, '#a77a52');
+  rr(c, 40, 260, 290, 90, 16, '#7fb5e8');
+  ell(c, 100, 262, 50, 24, '#ffffff');
+  // 서랍장
+  rr(c, 630, 180, 120, 220, 8, '#f6a5c0');
+  c.strokeStyle = '#d97f9e'; c.lineWidth = 3;
+  c.beginPath(); c.moveTo(636, 253); c.lineTo(744, 253); c.moveTo(636, 326); c.lineTo(744, 326); c.stroke();
+  for (const y of [188, 260, 333]) rr(c, 675, y, 30, 6, 3, '#d97f9e');
+  // 깔개 · 공
+  ell(c, 380, 480, 200, 56, '#ffb3c1');
+  disc(c, 600, 420, 24, '#ff6b6b');
+  disc(c, 592, 412, 7, '#ff9a9a');
+}
+
+/* ── 장면 12: 우주 (7개) ────────────────────────────────── */
+function drawSpace(c) {
+  c.fillStyle = '#22285a'; c.fillRect(0, 0, 760, 560);
+  for (const [x, y, r] of [[40, 40, 3], [120, 120, 2], [240, 60, 3], [520, 40, 2], [720, 60, 3],
+                           [380, 220, 2], [700, 300, 2], [560, 330, 3], [40, 200, 2], [330, 520, 3],
+                           [740, 540, 2], [470, 180, 2]])
+    disc(c, x, y, r, '#fff4c2');
+  // 큰 행성
+  disc(c, 170, 400, 150, '#f08a5d');
+  for (const [x, y, r] of [[230, 300, 16], [80, 470, 20], [280, 390, 12]]) disc(c, x, y, r, '#d8714a');
+  // 파란 행성
+  disc(c, 590, 160, 90, '#7ec8e3');
+  for (const [x, y, r] of [[645, 110, 14], [540, 205, 12]]) disc(c, x, y, r, '#5fb0cf');
+  // 달
+  disc(c, 370, 90, 52, '#d8d8e8');
+  // 로켓
+  poly(c, [[430, 420], [400, 480], [430, 470]], '#e05a4f');
+  poly(c, [[510, 420], [540, 480], [510, 470]], '#e05a4f');
+  poly(c, [[448, 470], [470, 520], [492, 470]], '#ffb347');
+  rr(c, 430, 290, 80, 180, 40, '#f2f2f2');
+  disc(c, 470, 335, 18, '#7ec8e3');
+}
+
+/* ── 장면 13: 정글 (7개) ────────────────────────────────── */
+function drawJungle(c) {
+  c.fillStyle = '#d4f1c0'; c.fillRect(0, 0, 760, 560);
+  for (let x = 0; x <= 770; x += 110) disc(c, x, 40, 90, '#7cc964');
+  ground(c, 420, '#6fb04a', 10);
+  ell(c, 380, 550, 420, 45, '#5ab4d6');
+  // 나무
+  rr(c, 560, 150, 60, 290, 14, '#8a5a3a');
+  // 덩굴
+  c.strokeStyle = '#4f9a3c'; c.lineWidth = 5; c.lineCap = 'round';
+  for (const x0 of [490, 720]) {
+    c.beginPath(); c.moveTo(x0, 100);
+    for (let y = 100; y < 300; y += 40) c.quadraticCurveTo(x0 + ((y / 40) % 2 ? 10 : -10), y + 20, x0, y + 40);
+    c.stroke();
+  }
+  // 큰 잎
+  ell(c, 140, 300, 120, 46, '#3f9a4a', -0.5);
+  ell(c, 260, 250, 110, 40, '#3f9a4a', 0.6);
+  ell(c, 690, 380, 90, 34, '#2f8a40', -0.4);
+  // 꽃
+  for (const [x, y] of [[90, 440], [330, 430], [700, 450]]) {
+    for (let k = 0; k < 5; k++) disc(c, x + Math.cos(k * 1.257) * 10, y + Math.sin(k * 1.257) * 10, 8, '#ff5e6c');
+    disc(c, x, y, 5, '#ffd23f');
+  }
+}
+
+/* ── 장면 14: 성 (8개) ──────────────────────────────────── */
+function drawCastle(c) {
+  sky(c, '#c9e6ff', '#f0f8ff');
+  cloud(c, 380, 60, 1);
+  ground(c, 420, '#8fcf6c', 20);
+  c.fillStyle = '#6bb7e0'; c.fillRect(0, 490, 760, 70);
+  // 가운데 벽 + 톱니
+  rr(c, 170, 220, 420, 250, 0, '#c9c3d6');
+  for (let x = 230; x < 530; x += 50) rr(c, x, 196, 30, 28, 2, '#c9c3d6');
+  rr(c, 365, 236, 30, 40, 15, '#5b5170');
+  // 탑
+  for (const x of [120, 530]) {
+    rr(c, x, 150, 110, 320, 0, '#b8b1c9');
+    poly(c, [[x - 10, 155], [x + 55, 50], [x + 120, 155]], '#5a7fd6');
+    c.strokeStyle = '#7a6a5a'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(x + 55, 50); c.lineTo(x + 55, 22); c.stroke();
+    poly(c, [[x + 55, 22], [x + 82, 30], [x + 55, 38]], '#ff6b6b');
+  }
+  rr(c, 160, 320, 30, 40, 15, '#5b5170');
+  rr(c, 570, 260, 30, 40, 15, '#5b5170');
+  // 성문 + 다리
+  c.fillStyle = '#6b4a32'; c.beginPath();
+  c.moveTo(330, 470); c.lineTo(330, 390); c.arc(380, 390, 50, Math.PI, 0); c.lineTo(430, 470); c.closePath(); c.fill();
+  c.fillStyle = '#8a6a4a'; c.fillRect(330, 470, 100, 90);
+}
+
+/* ── 장면 15: 남극 (8개) ────────────────────────────────── */
+function penguin(c, x, y) {
+  ell(c, x, y, 22, 32, '#2a2f3a');
+  ell(c, x, y + 6, 15, 24, '#ffffff');
+  disc(c, x - 6, y - 16, 3, '#2a2f3a'); disc(c, x + 6, y - 16, 3, '#2a2f3a');
+  poly(c, [[x - 5, y - 10], [x + 5, y - 10], [x, y - 3]], '#ff9f43');
+  ell(c, x - 9, y + 32, 8, 4, '#ff9f43'); ell(c, x + 9, y + 32, 8, 4, '#ff9f43');
+}
+function drawPolar(c) {
+  sky(c, '#bfe3ff', '#eef8ff', 300);
+  c.fillStyle = '#3f8fd0'; c.fillRect(0, 300, 760, 260);
+  // 빙산 둘
+  poly(c, [[0, 300], [40, 140], [120, 90], [200, 160], [260, 300]], '#eef6fc');
+  poly(c, [[120, 90], [200, 160], [260, 300], [150, 300]], '#d3e6f4');
+  poly(c, [[520, 300], [580, 170], [660, 120], [740, 200], [780, 300]], '#eef6fc');
+  poly(c, [[660, 120], [740, 200], [780, 300], [680, 300]], '#d3e6f4');
+  // 물결
+  c.strokeStyle = '#6aaee0'; c.lineWidth = 4; c.lineCap = 'round';
+  for (const [x, y] of [[300, 340], [460, 360], [240, 410]]) {
+    c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 15, y - 8, x + 30, y); c.stroke();
+  }
+  // 얼음판 + 펭귄
+  ell(c, 380, 470, 240, 60, '#f4f9fd');
+  penguin(c, 380, 430);
+}
+
 const SCENES = {
   forest: { name: '숲속',       draw: drawForest },
   sea:    { name: '바닷속',     draw: drawSea },
   camp:   { name: '밤 캠핑',    draw: drawCamp },
   garden: { name: '꽃밭',       draw: drawGarden },
-  snow:   { name: '눈 마을',     draw: drawSnow }
+  snow:   { name: '눈 마을',     draw: drawSnow },
+  farm:    { name: '농장',   draw: drawFarm },
+  beach:   { name: '바닷가', draw: drawBeach },
+  kitchen: { name: '부엌',   draw: drawKitchen },
+  desert:  { name: '사막',   draw: drawDesert },
+  autumn:  { name: '가을 숲', draw: drawAutumn },
+  room:    { name: '내 방',   draw: drawRoom },
+  space:   { name: '우주',   draw: drawSpace },
+  jungle:  { name: '정글',   draw: drawJungle },
+  castle:  { name: '성',     draw: drawCastle },
+  polar:   { name: '남극',   draw: drawPolar }
 };
 
-/* 문제 5개. items 의 fill/ink 가 곧 "얼마나 묻혔나" 다.
+/* 문제 15개. items 의 fill/ink 가 곧 "얼마나 묻혔나" 다.
    bg 는 그 물건이 앉은 자리의 바탕색 — 자가 점검이 숨김 색과 비교한다
    (fill 이 null 인 물건은 바탕이 그라데이션이라 잴 수 없어 뺀다). */
 export const LEVELS = [
@@ -299,7 +576,7 @@ export const LEVELS = [
     { kind: 'bone',   x: 690, y: 520, s: 68, rot: 0.5,  fill: '#41704f', ink: '#6f9e79', bg: '#3c6a4a' }
   ] },
   { id: 'h4', scene: 'garden', hard: 2, items: [
-    { kind: 'spoon',   x: 202, y: 322, s: 62, rot: 0,    fill: '#ffffff', ink: '#c8c0b0', bg: '#ffffff' },
+    { kind: 'spoon',   x: 202, y: 322, s: 62, rot: 0,    fill: '#ffffff', ink: '#c8c0b0', bg: '#ffffff', narrow: true },
     { kind: 'glasses', x: 562, y: 92,  s: 70, rot: 0.15, fill: '#ffffff', ink: '#b8cfe0', bg: '#ffffff' },
     { kind: 'hat',     x: 118, y: 418, s: 62, rot: -0.5, fill: '#55ad5f', ink: '#2f7a3c', bg: '#4fa85a' },
     { kind: 'book',    x: 530, y: 500, s: 62, rot: 0.3,  fill: '#e9d3a4', ink: '#b59a5f', bg: '#e6cf9e' },
@@ -311,6 +588,92 @@ export const LEVELS = [
     { kind: 'butterfly', x: 88,  y: 358, s: 56, rot: 0.5,  fill: '#43825a', ink: '#2a5c3d', bg: '#3f7d56' },
     { kind: 'balloon',   x: 330, y: 150, s: 58, rot: -0.4, fill: null,      ink: '#f4f9fe' },
     { kind: 'mushroom',  x: 640, y: 470, s: 56, rot: -0.25, fill: '#f7fbff', ink: '#d0dceb', bg: '#f7fbff' }
+  ] },
+  /* ── 더 어려움: 5 → 8개 ── */
+  { id: 'h6', scene: 'farm', hard: 3, items: [
+    { kind: 'bone',    x: 630, y: 240, s: 56, rot: -0.3, fill: '#dd5a55', ink: '#a93a37', bg: '#d9534f' },
+    { kind: 'key',     x: 468, y: 340, s: 54, rot: 0.5,  fill: '#d6514d', ink: '#a03632', bg: '#d9534f' },
+    { kind: 'banana',  x: 160, y: 430, s: 56, rot: 0.2,  fill: '#f4cd55', ink: '#c49a22', bg: '#f2c94c' },
+    { kind: 'spoon',   x: 330, y: 505, s: 50, rot: 1.35, fill: '#80c7ec', ink: '#4a97c4', bg: '#7cc4ea' },
+    { kind: 'balloon', x: 240, y: 132, s: 56, rot: -0.2, fill: null,      ink: '#a9d3ee' }
+  ] },
+  { id: 'h7', scene: 'beach', hard: 3, items: [
+    { kind: 'book',     x: 190, y: 455, s: 54, rot: -0.2, fill: '#ff7f8e', ink: '#d9506a', bg: '#ff7a8a' },
+    { kind: 'cup',      x: 520, y: 430, s: 52, rot: 0.25, fill: '#ebc580', ink: '#b88f45', bg: '#e8c27a' },
+    { kind: 'umbrella', x: 300, y: 262, s: 54, rot: 0.3,  fill: '#53b6e9', ink: '#2f8cc4', bg: '#4fb3e8' },
+    { kind: 'star',     x: 200, y: 100, s: 54, rot: 0.2,  fill: null,      ink: '#e6f6ff' },
+    { kind: 'sock',     x: 380, y: 505, s: 52, rot: -0.4, fill: '#f7dfa6', ink: '#c9a75e', bg: '#f5dca0' }
+  ] },
+  { id: 'h8', scene: 'kitchen', hard: 3, items: [
+    { kind: 'pencil',  x: 425, y: 100, s: 52, rot: 0.3,  fill: '#93c9a3', ink: '#5e9a70', bg: '#8fc6a0' },
+    { kind: 'candy',   x: 630, y: 96,  s: 50, rot: 0.4,  fill: '#93c9a3', ink: '#5e9a70', bg: '#8fc6a0' },
+    { kind: 'heart',   x: 625, y: 262, s: 46, rot: 0.2,  fill: '#e3605a', ink: '#b23a33', bg: '#e05a4f' },
+    { kind: 'glasses', x: 190, y: 240, s: 52, rot: -0.15, fill: '#fdeccf', ink: '#d4b48a', bg: '#fde9c9' },
+    { kind: 'apple',   x: 95,  y: 440, s: 52, rot: 0.3,  fill: '#f5aa60', ink: '#c97a2e', bg: '#f3a65a' },
+    { kind: 'bell',    x: 475, y: 450, s: 50, rot: -0.3, fill: '#f5aa60', ink: '#c97a2e', bg: '#f3a65a' }
+  ] },
+  { id: 'h9', scene: 'desert', hard: 3, items: [
+    { kind: 'carrot', x: 164, y: 330, s: 48, rot: 0.1,  fill: '#5ea95e', ink: '#3a7a3c', bg: '#5aa55a' },
+    { kind: 'bone',   x: 310, y: 335, s: 50, rot: -0.2, fill: '#f4c680', ink: '#c9964a', bg: '#f2c27a' },
+    { kind: 'key',    x: 548, y: 238, s: 44, rot: -0.5, fill: '#dca85f', ink: '#a87532', bg: '#d9a35a' },
+    { kind: 'spoon',  x: 180, y: 490, s: 50, rot: -0.9, fill: '#ecb266', ink: '#b77a2c', bg: '#e9ad5e' },
+    { kind: 'hat',    x: 560, y: 470, s: 50, rot: 0.3,  fill: '#ecb266', ink: '#b77a2c', bg: '#e9ad5e' },
+    { kind: 'moon',   x: 330, y: 120, s: 54, rot: 0.3,  fill: null,      ink: '#f3cf86' }
+  ] },
+  { id: 'h10', scene: 'autumn', hard: 3, items: [
+    { kind: 'apple',     x: 150, y: 160, s: 50, rot: 0.3,  fill: '#f5a145', ink: '#c4701e', bg: '#f39c3d' },
+    { kind: 'umbrella',  x: 565, y: 160, s: 50, rot: -0.3, fill: '#e55d47', ink: '#a8331f', bg: '#e2563f' },
+    { kind: 'bell',      x: 360, y: 245, s: 46, rot: 0.2,  fill: '#f7c84d', ink: '#c99a1c', bg: '#f6c343' },
+    { kind: 'sock',      x: 440, y: 440, s: 48, rot: 0.5,  fill: '#dc9f55', ink: '#a86c26', bg: '#d99a4e' },
+    { kind: 'bone',      x: 250, y: 470, s: 50, rot: 0.1,  fill: '#cc5634', ink: '#94351b', bg: '#c9502f' },
+    { kind: 'butterfly', x: 360, y: 80,  s: 50, rot: 0.2,  fill: null,      ink: '#ecc996' }
+  ] },
+  { id: 'h11', scene: 'room', hard: 3, items: [
+    { kind: 'balloon',  x: 330, y: 130, s: 50, rot: 0.2,  fill: '#dcedff', ink: '#a8c8e6', bg: '#d9ecff' },
+    { kind: 'fish',     x: 195, y: 305, s: 48, rot: 0.1,  fill: '#83b8ea', ink: '#4f88c0', bg: '#7fb5e8' },
+    { kind: 'mushroom', x: 200, y: 105, s: 44, rot: 0.2,  fill: '#c3eac7', ink: '#8cc096', bg: '#bfe8c3' },
+    { kind: 'key',      x: 690, y: 292, s: 46, rot: 0.2,  fill: '#f7a9c3', ink: '#c9708f', bg: '#f6a5c0' },
+    { kind: 'star',     x: 400, y: 480, s: 50, rot: 0.3,  fill: '#ffb8c5', ink: '#e57f95', bg: '#ffb3c1' },
+    { kind: 'sock',     x: 90,  y: 480, s: 48, rot: -0.3, fill: '#ebcb9f', ink: '#b9935e', bg: '#e8c79a' },
+    { kind: 'cup',      x: 700, y: 480, s: 48, rot: 0.2,  fill: '#ebcb9f', ink: '#b9935e', bg: '#e8c79a' }
+  ] },
+  { id: 'h12', scene: 'space', hard: 3, items: [
+    { kind: 'heart',  x: 300, y: 240, s: 46, rot: 0.3,  fill: '#262c60', ink: '#4c55a0', bg: '#22285a' },
+    { kind: 'apple',  x: 140, y: 380, s: 50, rot: -0.2, fill: '#f2905f', ink: '#c4623a', bg: '#f08a5d' },
+    { kind: 'ring',   x: 220, y: 470, s: 46, rot: 0.4,  fill: '#f2905f', ink: '#c4623a', bg: '#f08a5d' },
+    { kind: 'cup',    x: 590, y: 165, s: 48, rot: 0.2,  fill: '#82cbe5', ink: '#4f9cbc', bg: '#7ec8e3' },
+    { kind: 'pencil', x: 470, y: 400, s: 44, rot: 1.57, fill: '#f6f6f6', ink: '#c8c8d4', bg: '#f2f2f2' },
+    { kind: 'bell',   x: 370, y: 92,  s: 46, rot: -0.2, fill: '#dcdcec', ink: '#a8a8c0', bg: '#d8d8e8' },
+    { kind: 'banana', x: 680, y: 440, s: 48, rot: 0.5,  fill: '#262c60', ink: '#4c55a0', bg: '#22285a' }
+  ] },
+  { id: 'h13', scene: 'jungle', hard: 3, items: [
+    { kind: 'banana',    x: 140, y: 300, s: 46, rot: -0.5,  fill: '#43a04f', ink: '#2a7636', bg: '#3f9a4a' },
+    { kind: 'carrot',    x: 265, y: 250, s: 44, rot: -0.97, fill: '#43a04f', ink: '#2a7636', bg: '#3f9a4a' },
+    { kind: 'pencil',    x: 590, y: 330, s: 46, rot: 1.5,   fill: '#8f5f3e', ink: '#5e3a22', bg: '#8a5a3a' },
+    { kind: 'hat',       x: 330, y: 52,  s: 50, rot: 0.2,   fill: '#80cc68', ink: '#4f9a3c', bg: '#7cc964' },
+    { kind: 'sock',      x: 430, y: 455, s: 44, rot: 0.4,   fill: '#74b44f', ink: '#4a8030', bg: '#6fb04a' },
+    { kind: 'fish',      x: 250, y: 535, s: 44, rot: 0.1,   fill: '#5eb8d9', ink: '#2f86ab', bg: '#5ab4d6' },
+    { kind: 'butterfly', x: 410, y: 200, s: 48, rot: -0.2,  fill: '#d8f3c5', ink: '#9ccc86', bg: '#d4f1c0' }
+  ] },
+  { id: 'h14', scene: 'castle', hard: 3, items: [
+    { kind: 'key',      x: 280, y: 300, s: 44, rot: 0.3,  fill: '#ccc6d9', ink: '#9a93ad', bg: '#c9c3d6' },
+    { kind: 'spoon',    x: 470, y: 330, s: 44, rot: -1.1, fill: '#ccc6d9', ink: '#9a93ad', bg: '#c9c3d6' },
+    { kind: 'bone',     x: 270, y: 420, s: 44, rot: 0.1,  fill: '#ccc6d9', ink: '#9a93ad', bg: '#c9c3d6' },
+    { kind: 'candy',    x: 175, y: 240, s: 42, rot: 0.5,  fill: '#bbb4cc', ink: '#8d86a3', bg: '#b8b1c9' },
+    { kind: 'bell',     x: 585, y: 380, s: 44, rot: -0.2, fill: '#bbb4cc', ink: '#8d86a3', bg: '#b8b1c9' },
+    { kind: 'heart',    x: 175, y: 122, s: 40, rot: 0.1,  fill: '#5e83d9', ink: '#3a5aa8', bg: '#5a7fd6' },
+    { kind: 'mushroom', x: 690, y: 455, s: 44, rot: 0.2,  fill: '#93d170', ink: '#5e9c40', bg: '#8fcf6c' },
+    { kind: 'sock',     x: 150, y: 525, s: 44, rot: 0.6,  fill: '#70bbe2', ink: '#3f8ab5', bg: '#6bb7e0' }
+  ] },
+  { id: 'h15', scene: 'polar', hard: 3, items: [
+    { kind: 'star',     x: 80,  y: 225, s: 44, rot: 0.2,  fill: '#f0f7fd', ink: '#b8d2e6', bg: '#eef6fc' },
+    { kind: 'apple',    x: 195, y: 250, s: 42, rot: -0.3, fill: '#d6e8f5', ink: '#9fbfd8', bg: '#d3e6f4' },
+    { kind: 'glasses',  x: 605, y: 245, s: 46, rot: 0.2,  fill: '#f0f7fd', ink: '#b8d2e6', bg: '#eef6fc' },
+    { kind: 'umbrella', x: 90,  y: 400, s: 46, rot: -0.3, fill: '#4393d3', ink: '#2a6aa5', bg: '#3f8fd0' },
+    { kind: 'balloon',  x: 690, y: 410, s: 46, rot: 0.2,  fill: '#4393d3', ink: '#2a6aa5', bg: '#3f8fd0' },
+    { kind: 'cup',      x: 290, y: 475, s: 44, rot: 0.2,  fill: '#f6fafd', ink: '#c2d6e6', bg: '#f4f9fd' },
+    { kind: 'book',     x: 480, y: 480, s: 44, rot: -0.2, fill: '#f6fafd', ink: '#c2d6e6', bg: '#f4f9fd' },
+    { kind: 'moon',     x: 380, y: 110, s: 48, rot: 0.3,  fill: null,      ink: '#a9d0ee' }
   ] }
 ].map(L => ({ ...L, name: SCENES[L.scene].name }));
 
