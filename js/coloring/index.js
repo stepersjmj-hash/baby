@@ -27,7 +27,7 @@ import { sfx, voice, say } from '../core/audio.js';
 import { enColor } from '../core/english.js';
 import { works, drafts, linework } from '../core/store.js';
 import { loggedIn, syncNow } from '../core/sync.js';
-import { imageToLineArt } from './photopage.js';
+import { imageToSketch } from './sketchpage.js';
 import { toolIcon } from '../core/icons.js';
 
 const DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -108,8 +108,8 @@ export function initColoring({ toast, goHome }) {
      기기 이모지로 나와서, 되돌리기 재생 때 다른 그림으로 바뀐다 (core/emoji.js). */
   preloadEmoji([...STICKERS, ...FLOWERS]);
 
-  /* 내 밑그림 (투명 선화 PNG — linework 저장소). 사진에서 외곽선을 딴 것(📷)과
-     부모가 넣은 도안(✏️, kind:'sketch')이 같은 저장소에 있다 — 계정 동기화(core/sync.js)를
+  /* 내 밑그림 (투명 선화 PNG — linework 저장소). 부모가 넣은 도안(✏️, kind:'sketch')과
+     예전에 사진에서 외곽선을 따 넣은 것(📷 — 지금은 안 만든다)이 같은 저장소에 있다 — 계정 동기화(core/sync.js)를
      타서 로그인하면 기기끼리 따라간다. draw 가 이미지를 그리는 것 말고는 기본 밑그림과
      똑같이 취급된다 — 물감통 벽도 그대로 잡힌다.
      (예전엔 도안을 집 NAS sketch 폴더에서 읽었다 — git 히스토리의 naspages.js) */
@@ -597,8 +597,8 @@ export function initColoring({ toast, goHome }) {
     if (en) say(en, 'en-US');
   }
 
-  /* ── 내 사진 밑그림 ───────────────────────────────────── */
-  /** 저장된 외곽선들을 읽어 페이지 목록을 맞춘다 */
+  /* ── 내 밑그림 (도안 · 예전 사진) ─────────────────────── */
+  /** 저장된 선화들을 읽어 페이지 목록을 맞춘다 */
   async function refreshLinework() {
     let items = [];
     try { items = await linework.all(); } catch { /* 저장소를 못 열면 기본 그림만 */ }
@@ -623,10 +623,9 @@ export function initColoring({ toast, goHome }) {
                ...ok.filter(r => r.kind !== 'sketch').map(r => mk(r, '내 사진'))];
   }
 
-  /* 🖼️ 그림 추가 — 버튼 하나. 고른 그림이 선 그림(도안)이면 밝기를 잉크로 바꾸고,
-     사진이면 외곽선을 딴다 — 어느 쪽인지는 photopage.js 의 imageToLineArt 가 가른다.
-     (예전엔 ✏️ 도안 추가 · 📷 사진 추가 두 버튼이었는데, 부모가 차이를 몰라 합쳤다)
-     둘 다 linework 저장소에 들어가 계정으로 동기화된다 — 도안은 kind:'sketch' */
+  /* 🖼️ 그림 추가 — 미리 만든 도안(선 그림)을 넣는다. 밝기를 잉크로 바꿀 뿐이다
+     (sketchpage.js). 사진 → 외곽선 변환은 뺐다 — 예전에 그렇게 넣은 "내 사진" 카드는
+     그대로 보이고 지울 수 있다. linework 저장소에 kind:'sketch' 로 들어가 계정으로 동기화된다 */
   const addInput = document.createElement('input');
   addInput.type = 'file';
   addInput.accept = 'image/*';
@@ -636,14 +635,14 @@ export function initColoring({ toast, goHome }) {
     addInput.value = '';
     if (!files.length) return;
     toast('그림을 넣는 중… ✏️', 60000);
-    let firstId = null, n = 0, lastKind = null;
+    let firstId = null, n = 0;
     for (const f of files) {
       try {
-        const { blob, kind } = await imageToLineArt(f);
+        const blob = await imageToSketch(f);
         if (!blob) continue;
-        const id = await linework.add(blob, kind === 'sketch' ? { kind } : {});
+        const id = await linework.add(blob, { kind: 'sketch' });
         if (firstId == null) firstId = id;
-        n++; lastKind = kind;
+        n++;
       } catch { /* 한 장이 깨져도 나머지는 계속 */ }
     }
     await refreshLinework();
@@ -651,7 +650,7 @@ export function initColoring({ toast, goHome }) {
     if (firstId == null) { toast('그림을 넣지 못했어요'); return; }
     $('sheet-pages').hidden = true;
     openPage('lw' + firstId);
-    const done = n > 1 ? `그림 ${n}장을 넣었어요!` : lastKind === 'sketch' ? '도안이 생겼어요! ✏️' : '사진 밑그림이 생겼어요! 📷';
+    const done = n > 1 ? `도안 ${n}장을 넣었어요! ✏️` : '도안이 생겼어요! ✏️';
     // 계정에 바로 올린다 (저장소 변경으로 3초 뒤에 도는 걸 당긴다).
     // 로그인 안 했으면 이 기기에만 있다는 걸 알려 준다 — 부모가 "계정에 저장" 을 기대하고 넣는다
     if (!loggedIn()) { toast(done + ' 이 기기에만 저장했어요 — 설정에서 구글 로그인하면 계정에 올라가요', 4500); return; }
@@ -697,7 +696,7 @@ export function initColoring({ toast, goHome }) {
     }
     return card;
   }
-  /** 🖼️ 그림 추가 — 도안(선 그림)이든 사진이든 (앱이 가른다) */
+  /** 🖼️ 그림 추가 — 미리 만든 도안 */
   function addCard(cls, html) {
     const add = document.createElement('button');
     add.type = 'button';
@@ -837,7 +836,7 @@ export function initColoring({ toast, goHome }) {
     /** 색칠 화면을 열 때 호출 — 그림을 무작위로 하나 펼쳐 준다.
         같은 그림이 연달아 나오지 않게 직전 그림만 피한다.
         그리다 만 그림(draft)은 페이지별로 저장돼 있어 잃지 않는다.
-        내 밑그림(도안·사진)은 🖼️ 그림 추가로 넣는다 — 무작위 뽑기에도 섞인다.
+        내 밑그림(도안)은 🖼️ 그림 추가로 넣는다 — 무작위 뽑기에도 섞인다.
         왼쪽 미리보기에서 위아래로 스크롤해 골라도 된다. */
     enter() {
       refreshLinework().catch(() => {}).then(() => {
