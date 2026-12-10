@@ -224,16 +224,48 @@ export function traceEdges(img) {
   return art;
 }
 
-/** 파일 → 외곽선 PNG Blob */
-export async function photoToLineArt(file) {
+async function loadFile(file) {
   const url = URL.createObjectURL(file);
   try {
-    const img = await new Promise((res, rej) => {
+    return await new Promise((res, rej) => {
       const i = new Image();
       i.onload = () => res(i); i.onerror = rej;
       i.src = url;
     });
-    const art = traceEdges(img);
-    return await new Promise(res => art.toBlob(res, 'image/png'));
   } finally { URL.revokeObjectURL(url); }
+}
+
+/** 파일 → 외곽선 PNG Blob */
+export async function photoToLineArt(file) {
+  const art = traceEdges(await loadFile(file));
+  return await new Promise(res => art.toBlob(res, 'image/png'));
+}
+
+/* ── 도안(흰 바탕 검은 선 그림) → 투명 선화 ──────────────────
+   사진과 달리 이미 선 그림이라 외곽선을 딸 필요가 없다 — 밝기를 잉크 알파로
+   바꾸기만 한다 (예전 NAS 도안 생성기 make-sketch.mjs 와 같은 변환).
+   2000×1400(밑그림 좌표계의 두 배) 종이 가운데에 비율을 지켜 앉힌다 —
+   남는 자리는 투명. 가로형 도안이 가장 크게 앉는다. */
+const SK_W = 2000, SK_H = 1400;
+export async function sketchToLineArt(file) {
+  const img = await loadFile(file);
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+  const k = Math.min(SK_W / iw, SK_H / ih);
+  const tw = Math.max(1, Math.round(iw * k)), th = Math.max(1, Math.round(ih * k));
+  const cv = document.createElement('canvas');
+  cv.width = SK_W; cv.height = SK_H;
+  const c = cv.getContext('2d', { willReadFrequently: true });
+  c.fillStyle = '#fff'; c.fillRect(0, 0, SK_W, SK_H);      // 투명 원본은 흰 바탕에 얹은 셈으로
+  c.imageSmoothingQuality = 'high';
+  c.drawImage(img, (SK_W - tw) >> 1, (SK_H - th) >> 1, tw, th);
+  const im = c.getImageData(0, 0, SK_W, SK_H), d = im.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    // 어두울수록 진한 잉크. 120 아래는 꽉 찬 선(물감통 벽 알파 150 을 넉넉히 넘는다),
+    // 200 위는 종이. 사이는 안티에일리어싱을 살리는 경사.
+    d[i] = 0x24; d[i + 1] = 0x1f; d[i + 2] = 0x1a;
+    d[i + 3] = lum >= 200 ? 0 : lum <= 120 ? 255 : Math.round((200 - lum) / 80 * 255);
+  }
+  c.putImageData(im, 0, 0);
+  return await new Promise(res => cv.toBlob(res, 'image/png'));
 }

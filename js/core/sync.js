@@ -292,7 +292,8 @@ async function mergeFiles(R, res, progress) {
           res.stores.add(s);
         } else if (!F || F.del) {                                    // 처음 올린다
           progress('올리는 중');
-          const meta = s === 'works' ? { pageId: L.pageId } : {};
+          // 받는 쪽이 그대로 되살릴 덧붙임 — 완성작의 그림 id · 내 밑그림이 도안인지(kind:'sketch')
+          const meta = s === 'works' ? { pageId: L.pageId } : s === 'linework' && L.kind ? { kind: L.kind } : {};
           R.files[k] = { id: await upload(fname(k), L.blob, L.blob.type || MIME[s]), at: lat, meta };
           dirty = true;
         } else if (s === 'drafts' && lat > (F.at || 0)) {            // 이 기기에서 더 그렸다

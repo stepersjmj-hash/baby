@@ -26,8 +26,8 @@ import { floodFill, alphaMask, hexToRgba } from './fill.js';
 import { sfx, voice, say } from '../core/audio.js';
 import { enColor } from '../core/english.js';
 import { works, drafts, linework } from '../core/store.js';
-import { photoToLineArt } from './photopage.js';
-import { refreshSketch } from './naspages.js';
+import { loggedIn, syncNow } from '../core/sync.js';
+import { photoToLineArt, sketchToLineArt } from './photopage.js';
 import { toolIcon } from '../core/icons.js';
 
 const DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -108,12 +108,14 @@ export function initColoring({ toast, goHome }) {
      기기 이모지로 나와서, 되돌리기 재생 때 다른 그림으로 바뀐다 (core/emoji.js). */
   preloadEmoji([...STICKERS, ...FLOWERS]);
 
-  /* 내 사진 밑그림 (외곽선 PNG). draw 가 이미지를 그리는 것 말고는
-     기본 밑그림과 똑같이 취급된다 — 물감통 벽도 그대로 잡힌다 */
-  let photoPages = [];
-  let sketchPages = [];              // NAS sketch 폴더의 도안 (naspages.js)
+  /* 내 밑그림 (투명 선화 PNG — linework 저장소). 사진에서 외곽선을 딴 것(📷)과
+     부모가 넣은 도안(✏️, kind:'sketch')이 같은 저장소에 있다 — 계정 동기화(core/sync.js)를
+     타서 로그인하면 기기끼리 따라간다. draw 가 이미지를 그리는 것 말고는 기본 밑그림과
+     똑같이 취급된다 — 물감통 벽도 그대로 잡힌다.
+     (예전엔 도안을 집 NAS sketch 폴더에서 읽었다 — git 히스토리의 naspages.js) */
+  let myPages = [];
   const lwImgs = new Map();          // linework id → { img, url }
-  const allPages = () => [...PAGES, ...sketchPages, ...photoPages];
+  const allPages = () => [...PAGES, ...myPages];
 
   let recs = [];
   let redo = [];
@@ -597,46 +599,61 @@ export function initColoring({ toast, goHome }) {
     }
     for (const [id, e] of lwImgs)              // 지워진 것 정리
       if (!items.some(r => r.id === id)) { URL.revokeObjectURL(e.url); lwImgs.delete(id); }
-    photoPages = items.filter(r => lwImgs.has(r.id)).map(rec => ({
-      id: 'lw' + rec.id, lw: rec.id, name: '내 사진',
+    const ok = items.filter(r => lwImgs.has(r.id));
+    const mk = (rec, name) => ({
+      id: 'lw' + rec.id, lw: rec.id, sketch: rec.kind === 'sketch', name,
       draw: (c) => c.drawImage(lwImgs.get(rec.id).img, 0, 0, 1000, 700)
-    }));
+    });
+    // 도안이 먼저(넣은 순서대로 번호), 사진 밑그림이 뒤
+    myPages = [...ok.filter(r => r.kind === 'sketch').map((r, i) => mk(r, '도안 ' + (i + 1))),
+               ...ok.filter(r => r.kind !== 'sketch').map(r => mk(r, '내 사진'))];
   }
 
-  const fileInput = document.createElement('input');
-  fileInput.type = 'file';
-  fileInput.accept = 'image/*';
-  fileInput.multiple = true;
-  fileInput.addEventListener('change', async () => {
-    const files = [...fileInput.files];
-    fileInput.value = '';
-    if (!files.length) return;
-    toast('외곽선을 따는 중… ✏️');
-    let firstId = null;
-    for (const f of files) {
-      try {
-        const blob = await photoToLineArt(f);
-        if (blob) firstId = await linework.add(blob);
-      } catch { /* 한 장이 깨져도 나머지는 계속 */ }
-    }
-    await refreshLinework();
-    buildPageSheet();
-    if (firstId != null) {
-      toast('사진 밑그림이 생겼어요! 📷');
+  /* 📷 사진 → 외곽선을 딴다 · ✏️ 도안(흰 바탕 선 그림) → 밝기를 잉크로 바꾼다.
+     둘 다 linework 저장소에 들어가 계정으로 동기화된다 */
+  function filePicker(convert, extra, busy, done) {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.multiple = true;
+    input.addEventListener('change', async () => {
+      const files = [...input.files];
+      input.value = '';
+      if (!files.length) return;
+      toast(busy);
+      let firstId = null;
+      for (const f of files) {
+        try {
+          const blob = await convert(f);
+          if (blob) firstId = await linework.add(blob, extra);
+        } catch { /* 한 장이 깨져도 나머지는 계속 */ }
+      }
+      await refreshLinework();
+      buildPageSheet();
+      if (firstId == null) return;
       $('sheet-pages').hidden = true;
       openPage('lw' + firstId);
-    }
-  });
+      // 계정에 바로 올린다 (기다리지 않고 — 저장소 변경으로 3초 뒤에 도는 걸 당긴다).
+      // 로그인 안 했으면 이 기기에만 있다는 걸 알려 준다 — 부모가 "계정에 저장" 을 기대하고 넣는다
+      if (!loggedIn()) { toast('이 기기에만 저장했어요 — 설정에서 구글 로그인하면 계정에 올라가요', 4000); return; }
+      toast(done + ' 계정에 올리는 중… ☁️', 60000);
+      const ok = await syncNow();
+      toast(ok ? '계정에 저장했어요 ☁️' : '계정에 못 올렸어요 — 다음 동기화 때 다시 올려요', ok ? 1800 : 3500);
+    });
+    return input;
+  }
+  const photoInput = filePicker(photoToLineArt, {}, '외곽선을 따는 중… ✏️', '사진 밑그림이 생겼어요! 📷');
+  const sketchInput = filePicker(sketchToLineArt, { kind: 'sketch' }, '도안을 넣는 중… ✏️', '도안이 생겼어요! ✏️');
 
-  async function removeLinework(lwId) {
-    if (!window.confirm('이 사진 밑그림을 지울까요?')) return;
-    try { await linework.del(lwId); } catch { /* 못 지워도 그냥 둔다 */ }
-    drafts.del('lw' + lwId).catch(() => {});
+  async function removeLinework(p) {
+    if (!window.confirm(p.sketch ? `"${p.name}" 을 지울까요?` : '이 사진 밑그림을 지울까요?')) return;
+    try { await linework.del(p.lw); } catch { /* 못 지워도 그냥 둔다 */ }
+    drafts.del('lw' + p.lw).catch(() => {});
     await refreshLinework();
     buildPageSheet();
     sfx.clear();
-    toast('사진을 지웠어요');
-    if (page.lw === lwId) openPage(PAGES[0].id);
+    toast(p.sketch ? '도안을 지웠어요' : '사진을 지웠어요');
+    if (page.lw === p.lw) openPage(PAGES[0].id);
   }
 
   /* ── 그림 고르기 ──────────────────────────────────────── */
@@ -654,21 +671,23 @@ export function initColoring({ toast, goHome }) {
       nm.className = 'name'; nm.textContent = p.name;
       card.append(cv, nm);
       card.addEventListener('click', () => { $('sheet-pages').hidden = true; openPage(p.id); });
-      if (p.lw) {                                     // 사진 밑그림: 2초 길게 누르면 삭제
+      if (p.lw) {                                     // 내 밑그림(도안·사진): 2초 길게 누르면 삭제
         let t = 0;
-        card.addEventListener('pointerdown', () => { t = setTimeout(() => removeLinework(p.lw), 2000); });
+        card.addEventListener('pointerdown', () => { t = setTimeout(() => removeLinework(p), 2000); });
         for (const ev of ['pointerup', 'pointercancel', 'pointerleave'])
           card.addEventListener(ev, () => clearTimeout(t));
       }
       grid.appendChild(card);
     }
-    // 📷 사진 추가 — 사진을 고르면 외곽선만 따서 밑그림이 된다
-    const add = document.createElement('button');
-    add.type = 'button';
-    add.className = 'page-card add';
-    add.innerHTML = '<div class="big">📷</div><div class="name">사진 추가</div>';
-    add.addEventListener('click', () => { sfx.tap(); fileInput.click(); });
-    grid.appendChild(add);
+    // ✏️ 도안 추가 — 흰 바탕 선 그림(AI 생성·다운로드 도안) · 📷 사진 추가 — 외곽선만 딴다
+    for (const [ico, name, input] of [['✏️', '도안 추가', sketchInput], ['📷', '사진 추가', photoInput]]) {
+      const add = document.createElement('button');
+      add.type = 'button';
+      add.className = 'page-card add';
+      add.innerHTML = `<div class="big">${ico}</div><div class="name">${name}</div>`;
+      add.addEventListener('click', () => { sfx.tap(); input.click(); });
+      grid.appendChild(add);
+    }
   }
 
   async function openPage(id) {
@@ -752,13 +771,7 @@ export function initColoring({ toast, goHome }) {
         내 사진 밑그림은 그림 고르기 시트의 📷 로 추가한다 (예전의 "내 사진 색칠"
         카드는 이 화면과 같아서 뺐다 — 사진 밑그림도 무작위 뽑기에 섞인다). */
     enter() {
-      // NAS 도안은 1.2초까지만 기다린다 — NAS 가 꺼져 있거나 집 밖이어도
-      // 화면이 열리는 걸 막지 않는다. 늦게 도착한 목록은 뒤에서 마저 읽혀
-      // 다음 "다른 그림" 열기부터 나타난다.
-      const sketch = refreshSketch().then(p => { sketchPages = p; }).catch(() => {});
-      const jobs = [refreshLinework(),
-                    Promise.race([sketch, new Promise(r => setTimeout(r, 1200))])];
-      Promise.allSettled(jobs).then(() => {
+      refreshLinework().catch(() => {}).then(() => {
         const pool = allPages();
         const last = localStorage.getItem('lastPage');
         let pick = pool[(Math.random() * pool.length) | 0];

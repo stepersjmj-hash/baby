@@ -115,12 +115,12 @@ function show(name) {
 
 /* ── 토스트 ──────────────────────────────────────────────── */
 let toastTimer = 0;
-function toast(msg) {
+function toast(msg, ms = 1800) {
   const el = $('toast');
   el.textContent = msg;
   el.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.hidden = true; }, 1800);
+  toastTimer = setTimeout(() => { el.hidden = true; }, ms);
 }
 
 /* ── 홈 ──────────────────────────────────────────────────── */
