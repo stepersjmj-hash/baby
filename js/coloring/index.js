@@ -598,6 +598,18 @@ export function initColoring({ toast, goHome }) {
   }
 
   /* ── 내 밑그림 (도안 · 예전 사진) ─────────────────────── */
+  /* 내 그림 이름 — 팝업에서 꾹 눌러 바꾼 것만 { uid: 이름 } 으로 적는다. haichu.* 열쇠라
+     로그인하면 드라이브로 같이 맞춰진다 (linework 파일은 만들면 안 바뀌는 것으로 맞추므로
+     이름을 기록 안에 넣으면 다른 기기로 안 간다) */
+  const LW_NAMES = 'haichu.lwNames';
+  const lwNames = () => { try { return JSON.parse(localStorage.getItem(LW_NAMES)) || {}; } catch { return {}; } };
+  function setLwName(key, name) {
+    const m = lwNames();
+    if (name) m[key] = name; else delete m[key];
+    try { localStorage.setItem(LW_NAMES, JSON.stringify(m)); } catch { /* 못 적어도 이번 화면엔 보인다 */ }
+  }
+  /** 지우는 중(되돌리기를 기다리는) 밑그림 id — 목록에서는 바로 빠지고 3.5초 뒤 정말 지운다 */
+  const dying = new Set();
   /** 저장된 선화들을 읽어 페이지 목록을 맞춘다 */
   async function refreshLinework() {
     let items = [];
@@ -613,11 +625,15 @@ export function initColoring({ toast, goHome }) {
     }
     for (const [id, e] of lwImgs)              // 지워진 것 정리
       if (!items.some(r => r.id === id)) { URL.revokeObjectURL(e.url); lwImgs.delete(id); }
-    const ok = items.filter(r => lwImgs.has(r.id));
-    const mk = (rec, name) => ({
-      id: 'lw' + rec.id, lw: rec.id, sketch: rec.kind === 'sketch', name,
-      draw: (c) => c.drawImage(lwImgs.get(rec.id).img, 0, 0, 1000, 700)
-    });
+    const ok = items.filter(r => lwImgs.has(r.id) && !dying.has(r.id));
+    const names = lwNames();
+    const mk = (rec, defName) => {
+      const key = rec.uid || '#' + rec.id;
+      return {
+        id: 'lw' + rec.id, lw: rec.id, key, sketch: rec.kind === 'sketch', defName, name: names[key] || defName,
+        draw: (c) => c.drawImage(lwImgs.get(rec.id).img, 0, 0, 1000, 700)
+      };
+    };
     // 도안이 먼저(넣은 순서대로 번호), 사진 밑그림이 뒤
     myPages = [...ok.filter(r => r.kind === 'sketch').map((r, i) => mk(r, '도안 ' + (i + 1))),
                ...ok.filter(r => r.kind !== 'sketch').map(r => mk(r, '내 사진'))];
@@ -659,15 +675,30 @@ export function initColoring({ toast, goHome }) {
     toast(ok ? '계정에 저장했어요 ☁️' : '계정에 못 올렸어요 — 다음 동기화 때 다시 올려요', ok ? 1800 : 3500);
   });
 
+  /** 내 그림 ✕ — 확인창 없이 바로 목록에서 빼고(10c 2차) 3초 "되돌리기" 토스트를 띄운다.
+      정말 지우는 건(저장소·초안·이름 · 동기화 묘비) 되돌리기 시간이 지난 뒤다 */
   async function removeLinework(p) {
-    if (!window.confirm(p.sketch ? `"${p.name}" 을 지울까요?` : '이 사진 밑그림을 지울까요?')) return;
-    try { await linework.del(p.lw); } catch { /* 못 지워도 그냥 둔다 */ }
-    drafts.del('lw' + p.lw).catch(() => {});
+    if (dying.has(p.lw)) return;
+    dying.add(p.lw);
+    const t = setTimeout(async () => {
+      dying.delete(p.lw);
+      try { await linework.del(p.lw); } catch { /* 못 지워도 그냥 둔다 */ }
+      drafts.del('lw' + p.lw).catch(() => {});
+      setLwName(p.key, '');
+      await refreshLinework();
+      buildRail();
+    }, 3500);
     await refreshLinework();
     buildPageSheet();
     sfx.clear();
-    toast(p.sketch ? '도안을 지웠어요' : '사진을 지웠어요');
     if (page.lw === p.lw) openPage(PAGES[0].id);
+    toast(`"${p.name}" 을 지웠어요`, 3000, { label: '되돌리기', run: async () => {
+      clearTimeout(t);
+      dying.delete(p.lw);
+      await refreshLinework();
+      buildPageSheet();
+      sfx.tap();
+    } });
   }
 
   /* ── 그림 고르기 ──────────────────────────────────────── */
@@ -685,26 +716,9 @@ export function initColoring({ toast, goHome }) {
     card.append(cv);
     if (label) card.append(label);
     card.addEventListener('click', () => onPick(p));
-    if (p.lw) {                                       // 내 밑그림(도안·예전 사진): 2초 길게 누르면 삭제
-      let t = 0;
-      card.addEventListener('pointerdown', () => { t = setTimeout(() => removeLinework(p), 2000); });
-      for (const ev of ['pointerup', 'pointercancel', 'pointerleave'])
-        card.addEventListener(ev, () => clearTimeout(t));
-    }
     return card;
   }
   const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
-  /** 🖼️ 그림 추가 — 미리 만든 도안 (왼쪽 미리보기 맨 아래) */
-  function addCard(cls, html) {
-    const add = document.createElement('button');
-    add.type = 'button';
-    add.className = cls;
-    add.setAttribute('aria-label', '도안 넣기');
-    add.innerHTML = html;
-    add.addEventListener('click', () => { sfx.tap(); addInput.click(); });
-    return add;
-  }
-
   /* 그림 고르기 팝업 10c "두 갈래" (design_handoff_home_redesign/색칠하기 팝업 10c 가이드.md)
      왼쪽 = 내 도안(예시 카드 · 도안 넣기 · 내 그림) · 오른쪽 = 분류 칩 + 4열 그림책.
      뒤로 가기로도 닫히게 열 때 기록을 하나 쌓고, 다른 길로 닫으면 그 기록을 걷는다. */
@@ -740,6 +754,86 @@ export function initColoring({ toast, goHome }) {
     }
     for (const b of $('pick-cats').children) b.classList.toggle('is-on', b.dataset.cat === pickCat);
   }
+  /** 내 그림 카드 (10c 2차) — 탭하면 그 그림, 0.6초 꾹 누르면 이름 바꾸기, 오른쪽 위 ✕ 는 지우기.
+      안에 입력칸이 들어가야 해서 button 이 아니라 div 다 */
+  function mineCard(p) {
+    const card = document.createElement('div');
+    card.className = 'pick-mcard';
+    card.dataset.page = p.id;
+    card.setAttribute('role', 'button');
+    card.tabIndex = 0;
+    card.setAttribute('aria-label', p.name);
+    card.classList.toggle('is-on', p.id === page?.id);
+    const cv = document.createElement('canvas');
+    cv.width = 300; cv.height = 210;
+    drawPage(p, cv.getContext('2d'), 300, 210);
+    const nm = el('span', 'nm', p.name);
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'pick-del';
+    del.setAttribute('aria-label', p.name + ' 지우기');
+    del.innerHTML = '<i><svg viewBox="0 0 48 48" width="16" height="16" fill="none" stroke="#5a4b34" stroke-width="5" stroke-linecap="round"><path d="M14 14l20 20M34 14L14 34"/></svg></i>';
+    del.addEventListener('pointerdown', (e) => e.stopPropagation());   // 카드 탭·꾹 누르기와 겹치지 않게
+    del.addEventListener('click', (e) => { e.stopPropagation(); removeLinework(p); });
+    card.append(cv, nm, del);
+
+    let lp = 0, held = false, swallow = false, input = null;
+    // 끝내기: 엔터 · 입력칸 밖을 누름. blur 에만 기대지 않는다 — iOS 는 입력칸 밖의 포커스 못 받는
+    // 곳을 눌러도 blur 가 안 오고(키보드가 그대로), 창이 포커스를 잃은 동안에도 안 온다
+    // 편집하던 카드의 그림을 눌러 끝낸 것은 "그림 열기" 가 아니다 (swallow)
+    const outside = (e) => { if (e.target === input) return; if (card.contains(e.target)) swallow = true; finish(); };
+    function finish() {
+      if (!input) return;
+      const box = input;
+      input = null;                                 // 아래 blur 로 다시 들어와도 한 번만
+      document.removeEventListener('pointerdown', outside, true);
+      const v = box.value.trim().slice(0, 8);
+      p.name = v || p.defName;                      // 빈 이름이면 원래 이름으로
+      setLwName(p.key, v && v !== p.defName ? v : '');
+      nm.textContent = p.name;
+      card.setAttribute('aria-label', p.name);
+      del.setAttribute('aria-label', p.name + ' 지우기');
+      box.blur();                                   // 아이패드 키보드를 내린다
+      box.replaceWith(nm);
+      card.classList.remove('is-edit');
+    }
+    function edit() {
+      held = true;
+      sfx.tap();
+      card.classList.add('is-edit');
+      input = document.createElement('input');
+      input.value = p.name;
+      input.maxLength = 8;
+      input.setAttribute('aria-label', '이름');
+      input.addEventListener('pointerdown', (e) => e.stopPropagation());
+      input.addEventListener('click', (e) => e.stopPropagation());
+      input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); finish(); } });
+      input.addEventListener('blur', finish);
+      document.addEventListener('pointerdown', outside, true);
+      nm.replaceWith(input);
+      input.focus();                                // 데스크톱은 여기서, 아이패드는 손을 뗄 때(아래) 키보드가 뜬다
+    }
+    card.addEventListener('pointerdown', () => {
+      if (input) return;
+      held = false;
+      clearTimeout(lp);
+      lp = setTimeout(edit, 600);
+    });
+    card.addEventListener('pointerup', () => {
+      clearTimeout(lp);
+      // iOS 는 사용자 동작 안에서만 키보드를 띄운다 — 꾹 누른 손을 떼는 순간 다시 잡아 준다
+      if (held && input) { input.focus(); input.select(); }
+    });
+    for (const ev of ['pointercancel', 'pointerleave']) card.addEventListener(ev, () => clearTimeout(lp));
+    card.addEventListener('click', () => {
+      if (swallow) { swallow = false; return; }
+      if (held || input) return;
+      pickPage(p);
+    });
+    card.addEventListener('contextmenu', (e) => e.preventDefault());
+    return card;
+  }
+
   function buildPageSheet() {
     const cats = $('pick-cats');
     if (!cats.children.length)
@@ -753,11 +847,7 @@ export function initColoring({ toast, goHome }) {
     // 내 그림 — 넣은 도안(+ 예전 사진 밑그림). 최근 것이 왼쪽, 둘을 넘으면 가로로 민다
     const mine = $('pick-mine');
     mine.innerHTML = '';
-    for (const p of [...myPages].sort((a, b) => b.lw - a.lw)) {
-      const c = pageCard(p, 'pick-mcard', el('span', 'nm', p.name), pickPage);
-      c.classList.toggle('is-on', p.id === page?.id);
-      mine.appendChild(c);
-    }
+    for (const p of [...myPages].sort((a, b) => b.lw - a.lw)) mine.appendChild(mineCard(p));
     $('pick-mine-lbl').hidden = mine.hidden = !myPages.length;
     buildRail();                                      // 시트를 다시 짤 때는 그림 목록이 바뀐 때다
   }
@@ -778,7 +868,15 @@ export function initColoring({ toast, goHome }) {
           sfx.tap();
           openPage(q.id);
         }));
-      rail.appendChild(addCard('rail-card add', '🖼️'));
+      // 맨 아래 🖼️ = 그림 고르기 팝업. 위쪽 줄 "다른 그림" 이 설정(⚙)으로 바뀌어서(6a 2026-12-10)
+      // 팝업을 여는 자리가 디자인에서 미정이라 여기서 연다
+      const add = document.createElement('button');
+      add.type = 'button';
+      add.className = 'rail-card add';
+      add.setAttribute('aria-label', '그림 고르기');
+      add.textContent = '🖼️';
+      add.addEventListener('click', () => { sfx.tap(); openPick(); });
+      rail.appendChild(add);
     }
     markRail();
   }
@@ -820,7 +918,6 @@ export function initColoring({ toast, goHome }) {
   $('btn-redo').addEventListener('click', redoOne);
   $('btn-save').addEventListener('click', saveWork);
   $('btn-home').addEventListener('click', () => { clearTimeout(saveTimer); scheduleAutosaveNow(); goHome(); });
-  $('btn-next').addEventListener('click', () => { openPick(); sfx.tap(); });
   $('btn-pages-close').addEventListener('click', closePick);
   $('btn-pick-add').addEventListener('click', () => { sfx.tap(); addInput.click(); });
   $('btn-color-close').addEventListener('click', closePopover);

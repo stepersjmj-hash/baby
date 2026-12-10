@@ -621,12 +621,12 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   border-radius:26px;background:#fff3df;padding:26px 24px;overflow:hidden;
 }
 /* 높이가 모자라면(아이패드 미니 가로 — 단 높이 640, 내용 654) 예시 카드만 줄어든다. 스크롤은 안 생긴다.
-   예시 그림 말고는 높이가 정해져 있어서(제목 30 · 설명 42 · 버튼 84 · 내 그림 141 · 사이 18×6 ·
+   예시 그림 말고는 높이가 정해져 있어서(제목 30 · 설명 42 · 버튼 84 · 내 그림 170 · 사이 18×6 ·
    위아래 여백 28+52+48+16) 화면 높이에서 그만큼 뺀 것이 그림이 쓸 수 있는 높이다 */
 .pick-sample{flex-shrink:0;align-self:center;max-width:100%;position:relative;border-radius:18px;background:#fff;padding:8px;
   box-shadow:0 4px 10px rgba(120,84,30,.18);transform:rotate(-1.5deg)}
 .pick-sample img{display:block;width:auto;height:auto;max-width:100%;aspect-ratio:900/601;
-  max-height:calc(100vh - 592px);min-height:60px;border-radius:10px;object-fit:contain;background:#fff}
+  max-height:calc(100vh - 606px);min-height:60px;border-radius:10px;object-fit:contain;background:#fff}
 .pick-tape{position:absolute;left:50%;top:-10px;width:70px;height:20px;margin-left:-35px;
   background:rgba(255,214,102,.75);transform:rotate(-3deg)}
 .pick-desc{margin:0;font-size:14px;font-weight:700;opacity:.6;line-height:1.5}
@@ -637,17 +637,28 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 }
 .pick-add:active{transform:translateY(2px)}
 .pick-gap{flex:1}
-.pick-lbl{font-size:13px;font-weight:800;opacity:.5}
-.pick-minelist{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;flex-shrink:0;
-  touch-action:pan-x;overscroll-behavior:contain}
+.pick-lbl{display:flex;align-items:baseline;gap:8px}
+.pick-lbl span{font-size:13px;font-weight:800;opacity:.5}
+.pick-lbl small{font-size:11px;font-weight:700;opacity:.4}
+/* 위·오른쪽 여백 = ✕ 단추가 카드 모서리 밖으로 걸칠 자리 (가로 스크롤 상자는 넘친 것을 자른다) */
+.pick-minelist{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;flex-shrink:0;
+  padding:10px 10px 4px 0;margin-top:-4px;touch-action:pan-x;overscroll-behavior:contain}
 .pick-minelist::-webkit-scrollbar{display:none}
 .pick-mcard{
-  flex:0 0 calc(50% - 5px);display:flex;flex-direction:column;align-items:center;gap:4px;
+  position:relative;flex:0 0 calc(50% - 6px);display:flex;flex-direction:column;align-items:center;gap:4px;
   border-radius:16px;background:#fff;padding:6px 6px 8px;box-shadow:0 3px 10px rgba(120,84,30,.12);
-  border:2px solid transparent;
+  border:2px solid transparent;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
 }
 .pick-mcard canvas{display:block;width:100%;height:auto;aspect-ratio:10/7;border-radius:10px;background:#fffdf7}
-.pick-mcard .nm{font-size:13px}
+.pick-mcard .nm{height:30px;display:flex;align-items:center;font-size:13px;white-space:nowrap;max-width:100%;overflow:hidden}
+.pick-mcard.is-edit{background:var(--sel-bg);border-color:var(--sel-br)}
+.pick-mcard input{width:100%;box-sizing:border-box;height:30px;border-radius:10px;border:2px solid #ff8a3d;background:#fff;
+  text-align:center;font:inherit;font-family:"Jua",var(--font);font-size:13px;color:#3a2f22;outline:none;padding:0 4px;
+  -webkit-user-select:text;user-select:text}
+/* ✕ — 보이는 원 34, 누르는 자리 44 (투명 여백) · 카드 오른쪽 위 모서리에서 10 밖으로 걸친다 */
+.pick-del{position:absolute;top:-15px;right:-15px;width:44px;height:44px;padding:5px;background:none;z-index:1}
+.pick-del i{display:flex;width:34px;height:34px;border-radius:50%;background:#fff;align-items:center;justify-content:center;
+  box-shadow:0 2px 8px rgba(90,64,30,.25)}
 /* 오른쪽 — 그림책 */
 .pick-book{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:16px}
 .pick-head{display:flex;align-items:center;gap:10px}
@@ -705,6 +716,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   background:rgba(45,33,20,.92);color:#fff;padding:14px 26px;border-radius:999px;
   font-size:17px;font-weight:700;z-index:50;pointer-events:none;
 }
+.toast.has-act{pointer-events:auto;display:flex;align-items:center;gap:14px;padding:8px 8px 8px 26px}
+.toast-act{height:44px;padding:0 20px;border-radius:999px;background:#ff8a3d;color:#fff;font:inherit;font-size:16px}
 
 /* 세로 화면일 때 도구 라벨 숨김 */
 @media (max-width:820px){

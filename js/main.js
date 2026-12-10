@@ -115,9 +115,17 @@ function show(name) {
 
 /* ── 토스트 ──────────────────────────────────────────────── */
 let toastTimer = 0;
-function toast(msg, ms = 1800) {
+/** act = { label, run } 이면 토스트 끝에 단추를 단다 (내 그림 지우기의 "되돌리기") */
+function toast(msg, ms = 1800, act = null) {
   const el = $('toast');
   el.textContent = msg;
+  el.classList.toggle('has-act', !!act);
+  if (act) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'toast-act'; b.textContent = act.label;
+    b.addEventListener('click', () => { clearTimeout(toastTimer); el.hidden = true; act.run(); });
+    el.append(b);
+  }
   el.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.hidden = true; }, ms);
@@ -379,13 +387,16 @@ $('btn-act-all').addEventListener('click', () => {
 });
 buildActPick();
 
-$('btn-settings').addEventListener('click', () => {
+/* 설정은 홈 머리말 ⚙ 과 색칠하기 위쪽 줄 ⚙(6a 2026-12-10) 두 곳에서 연다 — 같은 패널 */
+function openSettings() {
   sfx.tap();
   restoreToken();                    // 하이츄 플레이어에서 막 로그인했을 수도 있다
   prepareLogin();                    // 로그인 팝업은 클릭 안에서 바로 열어야 해서 미리 읽어 둔다
   paintAccount();
   $('sheet-settings').hidden = false;
-});
+}
+$('btn-settings').addEventListener('click', openSettings);
+$('btn-color-settings').addEventListener('click', openSettings);
 
 /* ── 구글 계정 (core/sync.js) ─────────────────────────────
    하이츄 플레이어와 같은 계정·같은 토큰. 로그인하면 별·설정·그림을

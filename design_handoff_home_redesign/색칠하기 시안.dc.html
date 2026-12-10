@@ -117,12 +117,18 @@ a{color:#3a2f22}a:hover{color:#ff8a3d}
               <span style="font-size:14px;font-weight:700;opacity:0.6;line-height:1.5;text-wrap:pretty">선으로 그린 도안 파일을 넣으면 바로 색칠할 수 있어요.</span>
               <div style="height:84px;border-radius:24px;background:#ff8a3d;box-shadow:inset 0 -6px 0 #e8762a, 0 8px 18px rgba(255,138,61,0.3);display:flex;align-items:center;justify-content:center;gap:12px;color:#fff;font-size:21px;font-weight:800"><i style="width:40px;height:40px;background-image:url('{{ pi.penW }}');background-size:contain"></i>도안 넣기</div>
               <div style="flex:1"></div>
-              <span style="font-size:13px;font-weight:800;opacity:0.5">내 그림</span>
-              <div style="display:flex;gap:10px">
+              <div style="display:flex;align-items:baseline;gap:8px"><span style="font-size:13px;font-weight:800;opacity:0.5">내 그림</span><span style="font-size:11px;font-weight:700;opacity:0.4">꾹 누르면 이름 바꾸기</span></div>
+              <div style="display:flex;gap:12px;padding-top:6px">
                 <sc-for list="{{ mine }}" as="m" hint-placeholder-count="2">
-                  <div style="flex:1;border-radius:16px;background:#fff;padding:6px 6px 8px;box-shadow:0 3px 10px rgba(120,84,30,0.12);display:flex;flex-direction:column;align-items:center;gap:4px">
+                  <div onPointerDown="{{ m.down }}" onPointerUp="{{ m.up }}" onPointerLeave="{{ m.up }}" style="position:relative;width:calc(50% - 6px);box-sizing:border-box;border-radius:16px;background:{{ m.bg }};border:2px solid {{ m.ring }};padding:6px 6px 8px;box-shadow:0 3px 10px rgba(120,84,30,0.12);display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none">
                     <i style="display:block;width:100%;aspect-ratio:10/7;border-radius:10px;background-color:#fffdf7;background-image:url('{{ m.thumb }}');background-size:contain;background-repeat:no-repeat;background-position:center"></i>
-                    <span style="font-size:13px;font-weight:800">{{ m.name }}</span>
+                    <sc-if value="{{ m.notEditing }}" hint-placeholder-val="{{ true }}">
+                      <span style="height:30px;display:flex;align-items:center;font-size:13px;font-weight:800;white-space:nowrap">{{ m.name }}</span>
+                    </sc-if>
+                    <sc-if value="{{ m.editing }}" hint-placeholder-val="{{ false }}">
+                      <input value="{{ m.name }}" onChange="{{ m.change }}" onBlur="{{ m.done }}" onKeyDown="{{ m.key }}" onPointerDown="{{ stop }}" autoFocus="{{ true }}" maxLength="8" style="width:100%;box-sizing:border-box;height:30px;border-radius:10px;border:2px solid #ff8a3d;background:#fff;text-align:center;font-family:inherit;font-size:13px;font-weight:800;color:#3a2f22;outline:none"></input>
+                    </sc-if>
+                    <div onClick="{{ m.del }}" onPointerDown="{{ stop }}" aria-label="삭제" style="position:absolute;top:-10px;right:-10px;width:34px;height:34px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(90,64,30,0.25);display:flex;align-items:center;justify-content:center;cursor:pointer"><i style="width:16px;height:16px;background-image:url('{{ pi.close }}');background-size:contain;background-repeat:no-repeat"></i></div>
                   </div>
                 </sc-for>
               </div>
@@ -167,7 +173,7 @@ a{color:#3a2f22}a:hover{color:#ff8a3d}
           <i style="position:relative;width:40px;height:40px;background-image:url('{{ pi.wipe }}');background-size:contain;background-repeat:no-repeat;background-position:center"></i>
         </div>
         <div style="width:60px;height:60px;border-radius:18px;background:#f6efe2;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i style="width:28px;height:28px;background-image:url('{{ ic.save }}');background-size:contain;background-repeat:no-repeat"></i></div>
-        <div style="width:60px;height:60px;border-radius:18px;background:#f6efe2;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i style="width:28px;height:28px;background-image:url('{{ ic.pic }}');background-size:contain;background-repeat:no-repeat"></i></div>
+        <div style="width:60px;height:60px;border-radius:18px;background:#f6efe2;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i style="width:28px;height:28px;background-image:url('{{ ic.gear }}');background-size:contain;background-repeat:no-repeat"></i></div>
       </div>
       <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:18px;min-height:0">
         <div style="position:relative;width:800px;height:520px;border-radius:26px;background:#e8c9a0;box-shadow:inset 0 -6px 0 #d4b083, 0 12px 28px rgba(120,84,30,0.22);padding:30px 26px 22px;box-sizing:border-box">
@@ -626,7 +632,25 @@ class Component extends DCLogic {
       }
     };
   }
+  state = { mineDel: {}, mineNames: {}, editing: null };
+  componentWillUnmount() { clearTimeout(this._lp); }
   renderVals() {
+    const B = this.baseVals(), st = this.state;
+    const mine = B.mine.map((m, i) => ({ m, i })).filter(({ i }) => !st.mineDel[i]).map(({ m, i }) => {
+      const editing = st.editing === i;
+      return { ...m, name: st.mineNames[i] ?? m.name, editing, notEditing: !editing,
+        bg: editing ? '#fff3df' : '#fff', ring: editing ? '#ff8a3d' : 'transparent',
+        down: () => { clearTimeout(this._lp); this._lp = setTimeout(() => this.setState({ editing: i }), 600); },
+        up: () => clearTimeout(this._lp),
+        del: (e) => { e.stopPropagation(); clearTimeout(this._lp); this.setState(s => ({ mineDel: { ...s.mineDel, [i]: true }, editing: null })); },
+        change: (e) => { const v = e.target.value.slice(0, 8); this.setState(s => ({ mineNames: { ...s.mineNames, [i]: v } })); },
+        done: () => this.setState({ editing: null }),
+        key: (e) => { if (e.key === 'Enter') e.target.blur(); }
+      };
+    });
+    return { ...B, mine, stop: (e) => e.stopPropagation() };
+  }
+  baseVals() {
     if (this._v) return this._v;
     const U = (s) => 'data:image/svg+xml,' + encodeURIComponent(s);
     const R = (inner) => U(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">${inner}</svg>`);
@@ -637,6 +661,7 @@ class Component extends DCLogic {
       redo: I('<path d="M34 19H18a9 9 0 1 0 0 18h7"/><path d="M28 11l8 8-8 8"/>'),
       save: I('<rect x="8" y="8" width="32" height="32" rx="6"/><path d="M24 16v14m-6-5l6 6 6-6"/>'),
       pic: I('<rect x="6" y="9" width="36" height="30" rx="6"/><circle cx="17" cy="19" r="3.5"/><path d="M10 35l9-9 8 8 6-7 9 10"/>'),
+      gear: I('<circle cx="24" cy="24" r="6.5"/><path d="M24 4l2.6 5.4 5.9-1 2.1 5.6 5.9 1-1 5.9L44 24l-4.5 3.1 1 5.9-5.9 1-2.1 5.6-5.9-1L24 44l-2.6-5.4-5.9 1-2.1-5.6-5.9-1 1-5.9L4 24l4.5-3.1-1-5.9 5.9-1 2.1-5.6 5.9 1z"/>'),
       broom: I('<path d="M33 6L23 24"/><path d="M23 24c-7-2-13 3-14 10l17 6c4-4 4-11-3-16z"/><path d="M17 32l-2 6m8-4l-2 6"/>')
     };
     const toolDefs = [
