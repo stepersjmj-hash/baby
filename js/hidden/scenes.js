@@ -1,5 +1,5 @@
 /* ============================================================
-   hidden/scenes.js — 숨은그림찾기 문제 17개 (직접 그린 장면)
+   hidden/scenes.js — 숨은그림찾기 문제 19개 (직접 그린 장면)
    ------------------------------------------------------------
    장면 하나 = 바탕 그림(draw) + 그 안에 숨긴 물건 목록(items).
    물건은 objects.js 가 그리고, 숨길 때는 그 자리 색(fill)과 그보다
@@ -10,6 +10,7 @@
      중  4~5개, 보통(64 안팎), 테두리가 옅고 조금 기운다
      상  5개,   작음(56 안팎), 바탕과 거의 같은 색이고 많이 기운다
      더 어려움 (h6~h15, 띠는 상) 5 → 8개, 54 → 44, 숨김 색이 바탕에 더 붙는다
+     북적이는 그림 (h18·h19, 띠 3) 6개, 44 — 아래 판의 60% 쯤 (군중이 성기다)
      아주 어려움 (h16·h17, 띠 4) 8개, 38 — 제 색 그대로 북적이는 물건 사이에
    어려워도 "모양" 은 그대로 보이게 둔다 — 이 나이에 숨은 그림은
    찾는 재미가 먼저다. 선 위에 선을 겹쳐 모양을 지우지 않는다.
@@ -638,6 +639,41 @@ function drawMarket(c, L) {
   crowd(c, L, gridCells(COLS, [138, 190, 308, 360, 478, 530]), 1702);
 }
 
+/* ── 북적이는 그림, 한 단계 쉬운 판 (h18·h19, 띠 3) ─────────
+   아주 어려움의 60% 쯤: 군중 칸이 60% 남짓(칸 사이가 넓다) · 찾을 것 6개 ·
+   크기 44(아주 어려움 38) · 판정 여유 14. 순서는 h15 다음, 아주 어려움 앞이다. */
+const PIC_COLS = [...Array(11)].map((_, i) => 40 + 66 * i);
+const SHOP_COLS = [...Array(9)].map((_, i) => 50 + 82 * i);
+
+/* ── 장면 18: 소풍 (6개) ────────────────────────────────── */
+function drawPicnic(c, L) {
+  sky(c, '#bfe6ff', '#eef9ff', 120);
+  sun(c, 690, 52, 26);
+  cloud(c, 160, 50, 0.9);
+  c.fillStyle = '#9fd98a'; c.fillRect(0, 112, 760, 448);
+  for (const x of [330, 470]) { rr(c, x - 7, 70, 14, 50, 4, '#9a6a43'); disc(c, x, 64, 34, '#5fb55a'); }
+  rr(c, 18, 136, 724, 412, 18, '#ffb3b3');                            // 돗자리 (체크무늬)
+  c.fillStyle = '#ffffff';
+  for (let y = 136, r = 0; y < 548; y += 46, r++)
+    for (let x = 18 + (r % 2) * 46; x < 742; x += 92) c.fillRect(x, y, 46, Math.min(46, 548 - y));
+  crowd(c, L, gridCells(PIC_COLS, [170, 235, 300, 365, 430, 495]), 1803);
+}
+
+/* ── 장면 19: 선물 가게 (6개) ───────────────────────────── */
+function drawGiftShop(c, L) {
+  c.fillStyle = '#fff1d6'; c.fillRect(0, 0, 760, 560);
+  for (let t = 0; t < 3; t++) {
+    const top = 40 + 172 * t;
+    rr(c, 14, top + 8, 732, 134, 10, '#ffe2bf');
+    rr(c, 6, top + 140, 748, 14, 4, '#c48a4f');
+  }
+  c.strokeStyle = '#e8a0b4'; c.lineWidth = 2;                         // 위 리본 줄
+  c.beginPath(); c.moveTo(0, 14); c.quadraticCurveTo(380, 44, 760, 14); c.stroke();
+  for (let k = 0; k < 9; k++) disc(c, 40 + k * 85, 14 + 30 * (1 - ((k * 85 + 40 - 380) / 380) ** 2) * 0.5, 6,
+                                   CROWD_COLORS[k % 8]);
+  crowd(c, L, gridCells(SHOP_COLS, [90, 148, 262, 320, 434, 492]), 1904);
+}
+
 const SCENES = {
   forest: { name: '숲속',       draw: drawForest },
   sea:    { name: '바닷속',     draw: drawSea },
@@ -655,10 +691,12 @@ const SCENES = {
   castle:  { name: '성',     draw: drawCastle },
   polar:   { name: '남극',   draw: drawPolar },
   toyroom: { name: '장난감 방', draw: drawToyroom },
-  market:  { name: '시장',   draw: drawMarket }
+  market:  { name: '시장',   draw: drawMarket },
+  picnic:  { name: '소풍',   draw: drawPicnic },
+  gift:    { name: '선물 가게', draw: drawGiftShop }
 };
 
-/* 문제 17개. items 의 fill/ink 가 곧 "얼마나 묻혔나" 다.
+/* 문제 19개. items 의 fill/ink 가 곧 "얼마나 묻혔나" 다.
    bg 는 그 물건이 앉은 자리의 바탕색 — 자가 점검이 숨김 색과 비교한다
    (fill 이 null 인 물건은 바탕이 그라데이션이라 잴 수 없어 뺀다). */
 export const LEVELS = [
@@ -778,6 +816,23 @@ export const LEVELS = [
     { kind: 'cup',      x: 290, y: 475, s: 44, rot: 0.2,  fill: '#f6fafd', ink: '#c2d6e6', bg: '#f4f9fd' },
     { kind: 'book',     x: 480, y: 480, s: 44, rot: -0.2, fill: '#f6fafd', ink: '#c2d6e6', bg: '#f4f9fd' },
     { kind: 'moon',     x: 380, y: 110, s: 48, rot: 0.3,  fill: null,      ink: '#a9d0ee' }
+  ] },
+  /* ── 북적이는 그림, 한 단계 쉬운 판 (아주 어려움의 60% 쯤) ── */
+  { id: 'h18', scene: 'picnic', hard: 3, tol: 14, items: [
+    { kind: 'apple', x: 106, y: 170, s: 44, rot: -0.3 },
+    { kind: 'umbrella', x: 634, y: 170, s: 44, rot: 0.3 },
+    { kind: 'banana', x: 370, y: 300, s: 44, rot: 0.4 },
+    { kind: 'candy', x: 568, y: 365, s: 44, rot: -0.4 },
+    { kind: 'cup', x: 172, y: 430, s: 44, rot: 0.2 },
+    { kind: 'book', x: 436, y: 495, s: 44, rot: -0.3 }
+  ] },
+  { id: 'h19', scene: 'gift', hard: 3, tol: 14, items: [
+    { kind: 'ring', x: 132, y: 90, s: 44, rot: 0.3 },
+    { kind: 'glasses', x: 542, y: 148, s: 44, rot: -0.2 },
+    { kind: 'bell', x: 296, y: 262, s: 44, rot: 0.3 },
+    { kind: 'star', x: 706, y: 320, s: 44, rot: -0.3 },
+    { kind: 'balloon', x: 214, y: 434, s: 44, rot: 0.2 },
+    { kind: 'hat', x: 624, y: 492, s: 44, rot: -0.3 }
   ] },
   /* ── 아주 어려움: 북적이는 그림 (제 색 그대로, 군중 속에) ── */
   { id: 'h16', scene: 'toyroom', hard: 4, tol: 10, items: [

@@ -47,6 +47,7 @@ export const EN_NAME = {
   '숲속': 'Forest', '밤 캠핑': 'Night camping', '꽃밭': 'Flower garden',
   '눈 마을': 'Snowy village', '부엌': 'Kitchen', '사막': 'Desert', '가을 숲': 'Autumn forest',
   '내 방': 'My room', '정글': 'Jungle', '남극': 'Antarctica', '장난감 방': 'Toy room', '시장': 'Market',
+  '소풍': 'Picnic', '선물 가게': 'Gift shop',
   // (농장·바닷가·우주·성은 다른 놀이 쪽에 있다)
 
   // 같은 색 칠하기
