@@ -868,14 +868,13 @@ export function initColoring({ toast, goHome }) {
           sfx.tap();
           openPage(q.id);
         }));
-      // 맨 아래 🖼️ = 그림 고르기 팝업. 위쪽 줄 "다른 그림" 이 설정(⚙)으로 바뀌어서(6a 2026-12-10)
-      // 팝업을 여는 자리가 디자인에서 미정이라 여기서 연다
+      // 맨 아래 🖼️ = 도안 불러오기 — 바로 이미지 고르기 (팝업의 "도안 넣기" 와 같다)
       const add = document.createElement('button');
       add.type = 'button';
       add.className = 'rail-card add';
-      add.setAttribute('aria-label', '그림 고르기');
+      add.setAttribute('aria-label', '도안 불러오기');
       add.textContent = '🖼️';
-      add.addEventListener('click', () => { sfx.tap(); openPick(); });
+      add.addEventListener('click', () => { sfx.tap(); addInput.click(); });
       rail.appendChild(add);
     }
     markRail();
@@ -918,8 +917,37 @@ export function initColoring({ toast, goHome }) {
   $('btn-redo').addEventListener('click', redoOne);
   $('btn-save').addEventListener('click', saveWork);
   $('btn-home').addEventListener('click', () => { clearTimeout(saveTimer); scheduleAutosaveNow(); goHome(); });
+  // 위쪽 줄 ⚙ = 색칠하기 설정 = 그림 고르기 팝업 (예전 "다른 그림" 자리 — 6a 2026-12-10 에 톱니로)
+  $('btn-color-settings').addEventListener('click', () => { openPick(); sfx.tap(); });
   $('btn-pages-close').addEventListener('click', closePick);
   $('btn-pick-add').addEventListener('click', () => { sfx.tap(); addInput.click(); });
+  /* 도안 만들기 (10c 3차) — 부모가 Gemini 에서 사진 + 이 문구로 도안을 만들어 저장하고, 돌아와
+     "도안 넣기" 로 넣는다. 복사와 새 창 열기를 **같은 탭 안에서** 한다 — 사파리는 사용자 탭에서만
+     클립보드 쓰기와 팝업을 허락한다. 새 창은 a 의 기본 동작(target=_blank)이라 preventDefault 하지 않는다.
+     홈 화면 앱(standalone)에서는 사파리 창으로 열린다 — 정상. 부모 잠금은 디자인에서 미정 */
+  const MAKE_PROMPT = '색칠놀이용 도안으로 변환해줘';
+  let copiedTimer = 0;
+  $('pick-make').addEventListener('click', () => {
+    const done = () => {
+      $('pick-copied').hidden = false;
+      clearTimeout(copiedTimer);
+      copiedTimer = setTimeout(() => { $('pick-copied').hidden = true; }, 2500);
+    };
+    const fallback = () => {                       // 클립보드 API 를 못 쓸 때 (http 로컬 주소 등)
+      const t = document.createElement('textarea');
+      t.value = MAKE_PROMPT;
+      t.setAttribute('readonly', '');
+      t.style.cssText = 'position:fixed;left:0;top:0;opacity:0';
+      document.body.appendChild(t);
+      t.select();
+      try { document.execCommand('copy'); } catch { /* 복사를 못 해도 새 창은 열린다 */ }
+      t.remove();
+      done();
+    };
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(MAKE_PROMPT).then(done, fallback);
+    else fallback();
+    sfx.tap();
+  });
   $('btn-color-close').addEventListener('click', closePopover);
   $('popover-color').addEventListener('click', (e) => { if (e.target.id === 'popover-color') closePopover(); });
   sheet.addEventListener('click', (e) => { if (e.target === sheet) closePick(); });
@@ -931,11 +959,13 @@ export function initColoring({ toast, goHome }) {
   }
 
   /* 전체 지우개 — 1.2초 꾹 누르기. 아이가 실수로 다 날리는 걸 막는 잠금장치다.
-     누르는 동안 버튼 안에 게이지가 왼쪽부터 차고, 중간에 떼면 0.2초에 걸쳐
+     누르는 동안 버튼 테두리를 따라 분홍 게이지가 돌아 차고(6a 시안), 중간에 떼면 0.2초에 걸쳐
      되돌아간다. 짧게 탭만 하면 종이 위에 "꾹 누르고 있으면…" 안내가 뜬다. */
   (function holdToClear() {
     const btn = $('btn-clear');
-    const gauge = btn.querySelector('.clear-gauge');
+    const ring = btn.querySelector('.clear-ring');
+    const bar = ring.querySelector('rect');          // pathLength 100 — 남은 만큼(dashoffset)을 줄여 채운다
+    const gauge = { classList: ring.classList, set: (r) => { bar.style.strokeDashoffset = String(100 - r * 100); } };
     const tip = $('clear-tip');
     let t0 = 0, raf = 0, tipTimer = 0, held = false;
     const showTip = () => {
@@ -946,8 +976,8 @@ export function initColoring({ toast, goHome }) {
     const tick = () => {
       if (!held) return;                              // 뗀 뒤에 늦게 온 프레임 (rAF 를 갈아 끼운 점검 환경 등)
       const r = Math.min(1, (performance.now() - t0) / CLEAR_HOLD);
-      gauge.style.width = (r * 100) + '%';
-      if (r >= 1) { raf = 0; held = false; gauge.classList.add('back'); gauge.style.width = '0%'; clearAll(); return; }
+      gauge.set(r);
+      if (r >= 1) { raf = 0; held = false; gauge.classList.add('back'); gauge.set(0); clearAll(); return; }
       raf = requestAnimationFrame(tick);
     };
     btn.addEventListener('pointerdown', (e) => {
@@ -960,7 +990,7 @@ export function initColoring({ toast, goHome }) {
     const stop = () => {
       if (!held) return;                              // 다 차서 지웠거나 안 누르고 있었다
       held = false; cancelAnimationFrame(raf); raf = 0;
-      gauge.classList.add('back'); gauge.style.width = '0%';
+      gauge.classList.add('back'); gauge.set(0);
       showTip();
     };
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) btn.addEventListener(ev, stop);

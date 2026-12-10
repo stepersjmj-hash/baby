@@ -387,7 +387,6 @@ $('btn-act-all').addEventListener('click', () => {
 });
 buildActPick();
 
-/* 설정은 홈 머리말 ⚙ 과 색칠하기 위쪽 줄 ⚙(6a 2026-12-10) 두 곳에서 연다 — 같은 패널 */
 function openSettings() {
   sfx.tap();
   restoreToken();                    // 하이츄 플레이어에서 막 로그인했을 수도 있다
@@ -396,7 +395,6 @@ function openSettings() {
   $('sheet-settings').hidden = false;
 }
 $('btn-settings').addEventListener('click', openSettings);
-$('btn-color-settings').addEventListener('click', openSettings);
 
 /* ── 구글 계정 (core/sync.js) ─────────────────────────────
    하이츄 플레이어와 같은 계정·같은 토큰. 로그인하면 별·설정·그림을

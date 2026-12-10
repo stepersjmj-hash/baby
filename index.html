@@ -69,7 +69,7 @@
   <div class="tray tray-top">
     <div class="tools" id="tool-strip"></div>
     <div class="grow"></div>
-    <button data-icon="clear" class="rbtn hold" id="btn-clear" type="button" aria-label="다 지우기"><i class="clear-gauge"></i></button>
+    <button class="rbtn hold" id="btn-clear" type="button" aria-label="다 지우기"><svg class="clear-ring" viewBox="0 0 60 60" aria-hidden="true"><rect x="2" y="2" width="56" height="56" rx="17" pathLength="100"/></svg><svg class="clear-ico" viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="5" width="28" height="36" rx="5" fill="#fff" stroke="#e8c9d2" stroke-width="2.5"/><path d="M12 14h14M12 21h10" stroke="#f2e4e8" stroke-width="3" stroke-linecap="round"/><g transform="rotate(-35 32 32)"><rect x="19" y="25" width="26" height="14" rx="4" fill="#ff8fb0"/><path d="M34 25h7a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4h-7z" fill="#4a90ff"/></g><path d="M38 8l1.6 3.4L43 13l-3.4 1.6L38 18l-1.6-3.4L33 13l3.4-1.6z" fill="#ffd166"/><path d="M44 21l.9 1.9 1.9.9-1.9.9-.9 1.9-.9-1.9-1.9-.9 1.9-.9z" fill="#ffd166"/></svg></button>
     <button data-icon="save" class="rbtn" id="btn-save" type="button" aria-label="저장"></button>
     <button data-icon="gear" class="rbtn" id="btn-color-settings" type="button" aria-label="설정"></button>
   </div>
@@ -127,6 +127,11 @@
           <svg viewBox="0 0 48 48" width="40" height="40" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M31 7l10 10-21 21-13 3 3-13z"/><path d="M27 11l10 10"/></svg>
           <span>도안 넣기</span>
         </button>
+        <!-- 도안 만들기 (10c 3차) — 프롬프트 문구를 복사하고 Gemini 를 새 창으로 연다 -->
+        <div class="pick-make-wrap">
+          <div class="pick-copied" id="pick-copied" hidden>문구를 복사했어요 · 붙여넣기 하세요</div>
+          <a class="pick-make" id="pick-make" href="https://gemini.google.com/" target="_blank" rel="noopener">도안 만들기<svg viewBox="0 0 48 48" width="16" height="16" fill="none" stroke="#c4621f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10H12a4 4 0 0 0-4 4v22a4 4 0 0 0 4 4h22a4 4 0 0 0 4-4v-8"/><path d="M28 8h12v12M40 8L22 26"/></svg></a>
+        </div>
         <div class="pick-gap"></div>
         <div class="pick-lbl" id="pick-mine-lbl"><span>내 그림</span><small>꾹 누르면 이름 바꾸기</small></div>
         <div class="pick-minelist" id="pick-mine"></div>
