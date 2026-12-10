@@ -646,9 +646,14 @@ export function initColoring({ toast, goHome }) {
   addInput.type = 'file';
   addInput.accept = 'image/*';
   addInput.multiple = true;
-  addInput.addEventListener('change', async () => {
+  addInput.addEventListener('change', () => {
     const files = [...addInput.files];
     addInput.value = '';
+    addSketches(files);
+  });
+  /** 도안 넣기 — 파일 고르기와 끌어다 놓기가 같이 쓴다 */
+  async function addSketches(files) {
+    files = files.filter(f => f.type.startsWith('image/'));
     if (!files.length) return;
     toast('그림을 넣는 중… ✏️', 60000);
     let firstId = null, n = 0;
@@ -673,7 +678,7 @@ export function initColoring({ toast, goHome }) {
     toast(done + ' 계정에 올리는 중… ☁️', 60000);
     const ok = await syncNow();
     toast(ok ? '계정에 저장했어요 ☁️' : '계정에 못 올렸어요 — 다음 동기화 때 다시 올려요', ok ? 1800 : 3500);
-  });
+  }
 
   /** 내 그림 ✕ — 확인창 없이 바로 목록에서 빼고(10c 2차) 3초 "되돌리기" 토스트를 띄운다.
       정말 지우는 건(저장소·초안·이름 · 동기화 묘비) 되돌리기 시간이 지난 뒤다 */
@@ -921,6 +926,27 @@ export function initColoring({ toast, goHome }) {
   $('btn-color-settings').addEventListener('click', () => { openPick(); sfx.tap(); });
   $('btn-pages-close').addEventListener('click', closePick);
   $('btn-pick-add').addEventListener('click', () => { sfx.tap(); addInput.click(); });
+  /* 끌어다 놓기 — 팝업 어디에 놓아도 도안 넣기다(PC 탐색기 · 아이패드 파일 앱 나란히 보기에서).
+     끄는 동안 도안 넣기 버튼에 점선 테를 두른다. dragenter/leave 는 자식 요소를 지날 때마다
+     짝으로 오므로 수를 세어 0 이 될 때만 끈다. 파일이 아닌 끌기(글자 등)는 모른 척한다 */
+  let dragN = 0;
+  // 팝업 밖에 잘못 놓으면 브라우저가 그 그림 파일로 넘어가 버린다(칠하던 화면이 사라짐) — 막기만 한다
+  for (const ev of ['dragover', 'drop'])
+    window.addEventListener(ev, (e) => { if ([...(e.dataTransfer?.types || [])].includes('Files')) e.preventDefault(); });
+  const isFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+  const dropOn = (on) => $('btn-pick-add').classList.toggle('is-drop', on);
+  sheet.addEventListener('dragenter', (e) => { if (!isFiles(e)) return; e.preventDefault(); dragN++; dropOn(true); });
+  sheet.addEventListener('dragover', (e) => { if (!isFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+  sheet.addEventListener('dragleave', (e) => { if (!isFiles(e)) return; if (--dragN <= 0) { dragN = 0; dropOn(false); } });
+  sheet.addEventListener('drop', (e) => {
+    if (!isFiles(e)) return;
+    e.preventDefault();
+    dragN = 0; dropOn(false);
+    const files = [...e.dataTransfer.files];
+    if (!files.some(f => f.type.startsWith('image/'))) { toast('그림 파일을 놓아 주세요'); return; }
+    sfx.tap();
+    addSketches(files);
+  });
   /* 도안 만들기 (10c 3차) — 부모가 Gemini 에서 사진 + 이 문구로 도안을 만들어 저장하고, 돌아와
      "도안 넣기" 로 넣는다. 복사와 새 창 열기를 **같은 탭 안에서** 한다 — 사파리는 사용자 탭에서만
      클립보드 쓰기와 팝업을 허락한다. 새 창은 a 의 기본 동작(target=_blank)이라 preventDefault 하지 않는다.

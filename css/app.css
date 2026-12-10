@@ -638,6 +638,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   box-shadow:inset 0 -6px 0 #e8762a,0 8px 18px rgba(255,138,61,.3);
 }
 .pick-add:active{transform:translateY(2px)}
+/* 파일을 끌고 들어오면 — 여기에 놓으라는 점선 테 */
+.pick-add.is-drop{background:#ff9d5c;outline:4px dashed #ff8a3d;outline-offset:5px}
 .pick-make-wrap{position:relative;align-self:center;margin-top:-6px;flex-shrink:0}
 .pick-make{height:44px;padding:0 16px;border-radius:22px;display:flex;align-items:center;gap:6px;
   font-size:15px;color:#c4621f;text-decoration:underline;text-underline-offset:4px;-webkit-tap-highlight-color:transparent}
