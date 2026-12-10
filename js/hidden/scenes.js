@@ -1,5 +1,5 @@
 /* ============================================================
-   hidden/scenes.js — 숨은그림찾기 문제 19개 (직접 그린 장면)
+   hidden/scenes.js — 숨은그림찾기 문제 21개 (직접 그린 장면)
    ------------------------------------------------------------
    장면 하나 = 바탕 그림(draw) + 그 안에 숨긴 물건 목록(items).
    물건은 objects.js 가 그리고, 숨길 때는 그 자리 색(fill)과 그보다
@@ -10,6 +10,7 @@
      중  4~5개, 보통(64 안팎), 테두리가 옅고 조금 기운다
      상  5개,   작음(56 안팎), 바탕과 거의 같은 색이고 많이 기운다
      더 어려움 (h6~h15, 띠는 상) 5 → 8개, 54 → 44, 숨김 색이 바탕에 더 붙는다
+     북적이는 첫걸음 (h20·h21, 띠 2) 4개, 52 — 군중 26~34개
      북적이는 그림 (h18·h19, 띠 3) 6개, 44 — 아래 판의 60% 쯤 (군중이 성기다)
      아주 어려움 (h16·h17, 띠 4) 8개, 38 — 제 색 그대로 북적이는 물건 사이에
    어려워도 "모양" 은 그대로 보이게 둔다 — 이 나이에 숨은 그림은
@@ -674,6 +675,38 @@ function drawGiftShop(c, L) {
   crowd(c, L, gridCells(SHOP_COLS, [90, 148, 262, 320, 434, 492]), 1904);
 }
 
+/* ── 북적이는 그림, 첫걸음 (h20·h21, 띠 2) ─────────────────
+   찾을 것 4개 · 크기 52 · 군중 26~34개(칸 사이가 아주 넓다) · 판정 여유 20.
+   북적이는 그림 갈래의 맨 앞이다 (목록 순서: h15 → h20·h21 → h18·h19 → h16·h17). */
+const LINE_COLS = [...Array(9)].map((_, i) => 60 + 80 * i);
+const DESK_COLS = [...Array(7)].map((_, i) => 70 + 103 * i);
+
+/* ── 장면 20: 빨랫줄 (4개) — 줄마다 집게로 집어 걸었다 ── */
+function drawClothesline(c, L) {
+  sky(c, '#bfe6ff', '#eef9ff');
+  sun(c, 700, 50, 24);
+  ground(c, 520, '#9fd98a', 0);
+  rr(c, 10, 60, 16, 470, 6, '#9a6a43'); rr(c, 734, 60, 16, 470, 6, '#9a6a43');
+  for (const y of [96, 256, 416]) {
+    c.strokeStyle = '#7a6a5a'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(18, y); c.lineTo(742, y); c.stroke();
+    for (const x of LINE_COLS) rr(c, x - 4, y - 8, 8, 22, 3, '#ffd36b');   // 빨래집게
+  }
+  crowd(c, L, gridCells(LINE_COLS, [136, 296, 456]), 2005);
+}
+
+/* ── 장면 21: 책상 위 (4개) ─────────────────────────────── */
+function drawDesk(c, L) {
+  c.fillStyle = '#c98f5a'; c.fillRect(0, 0, 760, 560);
+  rr(c, 16, 16, 728, 528, 18, '#e3b07a');
+  c.strokeStyle = '#d29d66'; c.lineWidth = 3;                         // 나뭇결
+  c.beginPath();
+  for (const y of [120, 240, 330, 450]) { c.moveTo(30, y); c.bezierCurveTo(250, y - 14, 500, y + 14, 730, y); }
+  c.stroke();
+  rr(c, 230, 130, 300, 300, 6, '#fffdf6');                            // 도화지
+  crowd(c, L, gridCells(DESK_COLS, [80, 180, 280, 380, 480]), 2106);
+}
+
 const SCENES = {
   forest: { name: '숲속',       draw: drawForest },
   sea:    { name: '바닷속',     draw: drawSea },
@@ -693,10 +726,12 @@ const SCENES = {
   toyroom: { name: '장난감 방', draw: drawToyroom },
   market:  { name: '시장',   draw: drawMarket },
   picnic:  { name: '소풍',   draw: drawPicnic },
-  gift:    { name: '선물 가게', draw: drawGiftShop }
+  gift:    { name: '선물 가게', draw: drawGiftShop },
+  line:    { name: '빨랫줄', draw: drawClothesline },
+  desk:    { name: '책상',   draw: drawDesk }
 };
 
-/* 문제 19개. items 의 fill/ink 가 곧 "얼마나 묻혔나" 다.
+/* 문제 21개. items 의 fill/ink 가 곧 "얼마나 묻혔나" 다.
    bg 는 그 물건이 앉은 자리의 바탕색 — 자가 점검이 숨김 색과 비교한다
    (fill 이 null 인 물건은 바탕이 그라데이션이라 잴 수 없어 뺀다). */
 export const LEVELS = [
@@ -816,6 +851,19 @@ export const LEVELS = [
     { kind: 'cup',      x: 290, y: 475, s: 44, rot: 0.2,  fill: '#f6fafd', ink: '#c2d6e6', bg: '#f4f9fd' },
     { kind: 'book',     x: 480, y: 480, s: 44, rot: -0.2, fill: '#f6fafd', ink: '#c2d6e6', bg: '#f4f9fd' },
     { kind: 'moon',     x: 380, y: 110, s: 48, rot: 0.3,  fill: null,      ink: '#a9d0ee' }
+  ] },
+  /* ── 북적이는 그림, 첫걸음 (찾을 것 4 · 군중 26~34) ── */
+  { id: 'h20', scene: 'line', hard: 2, tol: 20, items: [
+    { kind: 'sock', x: 220, y: 136, s: 52, rot: 0.1 },
+    { kind: 'glasses', x: 540, y: 296, s: 52, rot: -0.1 },
+    { kind: 'umbrella', x: 140, y: 456, s: 52, rot: 0.15 },
+    { kind: 'star', x: 620, y: 456, s: 52, rot: -0.2 }
+  ] },
+  { id: 'h21', scene: 'desk', hard: 2, tol: 20, items: [
+    { kind: 'pencil', x: 173, y: 180, s: 52, rot: -0.5 },
+    { kind: 'cup', x: 585, y: 80, s: 52, rot: 0.15 },
+    { kind: 'book', x: 379, y: 380, s: 52, rot: -0.2 },
+    { kind: 'key', x: 688, y: 480, s: 52, rot: 0.4 }
   ] },
   /* ── 북적이는 그림, 한 단계 쉬운 판 (아주 어려움의 60% 쯤) ── */
   { id: 'h18', scene: 'picnic', hard: 3, tol: 14, items: [
