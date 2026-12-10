@@ -433,14 +433,28 @@ export function initColoring({ toast, goHome }) {
   }
 
   /* ── 자동 저장 / 불러오기 ─────────────────────────────── */
+  let savePending = false;
   function scheduleAutosave() {
     clearTimeout(saveTimer);
+    savePending = true;
     saveTimer = setTimeout(() => {
       // 그리는 도중에는 미룬다. PNG 인코딩은 무거워서 획 한가운데서 돌면
       // 눈에 띄게 끊긴다 (아이가 잠깐 멈추기만 해도 타이머가 터진다)
       if (cur) { scheduleAutosave(); return; }
-      cPaint.toBlob(b => { if (b) drafts.put(page.id, b).catch(() => {}); }, 'image/png');
+      savePending = false;
+      const id = page.id;
+      cPaint.toBlob(b => { if (b) drafts.put(id, b).catch(() => {}); }, 'image/png');
     }, 1500);
+  }
+  /** 기다리던 저장을 지금 — 다른 그림으로 바꾸기 직전에 부른다. 안 그러면 마지막 1.5초
+      획이 날아가거나, 늦게 터진 타이머가 **바뀐 그림 이름**으로 저장한다
+      (toBlob 은 부른 순간의 캔버스를 찍으므로 곧바로 지워도 된다) */
+  function flushSave() {
+    if (!savePending) return;
+    clearTimeout(saveTimer);
+    savePending = false;
+    const id = page.id;
+    cPaint.toBlob(b => { if (b) drafts.put(id, b).catch(() => {}); }, 'image/png');
   }
 
   async function loadDraft() {
@@ -658,39 +672,91 @@ export function initColoring({ toast, goHome }) {
   }
 
   /* ── 그림 고르기 ──────────────────────────────────────── */
+  /** 그림 카드 하나 — 시트(이름 있음)와 왼쪽 미리보기(그림만)가 같이 쓴다 */
+  function pageCard(p, cls, named, onPick) {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = cls;
+    card.dataset.page = p.id;
+    card.setAttribute('aria-label', p.name);
+    const cv = document.createElement('canvas');
+    cv.width = 300; cv.height = 210;
+    drawPage(p, cv.getContext('2d'), 300, 210);
+    card.append(cv);
+    if (named) {
+      const nm = document.createElement('div');
+      nm.className = 'name'; nm.textContent = p.name;
+      card.append(nm);
+    }
+    card.addEventListener('click', () => onPick(p));
+    if (p.lw) {                                       // 내 밑그림(도안·사진): 2초 길게 누르면 삭제
+      let t = 0;
+      card.addEventListener('pointerdown', () => { t = setTimeout(() => removeLinework(p), 2000); });
+      for (const ev of ['pointerup', 'pointercancel', 'pointerleave'])
+        card.addEventListener(ev, () => clearTimeout(t));
+    }
+    return card;
+  }
+  /** 🖼️ 그림 추가 — 도안(선 그림)이든 사진이든 (앱이 가른다) */
+  function addCard(cls, html) {
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = cls;
+    add.setAttribute('aria-label', '그림 추가');
+    add.innerHTML = html;
+    add.addEventListener('click', () => { sfx.tap(); addInput.click(); });
+    return add;
+  }
+
   function buildPageSheet() {
     const grid = $('page-grid');
     grid.innerHTML = '';
-    for (const p of allPages()) {
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.className = 'page-card';
-      const cv = document.createElement('canvas');
-      cv.width = 300; cv.height = 210;
-      drawPage(p, cv.getContext('2d'), 300, 210);
-      const nm = document.createElement('div');
-      nm.className = 'name'; nm.textContent = p.name;
-      card.append(cv, nm);
-      card.addEventListener('click', () => { $('sheet-pages').hidden = true; openPage(p.id); });
-      if (p.lw) {                                     // 내 밑그림(도안·사진): 2초 길게 누르면 삭제
-        let t = 0;
-        card.addEventListener('pointerdown', () => { t = setTimeout(() => removeLinework(p), 2000); });
-        for (const ev of ['pointerup', 'pointercancel', 'pointerleave'])
-          card.addEventListener(ev, () => clearTimeout(t));
-      }
-      grid.appendChild(card);
+    for (const p of allPages())
+      grid.appendChild(pageCard(p, 'page-card', true, (q) => { $('sheet-pages').hidden = true; openPage(q.id); }));
+    grid.appendChild(addCard('page-card add', '<div class="big">🖼️</div><div class="name">그림 추가</div>'));
+    buildRail();                                      // 시트를 다시 짤 때는 그림 목록이 바뀐 때다
+  }
+
+  /* 왼쪽 도안 미리보기 — 위아래로 스크롤해 짚으면 그 그림이 열린다.
+     글자를 못 읽는 나이라 이름 없이 그림만. 지금 그림은 앱 공통 선택 표시 */
+  let railKey = '';
+  function buildRail() {
+    const rail = $('page-rail');
+    const pages = allPages();
+    const key = pages.map(p => p.id).join(',');
+    if (key !== railKey) {                            // 목록이 같으면 다시 그리지 않는다 (썸네일 굽기가 제일 비싸다)
+      railKey = key;
+      rail.innerHTML = '';
+      for (const p of pages)
+        rail.appendChild(pageCard(p, 'rail-card', false, (q) => {
+          if (q.id === page.id) return;
+          sfx.tap();
+          openPage(q.id);
+        }));
+      rail.appendChild(addCard('rail-card add', '🖼️'));
     }
-    // 🖼️ 그림 추가 — 도안(선 그림)이든 사진이든 (앱이 가른다)
-    const add = document.createElement('button');
-    add.type = 'button';
-    add.className = 'page-card add';
-    add.innerHTML = '<div class="big">🖼️</div><div class="name">그림 추가</div>';
-    add.addEventListener('click', () => { sfx.tap(); addInput.click(); });
-    grid.appendChild(add);
+    markRail();
+  }
+  function markRail() {
+    const rail = $('page-rail');
+    let on = null;
+    for (const c of rail.querySelectorAll('.rail-card[data-page]')) {
+      const hit = c.dataset.page === page?.id;
+      c.classList.toggle('is-on', hit);
+      if (hit) on = c;
+    }
+    // 지금 그림이 보이게 (무작위로 열린 그림이 목록 아래쪽일 수 있다)
+    if (on) {
+      const r = rail.getBoundingClientRect(), c = on.getBoundingClientRect();
+      if (c.top < r.top || c.bottom > r.bottom)
+        rail.scrollTop += (c.top + c.height / 2) - (r.top + r.height / 2);
+    }
   }
 
   async function openPage(id) {
+    flushSave();                        // 앞 그림의 마지막 획부터 그 그림 이름으로
     page = allPages().find(x => x.id === id) || PAGES[0];
+    markRail();
     localStorage.setItem('lastPage', page.id);
     recs = []; redo = [];
     if (W && H) {
@@ -716,7 +782,9 @@ export function initColoring({ toast, goHome }) {
   $('sheet-pages').addEventListener('click', (e) => { if (e.target.id === 'sheet-pages') $('sheet-pages').hidden = true; });
 
   function scheduleAutosaveNow() {
-    cPaint.toBlob(b => { if (b) drafts.put(page.id, b).catch(() => {}); }, 'image/png');
+    savePending = false;
+    const id = page.id;
+    cPaint.toBlob(b => { if (b) drafts.put(id, b).catch(() => {}); }, 'image/png');
   }
 
   /* 전체 지우개 — 1.2초 꾹 누르기. 아이가 실수로 다 날리는 걸 막는 잠금장치다.
@@ -759,6 +827,8 @@ export function initColoring({ toast, goHome }) {
   // (requestAnimationFrame 에 의존하면 탭이 백그라운드일 때 초기화가 멈춘다)
   if (window.ResizeObserver) new ResizeObserver(layout).observe($('stage'));
   window.addEventListener('resize', layout);
+  // 화면을 돌리면 미리보기 폭이 바뀌며 스크롤이 맨 위로 간다 — 지금 그림을 다시 보이게
+  window.addEventListener('resize', () => { if ($('screen-coloring').classList.contains('is-active')) markRail(); });
   window.addEventListener('orientationchange', () => setTimeout(layout, 250));
 
   buildTools(); buildSizes(); buildCrayons();
@@ -767,10 +837,11 @@ export function initColoring({ toast, goHome }) {
     /** 색칠 화면을 열 때 호출 — 그림을 무작위로 하나 펼쳐 준다.
         같은 그림이 연달아 나오지 않게 직전 그림만 피한다.
         그리다 만 그림(draft)은 페이지별로 저장돼 있어 잃지 않는다.
-        내 사진 밑그림은 그림 고르기 시트의 📷 로 추가한다 (예전의 "내 사진 색칠"
-        카드는 이 화면과 같아서 뺐다 — 사진 밑그림도 무작위 뽑기에 섞인다). */
+        내 밑그림(도안·사진)은 🖼️ 그림 추가로 넣는다 — 무작위 뽑기에도 섞인다.
+        왼쪽 미리보기에서 위아래로 스크롤해 골라도 된다. */
     enter() {
       refreshLinework().catch(() => {}).then(() => {
+        buildRail();
         const pool = allPages();
         const last = localStorage.getItem('lastPage');
         let pick = pool[(Math.random() * pool.length) | 0];

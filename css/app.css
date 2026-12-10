@@ -294,6 +294,36 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 @keyframes paper-flash{0%,100%{opacity:1}50%{opacity:.4}}
 .paper.flash{animation:paper-flash .25s ease-in-out}
 
+/* 가운데 줄 — 왼쪽 도안 미리보기 + 그림판. 그림판(.stage)이 남는 폭을 다 가지므로
+   fitBoard() 는 미리보기를 뺀 자리에 판을 맞춘다 */
+.color-mid{flex:1;display:flex;min-height:0;min-width:0;touch-action:none}
+.color-mid .stage{min-width:0}
+/* 도안 미리보기 — 위아래로 스크롤해 짚으면 그 그림이 열린다. 지금 그림은 앱 공통 선택 표시.
+   손잡이 규칙: 버튼은 쥐는 손 반대쪽 — 왼손잡이면 오른쪽으로 옮긴다(손바닥이 얹히는 쪽을 비운다) */
+.page-rail{
+  flex:0 0 132px;display:flex;flex-direction:column;gap:10px;
+  margin:14px 0 14px 14px;padding:10px;border-radius:22px;
+  background:var(--tray);box-shadow:0 2px 10px rgba(120,84,30,.10);
+  overflow-y:auto;overscroll-behavior:contain;
+  touch-action:pan-y;              /* 부모가 none 이어도 자기 스크롤은 살린다 */
+  scrollbar-width:none;-ms-overflow-style:none;
+}
+.page-rail::-webkit-scrollbar{display:none}
+[data-hand="left"] .page-rail{order:1;margin:14px 14px 14px 0}
+.rail-card{
+  flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:5px;border-radius:16px;background:#fff;border:3px solid transparent;
+  box-shadow:0 2px 6px rgba(120,84,30,.10);
+}
+.rail-card canvas{width:100%;height:auto;border-radius:10px;display:block}
+.rail-card.is-on{background:var(--sel-bg);border-color:var(--sel-br)}
+.rail-card.add{background:#fff6e6;border:2px dashed #e8c9a0;aspect-ratio:10/7;font-size:34px;line-height:1}
+/* 세로 화면은 폭이 귀하다 — 미리보기를 좁힌다 */
+@media (max-aspect-ratio:1/1){
+  .page-rail{flex-basis:96px;padding:8px;gap:8px;margin:10px 0 10px 10px}
+  [data-hand="left"] .page-rail{margin:10px 10px 10px 0}
+}
+
 /* 종이 — 나무 집게 판. 크기는 coloring/index.js 의 layout() 이 800:520 으로 맞춘다 */
 #screen-coloring .stage{padding:18px}
 .clipboard{
