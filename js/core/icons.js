@@ -117,9 +117,12 @@ const TOOL_PATHS = {
            ' stroke-linecap="round"/>',
   sticker: '<path d="M24 6l5.5 11.2L42 19l-9 8.8 2 12.2L24 34.2 13 40l2-12.2L6 19l12.5-1.8z"' +
            ' fill="#ffd166" stroke="#f0b429" stroke-width="2" stroke-linejoin="round"/>',
-  eraser:  '<rect x="8" y="17" width="32" height="17" rx="8.5" fill="#e8e14d"/>' +
-           '<g fill="#cfc93a"><circle cx="16" cy="24" r="2"/><circle cx="26" cy="29" r="2"/>' +
-           '<circle cx="33" cy="23" r="2"/><circle cx="21" cy="21" r="1.5"/></g>'
+  // 지우개 — 6a 시안: 비스듬한 분홍 지우개 + 파란 띠 + 지우개 가루 (예전 노란 알약은 README 2a 표)
+  eraser:  '<g transform="rotate(-35 24 25)"><rect x="6" y="16" width="36" height="18" rx="5" fill="#ff9fb3"/>' +
+           '<path d="M27 16h10a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5H27z" fill="#4a90ff"/>' +
+           '<rect x="8" y="18" width="18" height="4" rx="2" fill="#fff" opacity=".45"/></g>' +
+           '<g fill="#ffb8c8"><circle cx="9" cy="41" r="2.2"/><circle cx="15.5" cy="43.5" r="1.7"/>' +
+           '<circle cx="6" cy="35" r="1.5"/></g>'
 };
 
 /** 도구 아이콘. 없는 도구면 빈 문자열 */
