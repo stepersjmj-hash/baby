@@ -860,6 +860,8 @@ export function initColoring({ toast, goHome }) {
   /* 왼쪽 도안 미리보기 — 위아래로 스크롤해 짚으면 그 그림이 열린다.
      글자를 못 읽는 나이라 이름 없이 그림만. 지금 그림은 앱 공통 선택 표시 */
   let railKey = '';
+  const RAIL_TILTS = ['-3deg', '2deg', '-1.5deg', '3deg', '-2deg', '1.5deg'];
+  const RAIL_TAPES = ['rgba(255,214,102,.8)', 'rgba(127,209,138,.7)', 'rgba(122,184,242,.7)', 'rgba(255,143,196,.7)'];
   function buildRail() {
     const rail = $('page-rail');
     const pages = allPages();
@@ -867,18 +869,26 @@ export function initColoring({ toast, goHome }) {
     if (key !== railKey) {                            // 목록이 같으면 다시 그리지 않는다 (썸네일 굽기가 제일 비싸다)
       railKey = key;
       rail.innerHTML = '';
-      for (const p of pages)
-        rail.appendChild(pageCard(p, 'rail-card', null, (q) => {
+      // 11a 코르크 메모판 — 폴라로이드마다 순서대로 기울기·테이프 색 (지금 그림은 CSS 가 똑바로 세운다)
+      pages.forEach((p, i) => {
+        const card = pageCard(p, 'rail-card', null, (q) => {
           if (q.id === page.id) return;
           sfx.tap();
           openPage(q.id);
-        }));
-      // 맨 아래 🖼️ = 도안 불러오기 — 바로 이미지 고르기 (팝업의 "도안 넣기" 와 같다)
+        });
+        card.style.setProperty('--tilt', RAIL_TILTS[i % RAIL_TILTS.length]);
+        card.style.setProperty('--tape', RAIL_TAPES[i % RAIL_TAPES.length]);
+        rail.appendChild(card);
+      });
+      // 맨 아래 = 도안 불러오기 — 바로 이미지 고르기 (팝업의 "도안 넣기" 와 같다)
       const add = document.createElement('button');
       add.type = 'button';
       add.className = 'rail-card add';
       add.setAttribute('aria-label', '도안 불러오기');
-      add.textContent = '🖼️';
+      add.innerHTML = '<svg viewBox="0 0 48 48" fill="none" stroke="#e8762a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<rect x="5" y="9" width="30" height="26" rx="6"/><path d="M11 29l6-6 5 5 4-4 5 5"/>' +
+        '<circle cx="37" cy="35" r="9" fill="#ff8a3d" stroke="#fff" stroke-width="3"/>' +
+        '<path d="M37 31v8M33 35h8" stroke="#fff" stroke-width="3"/></svg>';
       add.addEventListener('click', () => { sfx.tap(); addInput.click(); });
       rail.appendChild(add);
     }

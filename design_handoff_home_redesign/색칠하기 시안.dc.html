@@ -15,6 +15,124 @@ a{color:#3a2f22}a:hover{color:#ff8a3d}
 </style>
 </helmet>
 <section style="display:flex;gap:48px;padding:40px 40px 0;align-items:flex-start;flex-wrap:wrap;font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Pretendard','Malgun Gothic',system-ui,sans-serif;color:#3a2f22">
+  <sc-for list="{{ railOpts }}" as="o" hint-placeholder-count="3">
+    <div id="{{ o.id }}" style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;align-items:center;gap:10px"><span style="background:#3a2f22;color:#fff;font-weight:800;font-size:14px;border-radius:8px;padding:4px 10px">{{ o.id }}</span><span style="font-weight:700">{{ o.title }}</span></div>
+      <div data-screen-label="{{ o.id }} 도안 목록" style="position:relative;width:1180px;height:820px;overflow:hidden;background:#fdf1d6;border-radius:24px;box-shadow:0 20px 50px rgba(90,64,30,0.18);display:flex;flex-direction:column;user-select:none">
+        <div style="display:flex;align-items:center;gap:8px;padding:10px 16px;background:#fff;border-bottom:1px solid #e9dcc4;box-shadow:0 2px 10px rgba(120,84,30,0.10);z-index:2">
+          <sc-for list="{{ tools }}" as="t" hint-placeholder-count="10">
+            <div style="width:60px;height:60px;border-radius:18px;background:{{ t.bg }};border:2px solid {{ t.border }};display:flex;align-items:center;justify-content:center"><i style="width:34px;height:34px;background-image:url('{{ t.icon }}');background-size:contain;background-repeat:no-repeat;background-position:center"></i></div>
+          </sc-for>
+          <div style="flex:1"></div>
+          <div style="width:60px;height:60px;border-radius:18px;background:#ffe3ea;box-shadow:inset 0 0 0 2px #ffc2d2;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i style="width:40px;height:40px;background-image:url('{{ pi.wipe }}');background-size:contain;background-repeat:no-repeat;background-position:center"></i></div>
+          <div style="width:60px;height:60px;border-radius:18px;background:#f6efe2;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i style="width:28px;height:28px;background-image:url('{{ ic.save }}');background-size:contain;background-repeat:no-repeat"></i></div>
+          <div style="width:60px;height:60px;border-radius:18px;background:#f6efe2;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i style="width:28px;height:28px;background-image:url('{{ ic.gear }}');background-size:contain;background-repeat:no-repeat"></i></div>
+        </div>
+        <div style="position:relative;flex:1;display:flex;min-height:0">
+
+          <sc-if value="{{ o.isA }}" hint-placeholder-val="{{ false }}">
+            <div style="position:relative;flex:0 0 150px;margin:14px 0 14px 14px;border-radius:24px;background:#e8c9a0;box-shadow:inset 0 -6px 0 #d4b083, 0 8px 20px rgba(120,84,30,0.18);overflow:hidden">
+              <div style="position:absolute;inset:0;overflow-y:auto;scrollbar-width:none;padding:16px 12px 40px;display:flex;flex-direction:column;gap:18px;align-items:center">
+                <sc-for list="{{ rv.all }}" as="r" hint-placeholder-count="6">
+                  <div onClick="{{ r.pick }}" style="position:relative;flex:0 0 auto;width:{{ r.wA }}px;padding:6px 6px 16px;background:#fff;box-shadow:0 4px 10px rgba(90,64,30,0.22);transform:rotate({{ r.tilt }});cursor:pointer;outline:{{ r.outline }};outline-offset:3px;border-radius:4px">
+                    <i style="position:absolute;left:50%;top:-8px;width:40px;height:14px;margin-left:-20px;background:{{ r.tape }};transform:rotate(-4deg)"></i>
+                    <i style="display:block;width:100%;aspect-ratio:10/7;border-radius:3px;background-color:#fffdf7;background-image:url('{{ r.thumb }}');background-size:contain;background-repeat:no-repeat;background-position:center"></i>
+                  </div>
+                </sc-for>
+                <div style="flex:0 0 auto;width:110px;aspect-ratio:10/8;border-radius:6px;border:3px dashed #fff6e6;background:rgba(255,255,255,0.25);display:flex;align-items:center;justify-content:center;cursor:pointer"><i style="width:40px;height:40px;background-image:url('{{ ic.addSketch }}');background-size:contain;background-repeat:no-repeat"></i></div>
+              </div>
+              <i style="position:absolute;left:0;right:0;bottom:0;height:36px;background:linear-gradient(180deg,rgba(232,201,160,0),#e8c9a0);pointer-events:none"></i>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ o.isB }}" hint-placeholder-val="{{ false }}">
+            <div style="position:relative;flex:0 0 116px;margin:14px 0 14px 14px;display:flex;flex-direction:column;gap:8px">
+              <div style="flex-shrink:0;display:flex;gap:6px;padding:5px;border-radius:18px;background:#fff;box-shadow:0 2px 10px rgba(120,84,30,0.10)">
+                <div style="flex:1;height:44px;border-radius:14px;background:{{ rv.tabBookBg }};border:2px solid {{ rv.tabBookBr }};display:flex;align-items:center;justify-content:center"><i style="width:26px;height:26px;background-image:url('{{ ic.book }}');background-size:contain;background-repeat:no-repeat"></i></div>
+                <div style="flex:1;height:44px;border-radius:14px;background:{{ rv.tabMineBg }};border:2px solid {{ rv.tabMineBr }};display:flex;align-items:center;justify-content:center"><i style="width:24px;height:24px;background-image:url('{{ ic.heart }}');background-size:contain;background-repeat:no-repeat"></i></div>
+              </div>
+              <div style="position:relative;flex:1;min-height:0;border-radius:22px;background:#fff;box-shadow:0 2px 10px rgba(120,84,30,0.10);overflow:hidden">
+                <div style="position:absolute;inset:0;overflow-y:auto;scrollbar-width:none;padding:10px 8px;display:flex;flex-direction:column;gap:8px;align-items:center">
+                  <sc-for list="{{ rv.book }}" as="r" hint-placeholder-count="6">
+                    <div onClick="{{ r.pick }}" style="position:relative;flex:0 0 auto;width:{{ r.wB }}px;aspect-ratio:1;border-radius:{{ r.rB }}px;background-color:#fffdf7;background-image:url('{{ r.thumb }}');background-size:130%;background-position:center;box-shadow:{{ r.ringB }};cursor:pointer"></div>
+                  </sc-for>
+                </div>
+              </div>
+              <div style="flex-shrink:0;height:60px;border-radius:18px;background:#ff8a3d;box-shadow:inset 0 -5px 0 #e8762a;display:flex;align-items:center;justify-content:center"><i style="width:32px;height:32px;background-image:url('{{ ic.addW }}');background-size:contain;background-repeat:no-repeat"></i></div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ o.isC }}" hint-placeholder-val="{{ false }}">
+            <div style="position:relative;flex:0 0 108px;margin:14px 0 14px 14px;border-radius:22px;background:#fff;box-shadow:0 2px 10px rgba(120,84,30,0.10);display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 0">
+              <div style="width:84px;padding:4px;border-radius:16px;background:#fff3df;border:3px solid #ff8a3d"><i style="display:block;width:100%;aspect-ratio:10/7;border-radius:10px;background-color:#fffdf7;background-image:url('{{ railArt }}');background-size:contain;background-repeat:no-repeat;background-position:center"></i></div>
+              <div style="width:84px;height:84px;border-radius:20px;background:#3a2f22;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 4px 0 #1f1810"><i style="width:30px;height:30px;background-image:url('{{ ic.gridW }}');background-size:contain;background-repeat:no-repeat"></i><span style="font-size:14px;font-weight:800">{{ rv.count }}</span></div>
+              <div style="flex:1"></div>
+              <i style="width:44px;height:6px;border-radius:3px;background:#e9dcc4"></i>
+            </div>
+          </sc-if>
+
+          <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:18px;min-width:0">
+            <div style="position:relative;width:800px;height:520px;max-width:100%;border-radius:26px;background:#e8c9a0;box-shadow:inset 0 -6px 0 #d4b083, 0 12px 28px rgba(120,84,30,0.22);padding:30px 26px 22px;box-sizing:border-box">
+              <div style="position:absolute;top:-14px;left:50%;transform:translateX(-50%);width:170px;height:44px;border-radius:12px;background:#c9ccd3;box-shadow:inset 0 -5px 0 #a9adb6, 0 4px 8px rgba(0,0,0,0.15)"></div>
+              <div style="position:relative;width:100%;height:100%;background:#fffdf7;border-radius:10px;box-shadow:0 2px 6px rgba(120,84,30,0.15);overflow:hidden">
+                <i style="position:absolute;inset:18px;background-image:url('{{ railArt }}');background-size:contain;background-repeat:no-repeat;background-position:center"></i>
+              </div>
+            </div>
+          </div>
+
+          <sc-if value="{{ o.isC }}" hint-placeholder-val="{{ false }}">
+            <div style="position:absolute;left:0;top:0;bottom:0;right:0;background:rgba(58,47,34,0.28)"></div>
+            <div style="position:absolute;left:14px;top:14px;bottom:14px;width:480px;border-radius:26px;background:#fffdf7;box-shadow:12px 0 40px rgba(58,47,34,0.28);display:flex;flex-direction:column;overflow:hidden">
+              <div style="flex-shrink:0;display:flex;align-items:center;gap:8px;padding:14px 14px 10px">
+                <sc-for list="{{ rv.drawerTabs }}" as="d" hint-placeholder-count="2">
+                  <div style="height:52px;padding:0 16px;border-radius:999px;background:{{ d.bg }};color:{{ d.ink }};border:2px solid {{ d.br }};display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800;white-space:nowrap"><i style="width:24px;height:24px;background-image:url('{{ d.icon }}');background-size:contain;background-repeat:no-repeat"></i>{{ d.n }}</div>
+                </sc-for>
+                <div style="flex:1"></div>
+                <div style="width:52px;height:52px;border-radius:50%;background:#f6efe2;display:flex;align-items:center;justify-content:center"><i style="width:22px;height:22px;background-image:url('{{ pi.close }}');background-size:contain"></i></div>
+              </div>
+              <div style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:6px 14px 14px;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:min-content;gap:12px">
+                <sc-for list="{{ rv.all }}" as="r" hint-placeholder-count="10">
+                  <div onClick="{{ r.pick }}" style="padding:5px;border-radius:16px;background:{{ r.bg }};border:3px solid {{ r.border }};box-shadow:0 2px 8px rgba(120,84,30,0.12);cursor:pointer"><i style="display:block;width:100%;aspect-ratio:10/7;border-radius:10px;background-color:#fffdf7;background-image:url('{{ r.thumb }}');background-size:contain;background-repeat:no-repeat;background-position:center"></i></div>
+                </sc-for>
+                <div style="aspect-ratio:10/7;border-radius:16px;background:#fff6e6;border:2px dashed #e8c9a0;display:flex;align-items:center;justify-content:center"><i style="width:40px;height:40px;background-image:url('{{ ic.addSketch }}');background-size:contain;background-repeat:no-repeat"></i></div>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+        <div style="display:flex;align-items:flex-end;gap:16px;padding:0 24px;height:168px">
+          <div style="display:flex;gap:8px;padding-bottom:18px;flex-shrink:0">
+            <sc-for list="{{ navBtns }}" as="b" hint-placeholder-count="3">
+              <div style="width:60px;height:60px;border-radius:18px;background:#fff;box-shadow:0 4px 14px rgba(120,84,30,0.14);display:flex;align-items:center;justify-content:center;opacity:{{ b.op }}"><i style="width:28px;height:28px;background-image:url('{{ b.icon }}');background-size:contain;background-repeat:no-repeat;background-position:center"></i></div>
+            </sc-for>
+          </div>
+          <div style="position:relative;width:680px;height:150px;flex-shrink:0">
+            <div style="position:absolute;left:22px;right:22px;top:0;bottom:54px;display:flex;align-items:flex-end;justify-content:space-between">
+              <sc-for list="{{ colors }}" as="c" hint-placeholder-count="12">
+                <div style="position:relative;width:44px;height:{{ c.h }}px;display:flex;flex-direction:column;align-items:center">
+                  <i style="width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-bottom:26px solid {{ c.hex }};display:block;filter:brightness(0.92)"></i>
+                  <i style="width:36px;flex:1;background:{{ c.hex }};border-radius:3px 3px 0 0;display:block"></i>
+                  <sc-if value="{{ c.on }}" hint-placeholder-val="{{ false }}"><i style="position:absolute;inset:-6px -4px -4px;border:3px solid #ff8a3d;border-radius:14px;background:rgba(255,243,223,0.35)"></i></sc-if>
+                </div>
+              </sc-for>
+            </div>
+            <div style="position:absolute;left:0;right:0;bottom:0;height:70px;border-radius:20px 20px 0 0;background:#ff8a3d;box-shadow:inset 0 6px 0 #ffa463;display:flex;align-items:center;justify-content:center;gap:12px">
+              <i style="width:12px;height:12px;border-radius:50%;background:#fff3df;display:block"></i>
+              <span style="font-size:22px;font-weight:800;color:#fff;letter-spacing:1px">하이츄 크레파스</span>
+              <i style="width:12px;height:12px;border-radius:50%;background:#fff3df;display:block"></i>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;padding-bottom:18px">
+            <sc-for list="{{ sizes }}" as="s" hint-placeholder-count="3">
+              <div style="width:60px;height:40px;border-radius:14px;background:{{ s.bg }};border:2px solid {{ s.border }};display:flex;align-items:center;justify-content:center"><i style="width:{{ s.d2 }}px;height:{{ s.d2 }}px;border-radius:50%;background:#7ab8f2;display:block"></i></div>
+            </sc-for>
+          </div>
+          <div style="flex:1"></div>
+        </div>
+      </div>
+    </div>
+  </sc-for>
+</section>
+<section style="display:flex;gap:48px;padding:40px 40px 0;align-items:flex-start;flex-wrap:wrap;font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Pretendard','Malgun Gothic',system-ui,sans-serif;color:#3a2f22">
   <sc-for list="{{ popOpts }}" as="o" hint-placeholder-count="3">
     <div id="{{ o.id }}" style="display:flex;flex-direction:column;gap:12px">
       <div style="display:flex;align-items:center;gap:10px"><span style="background:#3a2f22;color:#fff;font-weight:800;font-size:14px;border-radius:8px;padding:4px 10px">{{ o.id }}</span><sc-if value="{{ o.pick }}" hint-placeholder-val="{{ false }}"><span style="background:#ff8a3d;color:#fff;font-weight:800;font-size:13px;border-radius:999px;padding:4px 12px;white-space:nowrap">선택 · 확정</span></sc-if><span style="font-weight:700">{{ o.title }}</span></div>
@@ -179,12 +297,34 @@ a{color:#3a2f22}a:hover{color:#ff8a3d}
         <div style="width:60px;height:60px;border-radius:18px;background:#f6efe2;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i style="width:28px;height:28px;background-image:url('{{ ic.save }}');background-size:contain;background-repeat:no-repeat"></i></div>
         <div style="width:60px;height:60px;border-radius:18px;background:#f6efe2;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i style="width:28px;height:28px;background-image:url('{{ ic.gear }}');background-size:contain;background-repeat:no-repeat"></i></div>
       </div>
-      <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:18px;min-height:0">
-        <div style="position:relative;width:800px;height:520px;border-radius:26px;background:#e8c9a0;box-shadow:inset 0 -6px 0 #d4b083, 0 12px 28px rgba(120,84,30,0.22);padding:30px 26px 22px;box-sizing:border-box">
-          <div style="position:absolute;top:-14px;left:50%;transform:translateX(-50%);width:170px;height:44px;border-radius:12px;background:#c9ccd3;box-shadow:inset 0 -5px 0 #a9adb6, 0 4px 8px rgba(0,0,0,0.15)"></div>
-          <div style="position:relative;width:100%;height:100%;background:#fffdf7;border-radius:10px;box-shadow:0 2px 6px rgba(120,84,30,0.15);overflow:hidden">
-            <i style="position:absolute;inset:18px;background-image:url('{{ art }}');background-size:contain;background-repeat:no-repeat;background-position:center"></i>
-            <div style="position:absolute;left:50%;top:14px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;background:rgba(58,47,34,0.78);color:#fff;font-size:14px;font-weight:800;white-space:nowrap">꾹 누르고 있으면 다 지워져요</div>
+      <div style="flex:1;display:flex;min-height:0">
+        <div style="position:relative;flex:0 0 132px;margin:14px 0 14px 14px;border-radius:22px;background:#fff;box-shadow:0 2px 10px rgba(120,84,30,0.10);overflow:hidden">
+          <div ref="{{ railRef }}" style="position:absolute;inset:0;overflow-y:auto;scrollbar-width:none;padding:10px;display:flex;flex-direction:column;gap:10px">
+            <sc-for list="{{ railBook }}" as="r" hint-placeholder-count="5">
+              <div onClick="{{ r.pick }}" data-on="{{ r.on }}" style="flex:0 0 auto;padding:5px;border-radius:16px;background:{{ r.bg }};border:3px solid {{ r.border }};box-shadow:0 2px 6px rgba(120,84,30,0.10);cursor:pointer">
+                <i style="display:block;width:100%;aspect-ratio:10/7;border-radius:10px;background-color:#fffdf7;background-image:url('{{ r.thumb }}');background-size:contain;background-repeat:no-repeat;background-position:center"></i>
+              </div>
+            </sc-for>
+            <div style="flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:2px 4px">
+              <i style="flex:1;height:2px;border-radius:1px;background:#f0e2cc"></i>
+              <i style="width:18px;height:18px;background-image:url('{{ ic.heart }}');background-size:contain;background-repeat:no-repeat"></i>
+              <i style="flex:1;height:2px;border-radius:1px;background:#f0e2cc"></i>
+            </div>
+            <sc-for list="{{ railMine }}" as="r" hint-placeholder-count="2">
+              <div onClick="{{ r.pick }}" data-on="{{ r.on }}" style="position:relative;flex:0 0 auto;padding:5px;border-radius:16px;background:{{ r.bg }};border:3px solid {{ r.border }};box-shadow:0 2px 6px rgba(120,84,30,0.10);cursor:pointer">
+                <i style="display:block;width:100%;aspect-ratio:10/7;border-radius:10px;background-color:#fffdf7;background-image:url('{{ r.thumb }}');background-size:contain;background-repeat:no-repeat;background-position:center"></i>
+              </div>
+            </sc-for>
+            <div style="flex:0 0 auto;aspect-ratio:10/7;border-radius:16px;background:#fff6e6;border:2px dashed #e8c9a0;display:flex;align-items:center;justify-content:center;cursor:pointer"><i style="width:40px;height:40px;background-image:url('{{ ic.addSketch }}');background-size:contain;background-repeat:no-repeat"></i></div>
+          </div>
+          <i style="position:absolute;left:0;right:0;bottom:0;height:28px;background:linear-gradient(180deg,rgba(255,255,255,0),#fff);pointer-events:none"></i>
+        </div>
+        <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:18px;min-width:0">
+          <div style="position:relative;width:800px;height:520px;border-radius:26px;background:#e8c9a0;box-shadow:inset 0 -6px 0 #d4b083, 0 12px 28px rgba(120,84,30,0.22);padding:30px 26px 22px;box-sizing:border-box">
+            <div style="position:absolute;top:-14px;left:50%;transform:translateX(-50%);width:170px;height:44px;border-radius:12px;background:#c9ccd3;box-shadow:inset 0 -5px 0 #a9adb6, 0 4px 8px rgba(0,0,0,0.15)"></div>
+            <div style="position:relative;width:100%;height:100%;background:#fffdf7;border-radius:10px;box-shadow:0 2px 6px rgba(120,84,30,0.15);overflow:hidden">
+              <i style="position:absolute;inset:18px;background-image:url('{{ railArt }}');background-size:contain;background-repeat:no-repeat;background-position:center"></i>
+            </div>
           </div>
         </div>
       </div>
@@ -637,7 +777,18 @@ class Component extends DCLogic {
       }
     };
   }
-  state = { mineDel: {}, mineNames: {}, editing: null, copied: false };
+  state = { mineDel: {}, mineNames: {}, editing: null, copied: false, railSel: 'b6' };
+  railRef = React.createRef();
+  componentDidMount() { this.centerRail(); }
+  centerRail() {
+    requestAnimationFrame(() => {
+      const r = this.railRef.current; if (!r) return;
+      const on = r.querySelector('[data-on="1"]');
+      if (!on) return;
+      const rr = r.getBoundingClientRect(), cr = on.getBoundingClientRect();
+      r.scrollTop += (cr.top + cr.height / 2) - (rr.top + rr.height / 2);
+    });
+  }
   componentWillUnmount() { clearTimeout(this._lp); clearTimeout(this._ct); }
   copyPrompt = () => {
     const text = '색칠놀이용 도안으로 변환해줘';
@@ -659,7 +810,29 @@ class Component extends DCLogic {
         key: (e) => { if (e.key === 'Enter') e.target.blur(); }
       };
     });
-    return { ...B, mine, stop: (e) => e.stopPropagation(), copied: st.copied, copyPrompt: this.copyPrompt };
+    const rsel = (k) => ({ on: st.railSel === k ? '1' : '0', bg: st.railSel === k ? '#fff3df' : '#fff', border: st.railSel === k ? '#ff8a3d' : 'transparent' });
+    const railBook = B.pages.map((p, i) => ({ thumb: p.thumb, ...rsel('b' + i), pick: () => this.setState({ railSel: 'b' + i }) }));
+    const railMine = B.mine.map((m, i) => ({ m, i })).filter(({ i }) => !st.mineDel[i]).map(({ m, i }) => ({ thumb: m.thumb, ...rsel('m' + i), pick: () => this.setState({ railSel: 'm' + i }) }));
+    const sk = st.railSel, railArt = sk[0] === 'b' ? (B.pages[+sk.slice(1)] || B.pages[0]).thumb : (B.mine[+sk.slice(1)] || B.mine[0]).thumb;
+    const tilts = ['-3deg', '2deg', '-1.5deg', '3deg', '-2deg', '1.5deg'];
+    const tapes = ['rgba(255,214,102,0.8)', 'rgba(127,209,138,0.7)', 'rgba(122,184,242,0.7)', 'rgba(255,143,196,0.7)'];
+    const all = [...railBook.map((r, i) => ({ ...r, key: 'b' + i })), ...railMine.map((r, i) => ({ ...r, key: 'm' + i }))].map((r, i) => {
+      const on = r.on === '1';
+      return { ...r, tilt: on ? '0deg' : tilts[i % 6], tape: tapes[i % 4], wA: on ? 124 : 108, outline: on ? '4px solid #ff8a3d' : 'none',
+        wB: on ? 92 : 72, rB: on ? 26 : 50, ringB: on ? '0 0 0 4px #fff, 0 0 0 7px #ff8a3d' : 'inset 0 0 0 2px #f0e2cc' };
+    });
+    const onMine = st.railSel[0] === 'm';
+    const rv = { all, book: onMine ? all.filter(r => r.key[0] === 'm') : all.filter(r => r.key[0] === 'b'), count: all.length,
+      tabBookBg: onMine ? '#f6efe2' : '#fff3df', tabBookBr: onMine ? 'transparent' : '#ff8a3d',
+      tabMineBg: onMine ? '#fff3df' : '#f6efe2', tabMineBr: onMine ? '#ff8a3d' : 'transparent',
+      drawerTabs: [{ n: '그림책', icon: B.ic.bookW, ink: '#fff', bg: '#3a2f22', br: '#3a2f22' }, { n: '내 그림', icon: B.ic.heart, ink: '#3a2f22', bg: '#f6efe2', br: 'transparent' }] };
+    rv.drawerTabs[0].n = '그림책'; 
+    const railOpts = [
+      { id: '11a', title: '코르크 메모판 — 나무판에 폴라로이드로 꽂힌 도안, 지금 그림은 똑바로·크게', isA: true, isB: false, isC: false },
+      { id: '11b', title: '동그란 스티커 — 그림책·내 그림 탭 + 원형 썸네일, 아래 큰 추가 버튼', isA: false, isB: true, isC: false },
+      { id: '11c', title: '접는 서랍 — 평소엔 지금 그림 + 목록 버튼만, 누르면 3열 서랍이 열림 (열린 상태)', isA: false, isB: false, isC: true }
+    ];
+    return { ...B, mine, stop: (e) => e.stopPropagation(), copied: st.copied, copyPrompt: this.copyPrompt, railRef: this.railRef, railBook, railMine, railArt, rv, railOpts };
   }
   baseVals() {
     if (this._v) return this._v;
@@ -672,6 +845,12 @@ class Component extends DCLogic {
       redo: I('<path d="M34 19H18a9 9 0 1 0 0 18h7"/><path d="M28 11l8 8-8 8"/>'),
       save: I('<rect x="8" y="8" width="32" height="32" rx="6"/><path d="M24 16v14m-6-5l6 6 6-6"/>'),
       pic: I('<rect x="6" y="9" width="36" height="30" rx="6"/><circle cx="17" cy="19" r="3.5"/><path d="M10 35l9-9 8 8 6-7 9 10"/>'),
+      heart: U('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path d="M24 41S6 30 6 17a9 9 0 0 1 18-2 9 9 0 0 1 18 2c0 13-18 24-18 24z" fill="#ffb27a"/></svg>'),
+      addSketch: U('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="#e8762a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="9" width="30" height="26" rx="6"/><path d="M11 29l6-6 5 5 4-4 5 5"/><circle cx="37" cy="35" r="9" fill="#ff8a3d" stroke="#fff" stroke-width="3"/><path d="M37 31v8M33 35h8" stroke="#fff" stroke-width="3"/></svg>'),
+      book: U('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="#5a4b34" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M24 12c-5-4-12-4-18-2v28c6-2 13-2 18 2 5-4 12-4 18-2V10c-6-2-13-2-18 2z"/><path d="M24 12v28"/></svg>'),
+      bookW: U('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M24 12c-5-4-12-4-18-2v28c6-2 13-2 18 2 5-4 12-4 18-2V10c-6-2-13-2-18 2z"/><path d="M24 12v28"/></svg>'),
+      addW: U('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"><path d="M24 10v28M10 24h28"/></svg>'),
+      gridW: U('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="#fff"><rect x="7" y="7" width="15" height="15" rx="4"/><rect x="26" y="7" width="15" height="15" rx="4"/><rect x="7" y="26" width="15" height="15" rx="4"/><rect x="26" y="26" width="15" height="15" rx="4"/></svg>'),
       gear: I('<circle cx="24" cy="24" r="6.5"/><path d="M24 4l2.6 5.4 5.9-1 2.1 5.6 5.9 1-1 5.9L44 24l-4.5 3.1 1 5.9-5.9 1-2.1 5.6-5.9-1L24 44l-2.6-5.4-5.9 1-2.1-5.6-5.9-1 1-5.9L4 24l4.5-3.1-1-5.9 5.9-1 2.1-5.6 5.9 1z"/>'),
       broom: I('<path d="M33 6L23 24"/><path d="M23 24c-7-2-13 3-14 10l17 6c4-4 4-11-3-16z"/><path d="M17 32l-2 6m8-4l-2 6"/>')
     };
