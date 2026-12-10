@@ -268,35 +268,37 @@ function sketchArt(img) {
 
 /* ── 선 그림인가, 사진인가 ────────────────────────────────
    추가 버튼이 하나라 앱이 가른다. 선 그림(도안)은 거의 다 흰 종이이고 나머지는
-   진한 선이라 **중간 밝기·색 있는 픽셀이 드물다.** 사진은 반대로 중간 톤 투성이다.
+   진한 선이라 **중간 밝기·색 있는 픽셀이 드물다.** 사진은 반대로 중간 톤·색 투성이다.
    잘못 가르면: 사진을 도안으로 → 어두운 곳이 시커먼 덩어리 / 도안을 사진으로 →
-   선 양쪽 가장자리를 각각 경계로 잡아 두 줄. 그래서 문턱은 도안 쪽으로 엄격하게
-   (애매하면 사진 — 외곽선 따기는 웬만한 그림에서 봐줄 만하다).
-   - 종이: 밝고(≥ 200) 색이 거의 없는(채도 ≤ 40) 픽셀
-   - 선  : 어둡고(< 110) 색이 거의 없는 픽셀
-   - 종이 ≥ 50% · 종이+선 ≥ 90% 면 도안 (JPEG 잡티·안티에일리어싱 몫으로 10% 를 둔다) */
+   선 양쪽 가장자리를 각각 경계로 잡아 두 줄·토막 선.
+   - 종이: 밝고(≥ 200) 색이 거의 없는(채도 ≤ 40) 픽셀 · 선: 어둡고(< 110) 색 없는 픽셀
+   - **색 픽셀 ≤ 3% · 종이 ≥ 60% · 종이+선 ≥ 92%** 면 도안
+   ★ 1200px 에서 잰다. 처음엔 240px 로 줄여 쟀는데, 2500px 도안의 가는 선이 줄이는
+     순간 회색으로 번져(종이+선 87~96%) 예전 NAS 도안 8장 중 6장이 사진으로 갔다.
+     1200px 이면 그 8장이 94~98% · 색 픽셀 0~0.8% 다 (실측 2026-12-10). */
+const SCORE_PX = 1200;
 export function lineArtScore(img) {
   const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
-  const k = Math.min(1, 240 / Math.max(iw, ih));
+  const k = Math.min(1, SCORE_PX / Math.max(iw, ih));
   const w = Math.max(1, Math.round(iw * k)), h = Math.max(1, Math.round(ih * k));
   const cv = document.createElement('canvas');
   cv.width = w; cv.height = h;
   const c = cv.getContext('2d', { willReadFrequently: true });
   c.fillStyle = '#fff'; c.fillRect(0, 0, w, h);
+  c.imageSmoothingQuality = 'high';
   c.drawImage(img, 0, 0, w, h);
   const d = c.getImageData(0, 0, w, h).data;
-  let paper = 0, ink = 0;
+  let paper = 0, ink = 0, sat = 0;
   for (let i = 0; i < d.length; i += 4) {
     const r = d[i], g = d[i + 1], b = d[i + 2];
+    if (Math.max(r, g, b) - Math.min(r, g, b) > 40) { sat++; continue; }
     const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-    const sat = Math.max(r, g, b) - Math.min(r, g, b);
-    if (sat > 40) continue;
     if (lum >= 200) paper++; else if (lum < 110) ink++;
   }
   const n = w * h;
-  return { paper: paper / n, ink: ink / n };
+  return { paper: paper / n, ink: ink / n, sat: sat / n };
 }
-const isLineArt = ({ paper, ink }) => paper >= 0.5 && paper + ink >= 0.9;
+export const isLineArt = ({ paper, ink, sat }) => sat <= 0.03 && paper >= 0.6 && paper + ink >= 0.92;
 
 /** 고른 그림 파일 → { blob: 투명 선화 PNG, kind: 'sketch'(도안) | 'photo'(사진) } */
 export async function imageToLineArt(file) {
