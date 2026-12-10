@@ -44,7 +44,7 @@
   font-weight:400;font-style:normal;font-display:swap;
 }
 .home-head h1,.card .name,.group-name,.panel-head h2,.sheet-inner h2,.lvl-name,
-.toast,.home-btn.is-pill,.rbtn.wide,.page-card .name,.hand-card .nm,.opt-card .nm,.act-chip .nm,
+.toast,.home-btn.is-pill,.rbtn.wide,.pick h2,.pick-chip,.pick-add,.pick-card .nm,.pick-mcard .nm,.hand-card .nm,.opt-card .nm,.act-chip .nm,
 .video-empty,.av-pill,.av-save,.face-txt,.np-tile{
   font-family:"Jua",var(--font);
   font-weight:400 !important;font-synthesis:none;
@@ -596,7 +596,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   background:#f2e9d7;font-size:18px;font-weight:800;
 }
 
-/* ───────────── 그림 고르기 ───────────── */
+/* ───────────── 시트 (설정 등) ───────────── */
 .sheet{position:absolute;inset:0;z-index:20;display:flex;align-items:center;
        justify-content:center;background:rgba(60,44,24,.28);padding:24px}
 .sheet-inner{
@@ -605,17 +605,80 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   width:min(96vw,860px);max-height:86vh;overflow-y:auto;
 }
 .sheet-inner h2{margin:0 0 16px;font-size:22px;font-weight:800}
-.page-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
-.page-card{
-  background:#fffdf7;border-radius:18px;box-shadow:var(--shadow);
-  padding:8px;display:flex;flex-direction:column;align-items:center;gap:6px;
+
+/* ───────────── 그림 고르기 팝업 10c "두 갈래" ─────────────
+   기준: design_handoff_home_redesign/색칠하기 팝업 10c 가이드.md (1180×820 기준 값) */
+.sheet.pick{padding:28px;background:rgba(58,47,34,.45);align-items:stretch;justify-content:stretch}
+.pick-panel{
+  flex:1;min-width:0;min-height:0;display:flex;gap:24px;padding:24px;
+  border-radius:32px;background:#fffdf7;box-shadow:0 24px 60px rgba(58,47,34,.3);
 }
-.page-card canvas{width:100%;height:auto;border-radius:12px;display:block}
-.page-card .name{font-size:14px;font-weight:800;padding-bottom:4px}
-.page-card:active{transform:scale(.96)}
-.page-card.add{justify-content:center;min-height:130px;background:#fff6e6;
-               border:2px dashed #d8c69e;box-shadow:none}
-.page-card.add .big{font-size:44px;line-height:1;padding:14px 0 4px}
+[data-hand="left"] .pick-panel{flex-direction:row-reverse}
+.pick h2{margin:0;font-size:24px;letter-spacing:-.5px;white-space:nowrap}
+/* 왼쪽 — 내 도안 */
+.pick-mine{
+  flex:0 0 350px;min-height:0;display:flex;flex-direction:column;gap:18px;
+  border-radius:26px;background:#fff3df;padding:26px 24px;overflow-y:auto;
+}
+.pick-sample{position:relative;border-radius:18px;background:#fff;padding:8px;
+  box-shadow:0 4px 10px rgba(120,84,30,.18);transform:rotate(-1.5deg);flex-shrink:0}
+.pick-sample img{display:block;width:100%;height:auto;aspect-ratio:900/601;border-radius:10px;object-fit:contain;background:#fff}
+.pick-tape{position:absolute;left:50%;top:-10px;width:70px;height:20px;margin-left:-35px;
+  background:rgba(255,214,102,.75);transform:rotate(-3deg)}
+.pick-desc{margin:0;font-size:14px;font-weight:700;opacity:.6;line-height:1.5}
+.pick-add{
+  flex:0 0 84px;border-radius:24px;background:#ff8a3d;color:#fff;font-size:21px;
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  box-shadow:inset 0 -6px 0 #e8762a,0 8px 18px rgba(255,138,61,.3);
+}
+.pick-add:active{transform:translateY(2px)}
+.pick-gap{flex:1}
+.pick-lbl{font-size:13px;font-weight:800;opacity:.5}
+.pick-minelist{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;flex-shrink:0;
+  touch-action:pan-x;overscroll-behavior:contain}
+.pick-minelist::-webkit-scrollbar{display:none}
+.pick-mcard{
+  flex:0 0 calc(50% - 5px);display:flex;flex-direction:column;align-items:center;gap:4px;
+  border-radius:16px;background:#fff;padding:6px 6px 8px;box-shadow:0 3px 10px rgba(120,84,30,.12);
+  border:2px solid transparent;
+}
+.pick-mcard canvas{display:block;width:100%;height:auto;aspect-ratio:10/7;border-radius:10px;background:#fffdf7}
+.pick-mcard .nm{font-size:13px}
+/* 오른쪽 — 그림책 */
+.pick-book{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:16px}
+.pick-head{display:flex;align-items:center;gap:10px}
+.pick-head h2{margin-right:6px}
+.pick-cats{flex:1;min-width:0;display:flex;gap:10px;overflow-x:auto;scrollbar-width:none}
+.pick-cats::-webkit-scrollbar{display:none}
+.pick-chip{flex-shrink:0;height:44px;padding:0 18px;border-radius:999px;background:#f6efe2;color:#3a2f22;
+  font-size:15px;white-space:nowrap}
+.pick-chip.is-on{background:#3a2f22;color:#fff}
+.pick-close{flex:0 0 52px;height:52px;border-radius:50%;background:#f6efe2;display:flex;align-items:center;justify-content:center}
+.pick-grid{
+  flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  grid-auto-rows:min-content;gap:16px;padding:2px 4px 8px;overscroll-behavior:contain;touch-action:pan-y;
+}
+.pick-card{
+  display:flex;flex-direction:column;gap:6px;border-radius:22px;background:#fff;padding:8px 8px 10px;
+  border:2px solid transparent;box-shadow:0 4px 14px rgba(120,84,30,.12);text-align:left;
+}
+.pick-card canvas{display:block;width:100%;height:auto;aspect-ratio:10/7;border-radius:14px;background:#fffdf7}
+.pick-card .row{display:flex;align-items:center;justify-content:space-between;padding:0 4px;gap:6px}
+.pick-card .nm{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pick-card .ct{font-size:11px;font-weight:800;opacity:.45;white-space:nowrap}
+.pick-card.is-on,.pick-mcard.is-on{background:var(--sel-bg);border-color:var(--sel-br)}
+/* 좁은 화면(세로 아이패드 등) — 두 단을 위아래로. 내 도안은 예시 카드를 빼고 낮게 */
+@media (max-aspect-ratio:1/1){
+  .pick-panel,[data-hand="left"] .pick-panel{flex-direction:column}
+  .pick-mine{flex:0 0 auto;display:grid;grid-template-columns:1fr 1fr;align-items:center;column-gap:16px;row-gap:12px}
+  .pick-mine h2{grid-column:1/-1}
+  .pick-sample,.pick-gap{display:none}
+  .pick-desc{grid-column:1;grid-row:2}
+  .pick-add{grid-column:1;grid-row:3;height:84px}
+  .pick-lbl{grid-column:2;grid-row:2;align-self:end}
+  .pick-minelist{grid-column:2;grid-row:3}
+  .pick-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
 
 /* ───────────── 갤러리 ───────────── */
 .gallery-grid{

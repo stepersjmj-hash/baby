@@ -62,11 +62,14 @@ function star(c, x, y, r) {
   });
 }
 
+/* cat = 그림 고르기 팝업(10c) 그림책의 분류 칩 — CATS 중 하나 */
+export const CATS = ['동물', '탈것', '자연', '기타'];
+
 export const PAGES = [
 
   /* ── 아이스크림 (첨부 사진과 같은 소재) ───────────────── */
   {
-    id: 'icecream', name: '아이스크림',
+    id: 'icecream', name: '아이스크림', cat: '기타',
     draw(c) {
       const cone = () => { c.moveTo(395, 402); c.lineTo(500, 664); c.lineTo(605, 402); c.closePath(); };
 
@@ -102,7 +105,7 @@ export const PAGES = [
 
   /* ── 나비 ─────────────────────────────────────────────── */
   {
-    id: 'butterfly', name: '나비',
+    id: 'butterfly', name: '나비', cat: '동물',
     draw(c) {
       const wing = (sx) => {
         const X = (v) => 500 + (v - 500) * sx;
@@ -133,7 +136,7 @@ export const PAGES = [
 
   /* ── 꽃 ───────────────────────────────────────────────── */
   {
-    id: 'flower', name: '꽃',
+    id: 'flower', name: '꽃', cat: '자연',
     draw(c) {
       for (let i = 0; i < 8; i++) {                       // 꽃잎 8장
         const a = i * TAU / 8;
@@ -157,7 +160,7 @@ export const PAGES = [
 
   /* ── 물고기 ───────────────────────────────────────────── */
   {
-    id: 'fish', name: '물고기',
+    id: 'fish', name: '물고기', cat: '동물',
     draw(c) {
       ell(c, 460, 356, 236, 150);                         // 몸통
       shape(c, () => {                                    // 꼬리
@@ -180,7 +183,7 @@ export const PAGES = [
 
   /* ── 자동차 ───────────────────────────────────────────── */
   {
-    id: 'car', name: '자동차',
+    id: 'car', name: '자동차', cat: '탈것',
     draw(c) {
       shape(c, () => {                                    // 차체
         c.moveTo(150, 500); c.lineTo(150, 400);
@@ -212,7 +215,7 @@ export const PAGES = [
 
   /* ── 고양이 ───────────────────────────────────────────── */
   {
-    id: 'cat', name: '고양이',
+    id: 'cat', name: '고양이', cat: '동물',
     draw(c) {
       shape(c, () => { c.moveTo(346, 258); c.lineTo(318, 116); c.lineTo(452, 190); }, true);
       shape(c, () => { c.moveTo(654, 258); c.lineTo(682, 116); c.lineTo(548, 190); }, true);
@@ -241,7 +244,7 @@ export const PAGES = [
 
   /* ── 집 ───────────────────────────────────────────────── */
   {
-    id: 'house', name: '우리 집',
+    id: 'house', name: '우리 집', cat: '기타',
     draw(c) {
       shape(c, () => { c.moveTo(258, 342); c.lineTo(500, 168); c.lineTo(742, 342); });
       seg(c, 258, 342, 742, 342);                         // 지붕 아래 칸막이
@@ -268,7 +271,7 @@ export const PAGES = [
 
   /* ── 공룡 ─────────────────────────────────────────────── */
   {
-    id: 'dino', name: '공룡',
+    id: 'dino', name: '공룡', cat: '동물',
     draw(c) {
       // 꼬리끝 → 등 → 목 → 머리 → 목앞 → 배 → 다리 → 꼬리 아래, 한 붓으로 닫는다
       shape(c, () => {

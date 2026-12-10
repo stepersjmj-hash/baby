@@ -115,11 +115,32 @@
   </div>
 
   <!-- 그림 고르기 시트 -->
-  <div class="sheet" id="sheet-pages" hidden>
-    <div class="sheet-inner">
-      <h2>어떤 그림에 색칠할까?</h2>
-      <div class="page-grid" id="page-grid"></div>
-      <button class="pop-close" id="btn-pages-close" type="button">✕</button>
+  <!-- 그림 고르기 팝업 10c "두 갈래" — 왼쪽 내 도안(넣기 + 내 그림) · 오른쪽 분류별 그림책
+       (기준: design_handoff_home_redesign/색칠하기 팝업 10c 가이드.md) -->
+  <div class="sheet pick" id="sheet-pages" hidden>
+    <div class="pick-panel">
+      <div class="pick-mine">
+        <h2>내 도안으로 색칠해요</h2>
+        <div class="pick-sample"><i class="pick-tape"></i><img src="assets/coloring/sample-kids.webp" alt="도안 예시" width="900" height="601"></div>
+        <p class="pick-desc">선으로 그린 도안 파일을 넣으면 바로 색칠할 수 있어요.</p>
+        <button class="pick-add" id="btn-pick-add" type="button">
+          <svg viewBox="0 0 48 48" width="40" height="40" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M31 7l10 10-21 21-13 3 3-13z"/><path d="M27 11l10 10"/></svg>
+          <span>도안 넣기</span>
+        </button>
+        <div class="pick-gap"></div>
+        <span class="pick-lbl" id="pick-mine-lbl">내 그림</span>
+        <div class="pick-minelist" id="pick-mine"></div>
+      </div>
+      <div class="pick-book">
+        <div class="pick-head">
+          <h2>그림책</h2>
+          <div class="pick-cats" id="pick-cats"></div>
+          <button class="pick-close" id="btn-pages-close" type="button" aria-label="닫기">
+            <svg viewBox="0 0 48 48" width="24" height="24" fill="none" stroke="#5a4b34" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M14 14l20 20M34 14L14 34"/></svg>
+          </button>
+        </div>
+        <div class="pick-grid" id="page-grid"></div>
+      </div>
     </div>
   </div>
 </section>

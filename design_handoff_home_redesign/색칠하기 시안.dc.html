@@ -15,19 +15,156 @@ a{color:#3a2f22}a:hover{color:#ff8a3d}
 </style>
 </helmet>
 <section style="display:flex;gap:48px;padding:40px 40px 0;align-items:flex-start;flex-wrap:wrap;font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Pretendard','Malgun Gothic',system-ui,sans-serif;color:#3a2f22">
+  <sc-for list="{{ popOpts }}" as="o" hint-placeholder-count="3">
+    <div id="{{ o.id }}" style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;align-items:center;gap:10px"><span style="background:#3a2f22;color:#fff;font-weight:800;font-size:14px;border-radius:8px;padding:4px 10px">{{ o.id }}</span><sc-if value="{{ o.pick }}" hint-placeholder-val="{{ false }}"><span style="background:#ff8a3d;color:#fff;font-weight:800;font-size:13px;border-radius:999px;padding:4px 12px;white-space:nowrap">선택 · 확정</span></sc-if><span style="font-weight:700">{{ o.title }}</span></div>
+      <div data-screen-label="{{ o.id }} 그림 고르기" style="position:relative;width:1180px;height:820px;overflow:hidden;background:#fdf1d6;border-radius:24px;box-shadow:0 20px 50px rgba(90,64,30,0.18);display:flex;flex-direction:column;user-select:none">
+        <div style="display:flex;align-items:center;gap:8px;padding:10px 16px;background:#fff;border-bottom:1px solid #e9dcc4">
+          <sc-for list="{{ tools }}" as="t" hint-placeholder-count="10">
+            <div style="width:60px;height:60px;border-radius:18px;background:{{ t.bg }};border:2px solid {{ t.border }};display:flex;align-items:center;justify-content:center"><i style="width:34px;height:34px;background-image:url('{{ t.icon }}');background-size:contain;background-repeat:no-repeat;background-position:center"></i></div>
+          </sc-for>
+          <div style="flex:1"></div>
+          <div style="position:relative;width:60px;height:60px;border-radius:18px;background:#ffe3ea;box-shadow:inset 0 0 0 2px #ffc2d2;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i style="width:40px;height:40px;background-image:url('{{ pi.wipe }}');background-size:contain;background-repeat:no-repeat;background-position:center"></i></div>
+          <div style="width:60px;height:60px;border-radius:18px;background:#f6efe2;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i style="width:28px;height:28px;background-image:url('{{ ic.save }}');background-size:contain;background-repeat:no-repeat"></i></div>
+          <div style="width:60px;height:60px;border-radius:18px;background:#fff3df;border:2px solid #ff8a3d;box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i style="width:28px;height:28px;background-image:url('{{ ic.pic }}');background-size:contain;background-repeat:no-repeat"></i></div>
+        </div>
+        <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:18px;min-height:0">
+          <div style="width:800px;height:520px;border-radius:26px;background:#e8c9a0;box-shadow:inset 0 -6px 0 #d4b083"></div>
+        </div>
+
+        <sc-if value="{{ o.isA }}" hint-placeholder-val="{{ false }}">
+          <div style="position:absolute;inset:0;background:rgba(58,47,34,0.45)"></div>
+          <div style="position:absolute;left:0;right:0;bottom:0;height:600px;border-radius:32px 32px 0 0;background:#fffdf7;box-shadow:0 -12px 40px rgba(58,47,34,0.25);display:flex;flex-direction:column;gap:16px;padding:12px 28px 26px;box-sizing:border-box">
+            <i style="align-self:center;width:64px;height:6px;border-radius:3px;background:#e5d8bf;display:block"></i>
+            <div style="display:flex;align-items:center;gap:16px">
+              <h2 style="margin:0;font-size:26px;font-weight:800;letter-spacing:-0.5px;white-space:nowrap">어떤 그림을 칠할까?</h2>
+              <div style="display:flex;gap:4px;padding:4px;border-radius:999px;background:#f6efe2">
+                <sc-for list="{{ tabs2 }}" as="t" hint-placeholder-count="2">
+                  <div style="height:44px;padding:0 18px;border-radius:999px;background:{{ t.bg }};box-shadow:{{ t.sh }};display:flex;align-items:center;gap:6px;font-size:16px;font-weight:800;color:{{ t.ink }};white-space:nowrap">{{ t.name }}<span style="font-size:13px;opacity:0.55">{{ t.n }}</span></div>
+                </sc-for>
+              </div>
+              <div style="flex:1"></div>
+              <div style="width:52px;height:52px;border-radius:50%;background:#f6efe2;display:flex;align-items:center;justify-content:center"><i style="width:24px;height:24px;background-image:url('{{ pi.close }}');background-size:contain"></i></div>
+            </div>
+            <div style="flex:1;display:flex;gap:20px;min-height:0">
+              <div style="width:220px;flex-shrink:0;display:flex;flex-direction:column;gap:12px">
+                <div style="flex:1.8;border-radius:24px;background:#ff8a3d;box-shadow:inset 0 -6px 0 #e8762a, 0 8px 18px rgba(255,138,61,0.3);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff">
+                  <i style="width:66px;height:66px;background-image:url('{{ pi.camW }}');background-size:contain;background-repeat:no-repeat"></i>
+                  <span style="font-size:21px;font-weight:800">사진 올리기</span>
+                  <span style="font-size:13px;font-weight:700;opacity:0.85">선 그림으로 바꿔 줘요</span>
+                </div>
+                <div style="flex:1;border-radius:24px;background:#fff3df;border:2px dashed #ffb27a;display:flex;align-items:center;justify-content:center;gap:10px">
+                  <i style="width:34px;height:34px;background-image:url('{{ pi.penO }}');background-size:contain;background-repeat:no-repeat"></i>
+                  <span style="font-size:17px;font-weight:800">도안 넣기</span>
+                </div>
+              </div>
+              <div style="flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:min-content;gap:14px;overflow:hidden">
+                <sc-for list="{{ pages }}" as="p" hint-placeholder-count="8">
+                  <div style="border-radius:20px;background:{{ p.bg }};border:2px solid {{ p.border }};box-shadow:0 4px 14px rgba(120,84,30,0.12);padding:8px 8px 10px;display:flex;flex-direction:column;gap:6px;align-items:center">
+                    <i style="display:block;width:100%;aspect-ratio:10/7;border-radius:12px;background-color:#fffdf7;background-image:url('{{ p.thumb }}');background-size:contain;background-repeat:no-repeat;background-position:center"></i>
+                    <span style="font-size:15px;font-weight:800">{{ p.name }}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ o.isB }}" hint-placeholder-val="{{ false }}">
+          <div style="position:absolute;inset:0;background:rgba(58,47,34,0.5)"></div>
+          <div style="position:absolute;left:110px;top:96px;width:960px;height:660px">
+            <div style="position:absolute;left:36px;top:-30px;display:flex;gap:6px">
+              <div style="height:52px;padding:0 24px;border-radius:16px 16px 0 0;background:#f3e2c4;display:flex;align-items:flex-start;padding-top:12px;box-sizing:border-box;font-size:17px;font-weight:800;white-space:nowrap">그림책</div>
+              <div style="height:44px;margin-top:8px;padding:0 22px;border-radius:16px 16px 0 0;background:#ffd6e3;display:flex;align-items:flex-start;padding-top:10px;box-sizing:border-box;font-size:16px;font-weight:800;color:#8a3d55;white-space:nowrap">내 사진 · 도안</div>
+            </div>
+            <div style="position:absolute;inset:0;border-radius:28px;background:#f3e2c4;box-shadow:inset 0 0 0 6px #e8cf9f, 0 24px 60px rgba(58,47,34,0.35);padding:46px 32px 30px;box-sizing:border-box">
+              <div style="position:absolute;left:400px;right:100px;top:-14px;display:flex;justify-content:space-between"><i style="width:20px;height:34px;border-radius:10px;border:5px solid #9aa0aa;box-sizing:border-box;display:block"></i><i style="width:20px;height:34px;border-radius:10px;border:5px solid #9aa0aa;box-sizing:border-box;display:block"></i><i style="width:20px;height:34px;border-radius:10px;border:5px solid #9aa0aa;box-sizing:border-box;display:block"></i><i style="width:20px;height:34px;border-radius:10px;border:5px solid #9aa0aa;box-sizing:border-box;display:block"></i><i style="width:20px;height:34px;border-radius:10px;border:5px solid #9aa0aa;box-sizing:border-box;display:block"></i><i style="width:20px;height:34px;border-radius:10px;border:5px solid #9aa0aa;box-sizing:border-box;display:block"></i><i style="width:20px;height:34px;border-radius:10px;border:5px solid #9aa0aa;box-sizing:border-box;display:block"></i><i style="width:20px;height:34px;border-radius:10px;border:5px solid #9aa0aa;box-sizing:border-box;display:block"></i>
+              </div>
+              <div style="position:absolute;right:22px;top:16px;width:52px;height:52px;border-radius:50%;background:#fffdf7;box-shadow:0 3px 8px rgba(120,84,30,0.2);display:flex;align-items:center;justify-content:center"><i style="width:24px;height:24px;background-image:url('{{ pi.close }}');background-size:contain"></i></div>
+              <h2 style="margin:0 0 22px;font-size:26px;font-weight:800;color:#6e4529;white-space:nowrap">어떤 그림을 칠할까?</h2>
+              <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:26px 22px">
+                <div style="position:relative;background:#fff;padding:8px 8px 0;box-shadow:0 6px 14px rgba(90,64,30,0.22);transform:rotate(-3deg);display:flex;flex-direction:column">
+                  <i style="position:absolute;left:50%;top:-10px;width:64px;height:20px;margin-left:-32px;background:rgba(255,138,61,0.55);transform:rotate(4deg)"></i>
+                  <div style="aspect-ratio:10/7;border-radius:4px;background:#fff3df;border:3px dashed #ff8a3d;box-sizing:border-box;display:flex;align-items:center;justify-content:center"><i style="width:56px;height:56px;background-image:url('{{ pi.camO }}');background-size:contain;background-repeat:no-repeat"></i></div>
+                  <span style="height:36px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#e8762a">사진 올리기</span>
+                </div>
+                <div style="position:relative;background:#fff;padding:8px 8px 0;box-shadow:0 6px 14px rgba(90,64,30,0.22);transform:rotate(2deg);display:flex;flex-direction:column">
+                  <i style="position:absolute;left:50%;top:-10px;width:64px;height:20px;margin-left:-32px;background:rgba(255,214,102,0.7);transform:rotate(-3deg)"></i>
+                  <div style="aspect-ratio:10/7;border-radius:4px;background:#fffdf7;border:3px dashed #e5d8bf;box-sizing:border-box;display:flex;align-items:center;justify-content:center"><i style="width:46px;height:46px;background-image:url('{{ pi.penO }}');background-size:contain;background-repeat:no-repeat"></i></div>
+                  <span style="height:36px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800">도안 넣기</span>
+                </div>
+                <sc-for list="{{ pages }}" as="p" hint-placeholder-count="8">
+                  <div style="position:relative;background:#fff;padding:8px 8px 0;box-shadow:0 6px 14px rgba(90,64,30,0.22);transform:rotate({{ p.tilt }});display:flex;flex-direction:column;outline:3px solid {{ p.border }};outline-offset:3px">
+                    <i style="position:absolute;left:50%;top:-10px;width:56px;height:18px;margin-left:-28px;background:rgba(255,214,102,0.7)"></i>
+                    <i style="display:block;aspect-ratio:10/7;background-color:#fffdf7;background-image:url('{{ p.thumb }}');background-size:contain;background-repeat:no-repeat;background-position:center"></i>
+                    <span style="height:36px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800">{{ p.name }}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ o.isC }}" hint-placeholder-val="{{ false }}">
+          <div style="position:absolute;inset:0;background:rgba(58,47,34,0.45)"></div>
+          <div style="position:absolute;inset:28px;border-radius:32px;background:#fffdf7;box-shadow:0 24px 60px rgba(58,47,34,0.3);display:flex;gap:24px;padding:24px;box-sizing:border-box">
+            <div style="width:350px;flex-shrink:0;border-radius:26px;background:#fff3df;padding:26px 24px;box-sizing:border-box;display:flex;flex-direction:column;gap:18px">
+              <h2 style="margin:0;font-size:24px;font-weight:800;letter-spacing:-0.5px;white-space:nowrap">내 도안으로 색칠해요</h2>
+              <div style="position:relative;border-radius:18px;background:#fff;padding:8px;box-shadow:0 4px 10px rgba(120,84,30,0.18);transform:rotate(-1.5deg)">
+                <i style="position:absolute;left:50%;top:-10px;width:70px;height:20px;margin-left:-35px;background:rgba(255,214,102,0.75);transform:rotate(-3deg)"></i>
+                <img src="coloring/sample-kids.webp" alt="도안 예시" style="display:block;width:100%;aspect-ratio:900/601;border-radius:10px;object-fit:contain;background:#fff"></img>
+              </div>
+              <span style="font-size:14px;font-weight:700;opacity:0.6;line-height:1.5;text-wrap:pretty">선으로 그린 도안 파일을 넣으면 바로 색칠할 수 있어요.</span>
+              <div style="height:84px;border-radius:24px;background:#ff8a3d;box-shadow:inset 0 -6px 0 #e8762a, 0 8px 18px rgba(255,138,61,0.3);display:flex;align-items:center;justify-content:center;gap:12px;color:#fff;font-size:21px;font-weight:800"><i style="width:40px;height:40px;background-image:url('{{ pi.penW }}');background-size:contain"></i>도안 넣기</div>
+              <div style="flex:1"></div>
+              <span style="font-size:13px;font-weight:800;opacity:0.5">내 그림</span>
+              <div style="display:flex;gap:10px">
+                <sc-for list="{{ mine }}" as="m" hint-placeholder-count="2">
+                  <div style="flex:1;border-radius:16px;background:#fff;padding:6px 6px 8px;box-shadow:0 3px 10px rgba(120,84,30,0.12);display:flex;flex-direction:column;align-items:center;gap:4px">
+                    <i style="display:block;width:100%;aspect-ratio:10/7;border-radius:10px;background-color:#fffdf7;background-image:url('{{ m.thumb }}');background-size:contain;background-repeat:no-repeat;background-position:center"></i>
+                    <span style="font-size:13px;font-weight:800">{{ m.name }}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:16px;min-width:0">
+              <div style="display:flex;align-items:center;gap:10px">
+                <h2 style="margin:0 6px 0 0;font-size:24px;font-weight:800;white-space:nowrap">그림책</h2>
+                <sc-for list="{{ cats }}" as="c" hint-placeholder-count="5">
+                  <div style="height:44px;padding:0 18px;border-radius:999px;background:{{ c.bg }};color:{{ c.ink }};display:flex;align-items:center;font-size:15px;font-weight:800;white-space:nowrap">{{ c.name }}</div>
+                </sc-for>
+                <div style="flex:1"></div>
+                <div style="width:52px;height:52px;border-radius:50%;background:#f6efe2;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i style="width:24px;height:24px;background-image:url('{{ pi.close }}');background-size:contain"></i></div>
+              </div>
+              <div style="flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:min-content;gap:16px">
+                <sc-for list="{{ pages }}" as="p" hint-placeholder-count="8">
+                  <div style="position:relative;border-radius:22px;background:{{ p.bg }};border:2px solid {{ p.border }};box-shadow:0 4px 14px rgba(120,84,30,0.12);padding:8px 8px 10px;display:flex;flex-direction:column;gap:6px">
+                    <i style="display:block;width:100%;aspect-ratio:10/7;border-radius:14px;background-color:#fffdf7;background-image:url('{{ p.thumb }}');background-size:contain;background-repeat:no-repeat;background-position:center"></i>
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:0 4px"><span style="font-size:15px;font-weight:800">{{ p.name }}</span><span style="font-size:11px;font-weight:800;opacity:0.45">{{ p.cat }}</span></div>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+  </sc-for>
+</section>
+<section style="display:flex;gap:48px;padding:40px 40px 0;align-items:flex-start;flex-wrap:wrap;font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Pretendard','Malgun Gothic',system-ui,sans-serif;color:#3a2f22">
 
   <!-- ═══ 6a 상자 + 위쪽 싹싹 버튼 ═══ -->
   <div id="6a" style="display:flex;flex-direction:column;gap:12px">
-    <div style="display:flex;align-items:center;gap:10px"><span style="background:#3a2f22;color:#fff;font-weight:800;font-size:14px;border-radius:8px;padding:4px 10px">6a</span><span style="font-weight:700">5b 다듬기 — 위쪽에 "싹싹" 전체 지우개 (길게 누르면 게이지가 차며 지워짐)</span></div>
+    <div style="display:flex;align-items:center;gap:10px"><span style="background:#3a2f22;color:#fff;font-weight:800;font-size:14px;border-radius:8px;padding:4px 10px">6a</span><span style="background:#ff8a3d;color:#fff;font-weight:800;font-size:13px;border-radius:999px;padding:4px 12px;white-space:nowrap">선택 · 확정</span><span style="font-weight:700">5b 다듬기 — 위쪽에 "싹싹" 전체 지우개 (길게 누르면 게이지가 차며 지워짐)</span></div>
     <div data-screen-label="6a 색칠하기" style="width:1180px;height:820px;overflow:hidden;background:#fdf1d6;border-radius:24px;box-shadow:0 20px 50px rgba(90,64,30,0.18);display:flex;flex-direction:column;user-select:none">
       <div style="display:flex;align-items:center;gap:8px;padding:10px 16px;background:#fff;border-bottom:1px solid #e9dcc4;box-shadow:0 2px 10px rgba(120,84,30,0.10);z-index:2">
         <sc-for list="{{ tools }}" as="t" hint-placeholder-count="10">
           <div style="width:60px;height:60px;border-radius:18px;background:{{ t.bg }};border:2px solid {{ t.border }};display:flex;align-items:center;justify-content:center"><i style="width:34px;height:34px;background-image:url('{{ t.icon }}');background-size:contain;background-repeat:no-repeat;background-position:center"></i></div>
         </sc-for>
         <div style="flex:1"></div>
-        <div style="position:relative;width:60px;height:60px;border-radius:18px;background:#f6efe2;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0">
-          <i style="position:absolute;left:0;top:0;bottom:0;width:40%;background:#ffd2ad"></i>
-          <i style="position:relative;width:28px;height:28px;background-image:url('{{ ic.broom }}');background-size:contain;background-repeat:no-repeat"></i>
+        <div style="position:relative;width:60px;height:60px;border-radius:18px;background:#ffe3ea;box-shadow:inset 0 0 0 2px #ffc2d2;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+          <svg viewBox="0 0 60 60" width="60" height="60" style="position:absolute;left:0;top:0"><rect x="2" y="2" width="56" height="56" rx="17" fill="none" stroke="#ff5f8f" stroke-width="4" stroke-linecap="round" pathLength="100" stroke-dasharray="40 100"></rect></svg>
+          <i style="position:relative;width:40px;height:40px;background-image:url('{{ pi.wipe }}');background-size:contain;background-repeat:no-repeat;background-position:center"></i>
         </div>
         <div style="width:60px;height:60px;border-radius:18px;background:#f6efe2;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i style="width:28px;height:28px;background-image:url('{{ ic.save }}');background-size:contain;background-repeat:no-repeat"></i></div>
         <div style="width:60px;height:60px;border-radius:18px;background:#f6efe2;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i style="width:28px;height:28px;background-image:url('{{ ic.pic }}');background-size:contain;background-repeat:no-repeat"></i></div>
@@ -235,7 +372,7 @@ a{color:#3a2f22}a:hover{color:#ff8a3d}
 
   <!-- ═══ 5b 크레파스 상자 ═══ -->
   <div id="5b" style="display:flex;flex-direction:column;gap:12px">
-    <div style="display:flex;align-items:center;gap:10px"><span style="background:#3a2f22;color:#fff;font-weight:800;font-size:14px;border-radius:8px;padding:4px 10px">5b</span><span style="font-weight:700">크레파스 상자 — 색이 진짜 크레파스로 꽂혀 있는 상자, 종이는 집게 판 위에</span></div>
+    <div style="display:flex;align-items:center;gap:10px"><span style="background:#3a2f22;color:#fff;font-weight:800;font-size:14px;border-radius:8px;padding:4px 10px">5b</span><span style="background:#fff3df;color:#c4621f;border:2px solid #ff8a3d;font-weight:800;font-size:13px;border-radius:999px;padding:2px 10px;white-space:nowrap">선택 · 6a의 기준</span><span style="font-weight:700">크레파스 상자 — 색이 진짜 크레파스로 꽂혀 있는 상자, 종이는 집게 판 위에</span></div>
     <div data-screen-label="5b 색칠하기" style="width:1180px;height:820px;overflow:hidden;background:#fdf1d6;border-radius:24px;box-shadow:0 20px 50px rgba(90,64,30,0.18);display:flex;flex-direction:column;user-select:none">
       <div style="display:flex;align-items:center;gap:8px;padding:10px 16px;background:#fff;border-bottom:1px solid #e9dcc4;box-shadow:0 2px 10px rgba(120,84,30,0.10);z-index:2">
         <sc-for list="{{ navBtns }}" as="b" hint-placeholder-count="3">
@@ -326,6 +463,169 @@ a{color:#3a2f22}a:hover{color:#ff8a3d}
 </x-dc>
 <script type="text/x-dc" data-dc-script>
 class Component extends DCLogic {
+  // js/coloring/pages.js 의 밑그림을 그대로 옮겨 썸네일을 만든다
+  pageThumbs() {
+    const TAU = Math.PI * 2;
+    const circle = (c, x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke(); };
+    const dot = (c, x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
+    const ell = (c, x, y, rx, ry, rot = 0) => { c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, TAU); c.stroke(); };
+    const seg = (c, x1, y1, x2, y2) => { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); };
+    const arc = (c, x, y, r, a0, a1) => { c.beginPath(); c.arc(x, y, r, a0, a1); c.stroke(); };
+    const shape = (c, fn, close = true) => { c.beginPath(); fn(c); if (close) c.closePath(); c.stroke(); };
+    const bez = (p, t) => { const u = 1 - t; return { x: u*u*u*p[0] + 3*u*u*t*p[2] + 3*u*t*t*p[4] + t*t*t*p[6], y: u*u*u*p[1] + 3*u*u*t*p[3] + 3*u*t*t*p[5] + t*t*t*p[7], dx: 3*u*u*(p[2]-p[0]) + 6*u*t*(p[4]-p[2]) + 3*t*t*(p[6]-p[4]), dy: 3*u*u*(p[3]-p[1]) + 6*u*t*(p[5]-p[3]) + 3*t*t*(p[7]-p[5]) }; };
+    const spikes = (c, p, n, h) => { for (let i = 0; i < n; i++) { const q = bez(p, (i + 0.5) / n); const L = Math.hypot(q.dx, q.dy) || 1; const tx = q.dx / L, ty = q.dy / L, nx = q.dy / L, ny = -q.dx / L; shape(c, () => { c.moveTo(q.x - tx*h*0.55, q.y - ty*h*0.55); c.lineTo(q.x + nx*h, q.y + ny*h); c.lineTo(q.x + tx*h*0.55, q.y + ty*h*0.55); }, false); } };
+    const cloud = (c, x, y, s) => shape(c, () => { c.moveTo(x - 60*s, y + 22*s); c.bezierCurveTo(x - 100*s, y + 22*s, x - 96*s, y - 24*s, x - 54*s, y - 20*s); c.bezierCurveTo(x - 46*s, y - 62*s, x + 18*s, y - 62*s, x + 24*s, y - 22*s); c.bezierCurveTo(x + 70*s, y - 30*s, x + 78*s, y + 22*s, x + 30*s, y + 22*s); });
+    const star = (c, x, y, r) => shape(c, () => { for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + i*Math.PI/5, rr = i % 2 ? r*0.45 : r, px = x + Math.cos(a)*rr, py = y + Math.sin(a)*rr; i ? c.lineTo(px, py) : c.moveTo(px, py); } });
+    const PAGES = [
+      ['아이스크림', '기타', (c) => {
+        const cone = () => { c.moveTo(395, 402); c.lineTo(500, 664); c.lineTo(605, 402); c.closePath(); };
+        c.save(); c.beginPath(); cone(); c.clip(); c.lineWidth = 6;
+        for (let i = -5; i <= 5; i++) seg(c, 300 + i*92, 380, 560 + i*92, 700);
+        for (let i = -5; i <= 5; i++) seg(c, 700 - i*92, 380, 440 - i*92, 700);
+        c.restore(); c.lineWidth = 9;
+        shape(c, cone); seg(c, 395, 402, 605, 402);
+        shape(c, () => { c.moveTo(395, 402); c.bezierCurveTo(345, 238, 655, 238, 605, 402); }, false);
+        seg(c, 428, 300, 572, 300);
+        shape(c, () => { c.moveTo(428, 300); c.bezierCurveTo(386, 152, 614, 152, 572, 300); }, false);
+        circle(c, 500, 158, 38);
+        shape(c, () => { c.moveTo(500, 120); c.quadraticCurveTo(540, 78, 580, 90); }, false);
+        [[452, 358], [552, 352], [500, 384], [470, 262], [536, 258]].forEach(([x, y]) => circle(c, x, y, 13));
+        star(c, 168, 214, 44); star(c, 852, 268, 36); cloud(c, 190, 402, .8); cloud(c, 826, 120, .9);
+      }],
+      ['나비', '동물', (c) => {
+        const wing = (sx) => { const X = (v) => 500 + (v - 500) * sx;
+          shape(c, () => { c.moveTo(X(482), 262); c.bezierCurveTo(X(400), 148, X(244), 132, X(226), 250); c.bezierCurveTo(X(212), 336, X(384), 372, X(482), 352); });
+          shape(c, () => { c.moveTo(X(482), 368); c.bezierCurveTo(X(384), 382, X(272), 436, X(296), 536); c.bezierCurveTo(X(316), 608, X(444), 522, X(484), 436); });
+          circle(c, X(330), 236, 40); circle(c, X(392), 300, 24); circle(c, X(370), 484, 32); };
+        wing(1); wing(-1);
+        ell(c, 500, 360, 26, 118); circle(c, 500, 228, 32); seg(c, 500, 242, 500, 478);
+        seg(c, 462, 320, 538, 320); seg(c, 466, 384, 534, 384); seg(c, 474, 440, 526, 440);
+        shape(c, () => { c.moveTo(486, 204); c.quadraticCurveTo(432, 140, 404, 116); }, false);
+        shape(c, () => { c.moveTo(514, 204); c.quadraticCurveTo(568, 140, 596, 116); }, false);
+        circle(c, 398, 108, 16); circle(c, 602, 108, 16);
+      }],
+      ['꽃', '자연', (c) => {
+        for (let i = 0; i < 8; i++) { const a = i * TAU / 8; ell(c, 500 + Math.cos(a)*146, 250 + Math.sin(a)*146, 78, 52, a); }
+        circle(c, 500, 250, 72); circle(c, 500, 250, 34);
+        shape(c, () => { c.moveTo(500, 322); c.bezierCurveTo(518, 430, 484, 520, 502, 648); }, false);
+        shape(c, () => { c.moveTo(506, 452); c.bezierCurveTo(600, 396, 690, 424, 700, 470); c.bezierCurveTo(660, 528, 556, 520, 506, 452); });
+        shape(c, () => { c.moveTo(494, 548); c.bezierCurveTo(410, 502, 330, 528, 322, 570); c.bezierCurveTo(358, 622, 450, 614, 494, 548); });
+        seg(c, 150, 650, 850, 650); cloud(c, 190, 150, .9); cloud(c, 830, 190, .8);
+      }],
+      ['물고기', '동물', (c) => {
+        ell(c, 460, 356, 236, 150);
+        shape(c, () => { c.moveTo(676, 292); c.lineTo(872, 190); c.lineTo(836, 356); c.lineTo(872, 522); c.lineTo(676, 420); });
+        seg(c, 676, 292, 676, 420);
+        shape(c, () => { c.moveTo(392, 212); c.bezierCurveTo(430, 118, 546, 130, 566, 226); }, false);
+        shape(c, () => { c.moveTo(400, 500); c.bezierCurveTo(438, 588, 540, 578, 558, 494); }, false);
+        arc(c, 330, 356, 130, -1.0, 1.0); circle(c, 314, 306, 34); dot(c, 322, 310, 14);
+        shape(c, () => { c.moveTo(246, 384); c.quadraticCurveTo(292, 418, 246, 442); }, false);
+        for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) arc(c, 470 + i*62, 288 + r*68 - (i % 2)*34, 34, -1.15, 1.15);
+        circle(c, 210, 168, 22); circle(c, 262, 112, 15); circle(c, 168, 96, 11); seg(c, 60, 640, 940, 640);
+      }],
+      ['자동차', '탈것', (c) => {
+        shape(c, () => { c.moveTo(150, 500); c.lineTo(150, 400); c.quadraticCurveTo(152, 372, 190, 368); c.lineTo(300, 366); c.lineTo(392, 240); c.quadraticCurveTo(404, 224, 428, 224); c.lineTo(654, 224); c.quadraticCurveTo(678, 226, 690, 244); c.lineTo(762, 366); c.lineTo(830, 380); c.quadraticCurveTo(862, 388, 862, 420); c.lineTo(862, 500); });
+        seg(c, 150, 500, 862, 500); seg(c, 300, 366, 762, 366);
+        shape(c, () => { c.moveTo(340, 356); c.lineTo(414, 258); c.lineTo(492, 258); c.lineTo(492, 356); });
+        shape(c, () => { c.moveTo(520, 356); c.lineTo(520, 258); c.lineTo(646, 258); c.lineTo(716, 356); });
+        circle(c, 320, 500, 92); circle(c, 320, 500, 40); circle(c, 700, 500, 92); circle(c, 700, 500, 40);
+        ell(c, 172, 424, 26, 20); seg(c, 60, 592, 940, 592);
+        for (let x = 120; x < 900; x += 130) seg(c, x, 640, x + 62, 640);
+        circle(c, 820, 130, 56); cloud(c, 220, 140, .9);
+      }],
+      ['고양이', '동물', (c) => {
+        shape(c, () => { c.moveTo(346, 258); c.lineTo(318, 116); c.lineTo(452, 190); });
+        shape(c, () => { c.moveTo(654, 258); c.lineTo(682, 116); c.lineTo(548, 190); });
+        circle(c, 500, 372, 214); ell(c, 424, 336, 40, 46); dot(c, 430, 340, 20); ell(c, 576, 336, 40, 46); dot(c, 582, 340, 20);
+        shape(c, () => { c.moveTo(474, 420); c.lineTo(526, 420); c.lineTo(500, 450); });
+        shape(c, () => { c.moveTo(500, 450); c.quadraticCurveTo(500, 486, 458, 486); c.quadraticCurveTo(432, 486, 428, 464); }, false);
+        shape(c, () => { c.moveTo(500, 450); c.quadraticCurveTo(500, 486, 542, 486); c.quadraticCurveTo(568, 486, 572, 464); }, false);
+        [-1, 1].forEach((s) => { for (let i = 0; i < 3; i++) shape(c, () => { c.moveTo(500 + s*96, 420 + i*30); c.quadraticCurveTo(500 + s*200, 400 + i*40, 500 + s*286, 386 + i*52); }, false); });
+        shape(c, () => { c.moveTo(500, 596); c.lineTo(408, 550); c.lineTo(408, 646); c.closePath(); c.moveTo(500, 596); c.lineTo(592, 550); c.lineTo(592, 646); c.closePath(); }, false);
+        circle(c, 500, 596, 26);
+      }],
+      ['우리 집', '기타', (c) => {
+        shape(c, () => { c.moveTo(258, 342); c.lineTo(500, 168); c.lineTo(742, 342); }); seg(c, 258, 342, 742, 342);
+        shape(c, () => { c.moveTo(300, 342); c.lineTo(300, 620); c.lineTo(700, 620); c.lineTo(700, 342); }, false);
+        shape(c, () => { c.moveTo(444, 620); c.lineTo(444, 466); c.lineTo(556, 466); c.lineTo(556, 620); }, false);
+        dot(c, 534, 546, 12);
+        shape(c, () => { c.moveTo(336, 396); c.lineTo(414, 396); c.lineTo(414, 474); c.lineTo(336, 474); }); seg(c, 375, 396, 375, 474); seg(c, 336, 435, 414, 435);
+        shape(c, () => { c.moveTo(586, 396); c.lineTo(664, 396); c.lineTo(664, 474); c.lineTo(586, 474); }); seg(c, 625, 396, 625, 474); seg(c, 586, 435, 664, 435);
+        shape(c, () => { c.moveTo(620, 250); c.lineTo(620, 172); c.lineTo(672, 172); c.lineTo(672, 288); }, false);
+        circle(c, 838, 148, 62);
+        for (let i = 0; i < 8; i++) { const a = i * TAU / 8; seg(c, 838 + Math.cos(a)*80, 148 + Math.sin(a)*80, 838 + Math.cos(a)*112, 148 + Math.sin(a)*112); }
+        cloud(c, 200, 156, 1); seg(c, 40, 620, 960, 620);
+        for (let x = 70; x < 960; x += 74) shape(c, () => { c.moveTo(x, 620); c.quadraticCurveTo(x + 12, 590, x + 26, 620); }, false);
+      }],
+      ['공룡', '동물', (c) => {
+        shape(c, () => { c.moveTo(80, 352); c.bezierCurveTo(190, 362, 300, 394, 392, 346); c.bezierCurveTo(470, 298, 570, 210, 690, 192); c.bezierCurveTo(730, 152, 800, 154, 828, 194); c.bezierCurveTo(846, 220, 826, 250, 786, 254); c.lineTo(724, 254); c.bezierCurveTo(688, 300, 648, 344, 600, 384); c.bezierCurveTo(566, 418, 540, 448, 520, 474); c.lineTo(506, 486); c.lineTo(506, 616); c.lineTo(432, 616); c.lineTo(432, 498); c.bezierCurveTo(400, 508, 372, 510, 346, 504); c.lineTo(346, 616); c.lineTo(272, 616); c.lineTo(272, 494); c.bezierCurveTo(206, 480, 136, 426, 80, 352); });
+        spikes(c, [80, 352, 190, 362, 300, 394, 392, 346], 4, 34); spikes(c, [392, 346, 470, 298, 570, 210, 690, 192], 3, 40);
+        circle(c, 772, 208, 20); dot(c, 776, 212, 9); dot(c, 820, 216, 8);
+        shape(c, () => { c.moveTo(760, 252); c.quadraticCurveTo(792, 268, 822, 252); }, false);
+        for (let i = 0; i < 3; i++) arc(c, 350 + i*62, 470, 36, 0.35, 2.6);
+        seg(c, 40, 656, 960, 656); cloud(c, 190, 148, .8); circle(c, 858, 470, 40); circle(c, 906, 546, 26);
+      }]
+    ];
+    // 내 밑그림 예시 — 사진에서 딴 선(사람)·부모가 넣은 도안(풍선)
+    const MINE = [
+      ['내 사진', 'photo', (c) => {
+        c.lineWidth = 7;
+        circle(c, 500, 250, 120);
+        shape(c, () => { c.moveTo(382, 226); c.bezierCurveTo(400, 120, 600, 110, 618, 226); c.bezierCurveTo(580, 190, 540, 176, 500, 200); c.bezierCurveTo(460, 176, 420, 190, 382, 226); }, false);
+        dot(c, 456, 262, 10); dot(c, 544, 262, 10);
+        shape(c, () => { c.moveTo(460, 310); c.quadraticCurveTo(500, 340, 540, 310); }, false);
+        shape(c, () => { c.moveTo(300, 690); c.bezierCurveTo(300, 470, 400, 400, 500, 400); c.bezierCurveTo(600, 400, 700, 470, 700, 690); }, false);
+        seg(c, 470, 372, 470, 404); seg(c, 530, 372, 530, 404);
+      }],
+      ['도안 1', 'sketch', (c) => {
+        ell(c, 380, 230, 92, 112); ell(c, 560, 200, 92, 112); ell(c, 650, 330, 80, 98);
+        shape(c, () => { c.moveTo(380, 342); c.quadraticCurveTo(430, 500, 500, 640); }, false);
+        shape(c, () => { c.moveTo(560, 312); c.quadraticCurveTo(540, 480, 500, 640); }, false);
+        shape(c, () => { c.moveTo(650, 428); c.quadraticCurveTo(580, 540, 500, 640); }, false);
+        star(c, 200, 140, 40); star(c, 820, 160, 30);
+      }]
+    ];
+    const render = (fn) => {
+      const cv = document.createElement('canvas'); cv.width = 300; cv.height = 210;
+      const c = cv.getContext('2d');
+      const s = Math.min(300 / 1000, 210 / 700) * 0.94;
+      c.translate((300 - 1000 * s) / 2, (210 - 700 * s) / 2); c.scale(s, s);
+      c.strokeStyle = '#241f1a'; c.fillStyle = '#241f1a'; c.lineWidth = 9; c.lineCap = 'round'; c.lineJoin = 'round';
+      fn(c);
+      const bin = atob(cv.toDataURL('image/png').split(',')[1]);
+      const u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      return URL.createObjectURL(new Blob([u8], { type: 'image/png' }));
+    };
+    return {
+      pages: PAGES.map(([name, cat, fn], i) => ({ name, cat, thumb: render(fn), on: i === 6,
+        bg: i === 6 ? '#fff3df' : '#fff', border: i === 6 ? '#ff8a3d' : 'transparent', tilt: ['-2deg', '1.5deg', '-1deg', '2deg', '-1.5deg'][i % 5] })),
+      mine: MINE.map(([name, kind, fn]) => ({ name, kind, thumb: render(fn) }))
+    };
+  }
+  pageData(U, R, I) {
+    const W = (inner, sw) => U(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="${sw || 3.5}" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`);
+    const O = (inner, c) => U(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="${c}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`);
+    const cam = '<rect x="5" y="14" width="38" height="26" rx="7"/><circle cx="24" cy="27" r="7.5"/><path d="M16 14l3.5-5h9l3.5 5"/><circle cx="36" cy="20" r="1" fill="currentColor"/>';
+    const pen = '<path d="M31 7l10 10-21 21-13 3 3-13z"/><path d="M27 11l10 10"/>';
+    const T = this.pageThumbs();
+    const cats = ['전부', '동물', '탈것', '자연', '기타'].map((name, i) => ({ name, bg: i === 0 ? '#3a2f22' : '#f6efe2', ink: i === 0 ? '#fff' : '#3a2f22' }));
+    const tabs2 = [{ name: '그림책', n: 8, bg: '#fff', ink: '#3a2f22', sh: '0 2px 8px rgba(120,84,30,0.14)' }, { name: '내 그림', n: 2, bg: 'transparent', ink: '#8a7a5c', sh: 'none' }];
+    const popOpts = [
+      { id: '10a', title: '바텀 시트 — 아래에서 올라오는 서랍, 왼쪽에 큰 "사진 올리기"', isA: true, isB: false, isC: false },
+      { id: '10b', title: '스크랩 앨범 — 스프링 앨범에 폴라로이드로 꽂힌 그림, 첫 칸이 사진 올리기', isA: false, isB: true, isC: false },
+      { id: '10c', pick: true, title: '두 갈래 — 왼쪽은 "도안 넣기"만, 오른쪽은 분류별 그림책', isA: false, isB: false, isC: true }
+    ];
+    return {
+      popOpts, cats, tabs2, pages: T.pages, mine: T.mine, minePhoto: T.mine[0].thumb,
+      pi: {
+        camW: W(cam), camO: O(cam, '#ff8a3d'), penO: O(pen, '#e8762a'), penW: W(pen),
+        close: O('<path d="M14 14l20 20M34 14L14 34"/>', '#5a4b34'),
+        arrow: O('<path d="M8 24h30M28 14l10 10-10 10"/>', '#ff8a3d'),
+        wipe: R('<rect x="6" y="5" width="28" height="36" rx="5" fill="#fff" stroke="#e8c9d2" stroke-width="2.5"/><path d="M12 14h14M12 21h10" stroke="#f2e4e8" stroke-width="3" stroke-linecap="round"/><g transform="rotate(-35 32 32)"><rect x="19" y="25" width="26" height="14" rx="4" fill="#ff8fb0"/><path d="M34 25h7a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4h-7z" fill="#4a90ff"/></g><path d="M38 8l1.6 3.4L43 13l-3.4 1.6L38 18l-1.6-3.4L33 13l3.4-1.6z" fill="#ffd166"/><path d="M44 21l.9 1.9 1.9.9-1.9.9-.9 1.9-.9-1.9-1.9-.9 1.9-.9z" fill="#ffd166"/>')
+      }
+    };
+  }
   renderVals() {
     if (this._v) return this._v;
     const U = (s) => 'data:image/svg+xml,' + encodeURIComponent(s);
@@ -349,7 +649,7 @@ class Component extends DCLogic {
       ['꽃', '<g fill="#ff8fc4"><circle cx="24" cy="12" r="7"/><circle cx="35.5" cy="20.5" r="7"/><circle cx="31" cy="34" r="7"/><circle cx="17" cy="34" r="7"/><circle cx="12.5" cy="20.5" r="7"/></g><circle cx="24" cy="24" r="6" fill="#ffd166"/>'],
       ['물감통', '<path d="M10 16h28l-3 24a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4z" fill="#46cfe0"/><ellipse cx="24" cy="16" rx="14" ry="5" fill="#2fb3c4"/><path d="M13 12a11 9 0 0 1 22 0" stroke="#2fb3c4" stroke-width="4" fill="none" stroke-linecap="round"/>'],
       ['스티커', '<path d="M24 6l5.5 11.2L42 19l-9 8.8 2 12.2L24 34.2 13 40l2-12.2L6 19l12.5-1.8z" fill="#ffd166" stroke="#f0b429" stroke-width="2" stroke-linejoin="round"/>'],
-      ['지우개', '<rect x="8" y="17" width="32" height="17" rx="8.5" fill="#e8e14d"/><g fill="#cfc93a"><circle cx="16" cy="24" r="2"/><circle cx="26" cy="29" r="2"/><circle cx="33" cy="23" r="2"/><circle cx="21" cy="21" r="1.5"/></g>']
+      ['지우개', '<g transform="rotate(-35 24 25)"><rect x="6" y="16" width="36" height="18" rx="5" fill="#ff9fb3"/><path d="M27 16h10a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5H27z" fill="#4a90ff"/><rect x="8" y="18" width="18" height="4" rx="2" fill="#fff" opacity=".45"/></g><g fill="#ffb8c8"><circle cx="9" cy="41" r="2.2"/><circle cx="15.5" cy="43.5" r="1.7"/><circle cx="6" cy="35" r="1.5"/></g>']
     ];
     const sel = (on) => ({ bg: on ? '#fff3df' : '#f6efe2', border: on ? '#ff8a3d' : 'transparent' });
     const tools = toolDefs.map(([label, inner], i) => ({ label, icon: R(inner), ...sel(i === 0), bg2: i === 0 ? '#fff3df' : '#e9f6f1' }));
@@ -370,7 +670,8 @@ class Component extends DCLogic {
       <path d="M620 490v-80"/><circle cx="620" cy="380" r="36"/>
       <path d="M100 490c10-40 30-60 60-60s50 20 60 60"/>
     </svg>`);
-    this._v = { ic, tools, colors, sizes, art,
+    const PG = this.pageData(U, R, I);
+    this._v = { ic, tools, colors, sizes, art, ...PG,
       navBtns: [{ icon: ic.home, op: 1 }, { icon: ic.undo, op: 1 }, { icon: ic.redo, op: 0.3 }] };
     return this._v;
   }

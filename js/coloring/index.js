@@ -21,7 +21,7 @@
 import { attachPen, rng } from '../core/pen.js';
 import { BRUSHES, TOOL_ORDER, SPECIAL, STICKERS, FLOWERS, stampText } from './brushes.js';
 import { emojiSvg, preloadEmoji } from '../core/emoji.js';
-import { PAGES, drawPage, artBox } from './pages.js';
+import { PAGES, CATS, drawPage, artBox } from './pages.js';
 import { floodFill, alphaMask, hexToRgba } from './fill.js';
 import { sfx, voice, say } from '../core/audio.js';
 import { enColor } from '../core/english.js';
@@ -648,7 +648,7 @@ export function initColoring({ toast, goHome }) {
     await refreshLinework();
     buildPageSheet();
     if (firstId == null) { toast('그림을 넣지 못했어요'); return; }
-    $('sheet-pages').hidden = true;
+    closePick();
     openPage('lw' + firstId);
     const done = n > 1 ? `도안 ${n}장을 넣었어요! ✏️` : '도안이 생겼어요! ✏️';
     // 계정에 바로 올린다 (저장소 변경으로 3초 뒤에 도는 걸 당긴다).
@@ -671,8 +671,9 @@ export function initColoring({ toast, goHome }) {
   }
 
   /* ── 그림 고르기 ──────────────────────────────────────── */
-  /** 그림 카드 하나 — 시트(이름 있음)와 왼쪽 미리보기(그림만)가 같이 쓴다 */
-  function pageCard(p, cls, named, onPick) {
+  /** 그림 카드 하나 — 팝업의 그림책·내 그림과 왼쪽 미리보기가 같이 쓴다.
+      label 은 썸네일 아래에 붙일 요소(없으면 그림만) */
+  function pageCard(p, cls, label, onPick) {
     const card = document.createElement('button');
     card.type = 'button';
     card.className = cls;
@@ -682,13 +683,9 @@ export function initColoring({ toast, goHome }) {
     cv.width = 300; cv.height = 210;
     drawPage(p, cv.getContext('2d'), 300, 210);
     card.append(cv);
-    if (named) {
-      const nm = document.createElement('div');
-      nm.className = 'name'; nm.textContent = p.name;
-      card.append(nm);
-    }
+    if (label) card.append(label);
     card.addEventListener('click', () => onPick(p));
-    if (p.lw) {                                       // 내 밑그림(도안·사진): 2초 길게 누르면 삭제
+    if (p.lw) {                                       // 내 밑그림(도안·예전 사진): 2초 길게 누르면 삭제
       let t = 0;
       card.addEventListener('pointerdown', () => { t = setTimeout(() => removeLinework(p), 2000); });
       for (const ev of ['pointerup', 'pointercancel', 'pointerleave'])
@@ -696,23 +693,72 @@ export function initColoring({ toast, goHome }) {
     }
     return card;
   }
-  /** 🖼️ 그림 추가 — 미리 만든 도안 */
+  const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
+  /** 🖼️ 그림 추가 — 미리 만든 도안 (왼쪽 미리보기 맨 아래) */
   function addCard(cls, html) {
     const add = document.createElement('button');
     add.type = 'button';
     add.className = cls;
-    add.setAttribute('aria-label', '그림 추가');
+    add.setAttribute('aria-label', '도안 넣기');
     add.innerHTML = html;
     add.addEventListener('click', () => { sfx.tap(); addInput.click(); });
     return add;
   }
 
-  function buildPageSheet() {
+  /* 그림 고르기 팝업 10c "두 갈래" (design_handoff_home_redesign/색칠하기 팝업 10c 가이드.md)
+     왼쪽 = 내 도안(예시 카드 · 도안 넣기 · 내 그림) · 오른쪽 = 분류 칩 + 4열 그림책.
+     뒤로 가기로도 닫히게 열 때 기록을 하나 쌓고, 다른 길로 닫으면 그 기록을 걷는다. */
+  let pickCat = '전부';
+  const sheet = $('sheet-pages');
+  function openPick() {
+    buildPageSheet();
+    sheet.hidden = false;
+    try { history.pushState({ pick: 1 }, ''); } catch { /* 기록을 못 쌓아도 팝업은 연다 */ }
+  }
+  function closePick() {
+    if (sheet.hidden) return;
+    sheet.hidden = true;
+    if (history.state?.pick) history.back();
+  }
+  window.addEventListener('popstate', () => { sheet.hidden = true; });
+  function pickPage(q) {
+    closePick();
+    if (q.id === page.id) return;
+    sfx.tap();
+    openPage(q.id);                     // 칠하던 그림은 openPage 의 flushSave 가 먼저 저장한다
+  }
+  function buildBook() {
     const grid = $('page-grid');
     grid.innerHTML = '';
-    for (const p of allPages())
-      grid.appendChild(pageCard(p, 'page-card', true, (q) => { $('sheet-pages').hidden = true; openPage(q.id); }));
-    grid.appendChild(addCard('page-card add', '<div class="big">🖼️</div><div class="name">그림 추가</div>'));
+    for (const p of PAGES) {
+      if (pickCat !== '전부' && p.cat !== pickCat) continue;
+      const row = el('div', 'row', '');
+      row.append(el('span', 'nm', p.name), el('span', 'ct', p.cat || ''));
+      const c = pageCard(p, 'pick-card', row, pickPage);
+      c.classList.toggle('is-on', p.id === page?.id);
+      grid.appendChild(c);
+    }
+    for (const b of $('pick-cats').children) b.classList.toggle('is-on', b.dataset.cat === pickCat);
+  }
+  function buildPageSheet() {
+    const cats = $('pick-cats');
+    if (!cats.children.length)
+      for (const c of ['전부', ...CATS]) {
+        const b = el('button', 'pick-chip', c);
+        b.type = 'button'; b.dataset.cat = c;
+        b.addEventListener('click', () => { if (pickCat === c) return; pickCat = c; sfx.tap(); buildBook(); });
+        cats.appendChild(b);
+      }
+    buildBook();
+    // 내 그림 — 넣은 도안(+ 예전 사진 밑그림). 최근 것이 왼쪽, 둘을 넘으면 가로로 민다
+    const mine = $('pick-mine');
+    mine.innerHTML = '';
+    for (const p of [...myPages].sort((a, b) => b.lw - a.lw)) {
+      const c = pageCard(p, 'pick-mcard', el('span', 'nm', p.name), pickPage);
+      c.classList.toggle('is-on', p.id === page?.id);
+      mine.appendChild(c);
+    }
+    $('pick-mine-lbl').hidden = mine.hidden = !myPages.length;
     buildRail();                                      // 시트를 다시 짤 때는 그림 목록이 바뀐 때다
   }
 
@@ -727,7 +773,7 @@ export function initColoring({ toast, goHome }) {
       railKey = key;
       rail.innerHTML = '';
       for (const p of pages)
-        rail.appendChild(pageCard(p, 'rail-card', false, (q) => {
+        rail.appendChild(pageCard(p, 'rail-card', null, (q) => {
           if (q.id === page.id) return;
           sfx.tap();
           openPage(q.id);
@@ -774,11 +820,12 @@ export function initColoring({ toast, goHome }) {
   $('btn-redo').addEventListener('click', redoOne);
   $('btn-save').addEventListener('click', saveWork);
   $('btn-home').addEventListener('click', () => { clearTimeout(saveTimer); scheduleAutosaveNow(); goHome(); });
-  $('btn-next').addEventListener('click', () => { buildPageSheet(); $('sheet-pages').hidden = false; sfx.tap(); });
-  $('btn-pages-close').addEventListener('click', () => { $('sheet-pages').hidden = true; });
+  $('btn-next').addEventListener('click', () => { openPick(); sfx.tap(); });
+  $('btn-pages-close').addEventListener('click', closePick);
+  $('btn-pick-add').addEventListener('click', () => { sfx.tap(); addInput.click(); });
   $('btn-color-close').addEventListener('click', closePopover);
   $('popover-color').addEventListener('click', (e) => { if (e.target.id === 'popover-color') closePopover(); });
-  $('sheet-pages').addEventListener('click', (e) => { if (e.target.id === 'sheet-pages') $('sheet-pages').hidden = true; });
+  sheet.addEventListener('click', (e) => { if (e.target === sheet) closePick(); });
 
   function scheduleAutosaveNow() {
     savePending = false;

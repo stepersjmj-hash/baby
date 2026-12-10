@@ -24,9 +24,9 @@ const toPng = (cv) => new Promise(res => cv.toBlob(res, 'image/png'));
 /* ── 도안(흰 바탕 검은 선 그림) → 투명 선화 ──────────────────
    사진과 달리 이미 선 그림이라 외곽선을 딸 필요가 없다 — 밝기를 잉크 알파로
    바꾸기만 한다 (예전 NAS 도안 생성기 make-sketch.mjs 와 같은 변환).
-   2000×1400(밑그림 좌표계의 두 배) 종이 가운데에 비율을 지켜 앉힌다 —
+   1600×1120(긴 변 1600 — 10c 가이드) 종이 가운데에 비율을 지켜 앉힌다 —
    남는 자리는 투명. 가로형 도안이 가장 크게 앉는다. */
-const SK_W = 2000, SK_H = 1400;
+const SK_W = 1600, SK_H = 1120;              // 긴 변 1600 (10c 가이드)
 function sketchArt(img) {
   const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
   const k = Math.min(SK_W / iw, SK_H / ih);
