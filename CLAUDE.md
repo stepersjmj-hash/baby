@@ -608,6 +608,9 @@ await eval(await (await fetch('/tools/selftest-pattern.js')).text())
     - **왼손잡이면 두 단을 좌우로 바꾼다**(`row-reverse`). 세로 화면(가로 ≤ 세로)은 시안에 없어서
       위아래 두 단으로 — 내 도안 단은 예시 카드를 빼고 낮게, 그림책은 3열.
     - 제목·칩·버튼·카드 이름은 주아. 문구를 바꾸면 `node tools/make-font.mjs`.
+    - **왼쪽 단은 스크롤이 없다** — 아이패드 미니 가로(744)에서 내용이 14px 넘쳐 스크롤이 생겼다.
+      예시 그림만 `max-height:calc(100vh - 592px)` 로 줄어든다(다른 것은 높이가 정해져 있다).
+      왼쪽 단에 무언가를 더하면 이 592 를 그만큼 늘릴 것.
     - 예전 시트(`.page-grid`·`.page-card` 의 🖼️ 그림 추가 카드)는 없어졌다. 왼쪽 미리보기의 🖼️ 는 그대로다.
   - **종이 = 나무 집게 판**(`.clipboard` + `.clip`). 판은 **800:520 비율을 지키며** 무대에
     꽉 맞춘다 — `fitPaper` 가 아니라 `coloring/index.js` 의 `fitBoard()` 가 종이 크기를
