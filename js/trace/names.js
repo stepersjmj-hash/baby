@@ -47,12 +47,16 @@ const LEGGED = { j: [1, 2], ch: [2, 3] };       // ㅈ·ㅊ 다리 획 번호
 const TICKED = { ch: [0, 1], h: [0, 1] };       // ㅊ·ㅎ [꼭지, 가로획] 획 번호
 const RINGED = { h: [1, 2] };                   // ㅎ [가로획, 동그라미] — 줄 사이 ≥ 1.4R (규칙 3)
 
+/* 받침(tight)의 ㅁ·ㅇ 은 납작하게 둔다 — 받침 칸은 낮아서 0.8 을 지키면 폭이 블록의
+   0.3 쯤으로 쪼그라들어 받침만 홀쭉해 보였다(김·밤…). 실제 글꼴도 받침 ㅁ 은 납작하고 넓다 */
+const FLAT_MIN = { m: 0.45, ng: 0.7 };
+
 /** 상자를 자모 모양 제한에 맞춘다 — 넓거나 긴 쪽을 가운데로 줄인다 */
-function clampBox(id, box) {
+function clampBox(id, box, tight = false) {
   if (!SQUAREISH.has(id)) return box;
   let [x0, y0, x1, y1] = box;
-  const w = x1 - x0, h = y1 - y0;
-  if (h < 0.8 * w) { const nw = h / 0.8; x0 += (w - nw) / 2; x1 = x0 + nw; }
+  const w = x1 - x0, h = y1 - y0, lo = tight ? FLAT_MIN[id] : 0.8;
+  if (h < lo * w) { const nw = h / lo; x0 += (w - nw) / 2; x1 = x0 + nw; }
   else if (h > w)  { y0 += (h - w) / 2; y1 = y0 + w; }
   return [x0, y0, x1, y1];
 }
@@ -60,7 +64,7 @@ function clampBox(id, box) {
 /** 자모 획들을 블록 안 상자에 맞춰 옮긴 새 획 함수들을 만든다.
     R 은 그 블록 좌표의 길 굵기 — ㅈ·ㅊ 다리와 ㅊ·ㅎ 꼭지를 R 기준으로 다듬는다 */
 function place(id, box0, blk, R = 0, tight = false) {
-  const box = clampBox(id, box0);
+  const box = clampBox(id, box0, tight);
   const b = bboxOf(id);
   const tx0 = blk.x + box[0] * blk.s, ty0 = blk.y + box[1] * blk.s;
   const tw = (box[2] - box[0]) * blk.s, th = (box[3] - box[1]) * blk.s;
@@ -110,6 +114,14 @@ function place(id, box0, blk, R = 0, tight = false) {
       out[ti] = t => ({ x, y: s0 + t * (e0 - s0) });
     } else
     out[ti] = t => ({ x, y: nb - len + t * len });
+  }
+  // 받침 ㅋ — 낮은 칸에 눌리면 가운데 줄이 짧은 토막이 되고 윗줄에 붙어 ㄱ 에 혹이 난 꼴이
+  // 된다(녘). 가운데 줄을 윗줄과 1.4R 이상(규칙 ③) 띄우고 왼쪽으로 길게 뺀다
+  if (id === 'k' && tight) {
+    const a = out[0](0), b = out[0](1), h = b.y - a.y;
+    const y = Math.min(a.y + Math.max(1.4 * R, 0.5 * h), b.y - 0.6 * R);   // 아래 토막은 0.6R 까지 짧아져도 된다
+    const x0 = a.x + 0.2 * (b.x - a.x);
+    out[1] = t => ({ x: x0 + t * (b.x - x0), y });
   }
   return out;
 }
@@ -207,7 +219,8 @@ const isDense = (id) => (CLUSTER[id] ?? [id]).some(j => DENSE.has(j));
 
 /** 받침 상자 — 모음이 끝나는 높이(top)부터 아래 끝까지 */
 function finalBox(id, top, wide = [0.18, 0.82]) {
-  if (id === 'ng') return [0.5 - (1 - top) * 0.55, top, 0.5 + (1 - top) * 0.55, 1.0];
+  if (id === 'ng') { const hw = Math.min((1 - top) / (2 * FLAT_MIN.ng), 0.5 - wide[0]);
+    return [0.5 - hw, top, 0.5 + hw, 1.0]; }   // 받침 ㅇ — 납작한 타원 (세로/가로 0.7)
   if (isDense(id) || CLUSTER[id]) return [wide[0], top, wide[1], 1.0];
   return [wide[0], top, wide[1], 0.98];
 }
