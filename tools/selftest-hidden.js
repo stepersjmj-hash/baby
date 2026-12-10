@@ -26,12 +26,12 @@
   };
   const hex = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 
-  // 1) 구성: 15문제, 찾을 개수 3·4·4·5·5 + 더 어려움 5·5·6·6·6·7·7·7·8·8,
-  //    난이도 하·하·중·중·상 + 상 열, 물건 종류가 있음
+  // 1) 구성: 17문제, 찾을 개수 3·4·4·5·5 + 더 어려움 5·5·6·6·6·7·7·7·8·8 + 아주 어려움 8·8,
+  //    난이도 하·하·중·중·상 + 상 열 + 띠 4 둘, 물건 종류가 있음
   {
     const bad = [];
     const want = [[1, 3], [1, 4], [2, 4], [2, 5], [3, 5],
-                  ...[5, 5, 6, 6, 6, 7, 7, 7, 8, 8].map(n => [3, n])];
+                  ...[5, 5, 6, 6, 6, 7, 7, 7, 8, 8].map(n => [3, n]), [4, 8], [4, 8]];
     if (LEVELS.length !== want.length) bad.push(`문제 ${LEVELS.length}개`);
     LEVELS.forEach((L, i) => {
       if (want[i] && (L.hard !== want[i][0] || L.items.length !== want[i][1]))
@@ -55,7 +55,7 @@
           bad.push(`${L.id}:${it.kind} 판 밖`);
         for (let j = i + 1; j < T.length; j++) {
           const d = Math.hypot(T[i].x - T[j].x, T[i].y - T[j].y);
-          if (d < T[i].r + T[j].r + TOL) bad.push(`${L.id}:${it.kind}↔${L.items[j].kind} 가까움`);
+          if (d < T[i].r + T[j].r + (L.tol ?? TOL)) bad.push(`${L.id}:${it.kind}↔${L.items[j].kind} 가까움`);
         }
       });
     }
@@ -113,7 +113,8 @@
     const bad = [];
     for (const L of LEVELS) {
       const T = targetsOf(L);
-      const tap = createSpot(T, TOL), ring = createSpot(T, TOL);
+      const tol = L.tol ?? TOL;
+      const tap = createSpot(T, tol), ring = createSpot(T, tol);
       T.forEach((t, k) => {
         if (tap.feed([{ x: t.x + 3, y: t.y - 2 }]) !== k) bad.push(`${L.id}:${L.items[k].kind} 콕 실패`);
         const pts = [...Array(16)].map((_, j) =>
@@ -121,6 +122,14 @@
         if (ring.feed(pts) !== k) bad.push(`${L.id}:${L.items[k].kind} 동그라미 실패`);
       });
       if (!tap.solved || !ring.solved) bad.push(L.id + ':미완');
+      // 북적이는 그림(level.tol) — 옆 칸(52 떨어진 군중 물건)을 짚으면 인정되면 안 된다
+      if (L.tol) {
+        const nb = createSpot(T, tol);
+        T.forEach((t, k) => {
+          for (const [dx, dy] of [[52, 0], [-52, 0], [0, 50], [0, -50]])
+            if (nb.feed([{ x: t.x + dx, y: t.y + dy }]) === k) bad.push(`${L.id}:${L.items[k].kind} 옆 칸도 인정`);
+        });
+      }
     }
     log.push(`판정:            ${bad.length ? 'FAIL → ' + bad.slice(0, 4).join(' ') : 'OK'}`);
   }

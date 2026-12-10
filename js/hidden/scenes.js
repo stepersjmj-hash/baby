@@ -1,5 +1,5 @@
 /* ============================================================
-   hidden/scenes.js — 숨은그림찾기 문제 15개 (직접 그린 장면)
+   hidden/scenes.js — 숨은그림찾기 문제 17개 (직접 그린 장면)
    ------------------------------------------------------------
    장면 하나 = 바탕 그림(draw) + 그 안에 숨긴 물건 목록(items).
    물건은 objects.js 가 그리고, 숨길 때는 그 자리 색(fill)과 그보다
@@ -10,6 +10,7 @@
      중  4~5개, 보통(64 안팎), 테두리가 옅고 조금 기운다
      상  5개,   작음(56 안팎), 바탕과 거의 같은 색이고 많이 기운다
      더 어려움 (h6~h15, 띠는 상) 5 → 8개, 54 → 44, 숨김 색이 바탕에 더 붙는다
+     아주 어려움 (h16·h17, 띠 4) 8개, 38 — 제 색 그대로 북적이는 물건 사이에
    어려워도 "모양" 은 그대로 보이게 둔다 — 이 나이에 숨은 그림은
    찾는 재미가 먼저다. 선 위에 선을 겹쳐 모양을 지우지 않는다.
 
@@ -20,7 +21,7 @@
    장면 좌표계는 그림판 로컬 760×560 (PANEL.w × PANEL.h).
    ============================================================ */
 
-import { paint } from './objects.js';
+import { paint, OBJ_IDS } from './objects.js';
 
 export const VIEW = { w: 1000, h: 700 };
 /* 왼쪽 큰 그림판 + 오른쪽 "찾을 것" 칸. 목록 칸은 물건이 여섯 개까지
@@ -536,6 +537,107 @@ function drawPolar(c) {
   penguin(c, 380, 430);
 }
 
+/* ============================================================
+   아주 어려움 (h16·h17, 띠 4) — 북적이는 그림 속에서 찾기.
+   바탕을 물건으로 빽빽하게 채우고(crowd), 찾을 물건은 **제 색 그대로**
+   그 사이 한 칸에 섞는다. 묻는 게 아니라 "많아서" 안 보이는 그림이다.
+   - 군중은 격자 칸마다 하나씩, 조금씩 흔들고 기울여 놓는다(씨앗 난수 —
+     열 때마다 같은 그림). 찾을 물건 칸은 비워 두므로 물건이 꼭 한 칸만 차지한다
+     — 빈 구멍도, 겹친 자리도 없어서 자리로는 티가 안 난다.
+   - 군중에는 찾을 물건과 **같은 모양을 넣지 않는다** (진짜를 짚고 "왜 안 돼").
+     색은 군중이 아무 색이나 입어서 찾을 물건의 제 색이 단서가 되지도 않는다.
+   - 칸이 붙어 있어 판정 여유를 줄인다(level.tol 10 — 옆 칸을 짚으면 안 된다).
+   ============================================================ */
+const CROWD_COLORS = ['#ff6b6b', '#ffd23f', '#4a90ff', '#7fd18a', '#c58bf2',
+                      '#ff9f43', '#ff7aa8', '#5fd3c9', '#f4f4f4', '#a0785a'];
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+/* 군중에만 섞는 작은 장난감 (OBJ 에 없는 모양 — 찾을 것과 겹칠 일이 없다) */
+function toy(c, kind, x, y, s, rot, f) {
+  c.save(); c.translate(x, y); c.rotate(rot);
+  c.strokeStyle = '#3a2e22'; c.lineWidth = 3; c.lineJoin = 'round';
+  const h = s / 2;
+  if (kind === 'ball') {
+    c.fillStyle = f; c.beginPath(); c.arc(0, 0, h * 0.8, 0, TAU); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(-h * 0.8, 0); c.quadraticCurveTo(0, -h * 0.5, h * 0.8, 0); c.stroke();
+  } else if (kind === 'block') {
+    c.fillStyle = f; c.beginPath(); c.roundRect(-h * 0.7, -h * 0.7, h * 1.4, h * 1.4, 5); c.fill(); c.stroke();
+    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(0, 0, h * 0.25, 0, TAU); c.fill();
+  } else {                                                // flag
+    c.beginPath(); c.moveTo(-h * 0.5, h * 0.8); c.lineTo(-h * 0.5, -h * 0.8); c.stroke();
+    c.fillStyle = f; c.beginPath();
+    c.moveTo(-h * 0.5, -h * 0.8); c.lineTo(h * 0.8, -h * 0.4); c.lineTo(-h * 0.5, 0); c.closePath();
+    c.fill(); c.stroke();
+  }
+  c.restore();
+}
+/** cells 의 칸마다 물건 하나. 찾을 물건이 앉은 칸(10 안)은 비운다. */
+function crowd(c, L, cells, seed) {
+  const R = rng(seed);
+  const hide = new Set(L?.items.map(it => it.kind) ?? []);
+  const kinds = OBJ_IDS.filter(k => !hide.has(k));
+  for (const [x, y] of cells) {
+    // 난수는 칸마다 늘 같은 개수만큼 쓴다 — 빈 칸이 있어도 나머지 그림이 그대로다
+    const r1 = R(), r2 = R(), r3 = R(), r4 = R(), r5 = R(), r6 = R();
+    if (L?.items.some(it => Math.hypot(it.x - x, it.y - y) < 10)) continue;
+    const s = 34 + r1 * 8, rot = (r2 - 0.5) * 1.2;
+    const jx = (r3 - 0.5) * 12, jy = (r4 - 0.5) * 10;
+    const f = CROWD_COLORS[Math.floor(r5 * CROWD_COLORS.length)];
+    if (r6 < 0.28) toy(c, ['ball', 'block', 'flag'][Math.floor(r6 / 0.28 * 3)], x + jx, y + jy, s, rot, f);
+    else paint(c, { kind: kinds[Math.floor(r6 * 7919) % kinds.length], x: x + jx, y: y + jy,
+                    s, rot, fill: f, ink: '#3a2e22', lw: 3 });
+  }
+}
+const gridCells = (xs, ys) => ys.flatMap(y => xs.map(x => [x, y]));
+const COLS = [...Array(14)].map((_, i) => 34 + 52 * i);
+
+/* ── 장면 16: 장난감 방 (8개) ───────────────────────────── */
+function drawToyroom(c, L) {
+  c.fillStyle = '#ffe9c4'; c.fillRect(0, 0, 760, 120);
+  c.fillStyle = '#f2d3a3'; c.fillRect(0, 120, 760, 440);
+  c.strokeStyle = '#e4c08c'; c.lineWidth = 2;
+  c.beginPath();
+  for (let y = 170; y < 560; y += 50) { c.moveTo(0, y); c.lineTo(760, y); }
+  c.stroke();
+  ell(c, 380, 340, 330, 190, '#fbe3e8');
+  // 창문 · 깃발 줄
+  rr(c, 300, 14, 160, 92, 8, '#ffffff');
+  rr(c, 310, 24, 140, 72, 4, '#bfe6ff');
+  c.strokeStyle = '#b07a4a'; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(0, 18); c.quadraticCurveTo(140, 60, 280, 18);
+  c.moveTo(480, 18); c.quadraticCurveTo(620, 60, 760, 18); c.stroke();
+  [[30, 24], [80, 34], [130, 39], [180, 37], [230, 28], [510, 24], [560, 34], [610, 39],
+   [660, 37], [710, 28]].forEach(([x, y], k) =>
+    poly(c, [[x - 14, y], [x + 14, y + 2], [x, y + 26]], CROWD_COLORS[k % 8]));
+  crowd(c, L, gridCells(COLS, [150, 200, 250, 300, 350, 400, 450, 500]), 1601);
+}
+
+/* ── 장면 17: 시장 (8개) ────────────────────────────────── */
+function drawMarket(c, L) {
+  sky(c, '#bfe6ff', '#eef9ff', 60);
+  const AWN = [['#ff6b6b', '#ffffff'], ['#5fbf6a', '#ffffff'], ['#4a90ff', '#ffffff']];
+  for (let t = 0; t < 3; t++) {
+    const top = 52 + 170 * t;
+    c.fillStyle = '#d9a86c'; c.fillRect(0, top + 48, 760, 122);       // 가판대
+    c.fillStyle = '#c4904f'; c.fillRect(0, top + 160, 760, 10);
+    for (let k = 0; k < 19; k++) {                                     // 줄무늬 차양
+      c.fillStyle = AWN[t][k % 2];
+      c.beginPath();
+      c.moveTo(k * 40, top); c.lineTo(k * 40 + 40, top); c.lineTo(k * 40 + 40, top + 38);
+      c.arc(k * 40 + 20, top + 38, 20, 0, Math.PI); c.closePath(); c.fill();
+    }
+  }
+  crowd(c, L, gridCells(COLS, [138, 190, 308, 360, 478, 530]), 1702);
+}
+
 const SCENES = {
   forest: { name: '숲속',       draw: drawForest },
   sea:    { name: '바닷속',     draw: drawSea },
@@ -551,10 +653,12 @@ const SCENES = {
   space:   { name: '우주',   draw: drawSpace },
   jungle:  { name: '정글',   draw: drawJungle },
   castle:  { name: '성',     draw: drawCastle },
-  polar:   { name: '남극',   draw: drawPolar }
+  polar:   { name: '남극',   draw: drawPolar },
+  toyroom: { name: '장난감 방', draw: drawToyroom },
+  market:  { name: '시장',   draw: drawMarket }
 };
 
-/* 문제 15개. items 의 fill/ink 가 곧 "얼마나 묻혔나" 다.
+/* 문제 17개. items 의 fill/ink 가 곧 "얼마나 묻혔나" 다.
    bg 는 그 물건이 앉은 자리의 바탕색 — 자가 점검이 숨김 색과 비교한다
    (fill 이 null 인 물건은 바탕이 그라데이션이라 잴 수 없어 뺀다). */
 export const LEVELS = [
@@ -674,15 +778,36 @@ export const LEVELS = [
     { kind: 'cup',      x: 290, y: 475, s: 44, rot: 0.2,  fill: '#f6fafd', ink: '#c2d6e6', bg: '#f4f9fd' },
     { kind: 'book',     x: 480, y: 480, s: 44, rot: -0.2, fill: '#f6fafd', ink: '#c2d6e6', bg: '#f4f9fd' },
     { kind: 'moon',     x: 380, y: 110, s: 48, rot: 0.3,  fill: null,      ink: '#a9d0ee' }
+  ] },
+  /* ── 아주 어려움: 북적이는 그림 (제 색 그대로, 군중 속에) ── */
+  { id: 'h16', scene: 'toyroom', hard: 4, tol: 10, items: [
+    { kind: 'star', x: 86, y: 200, s: 38, rot: 0.3 },
+    { kind: 'key', x: 346, y: 150, s: 38, rot: -0.4 },
+    { kind: 'bell', x: 658, y: 250, s: 38, rot: 0.2 },
+    { kind: 'sock', x: 190, y: 400, s: 38, rot: -0.3 },
+    { kind: 'mushroom', x: 502, y: 350, s: 38, rot: 0.4 },
+    { kind: 'glasses', x: 294, y: 500, s: 38, rot: -0.2 },
+    { kind: 'carrot', x: 710, y: 450, s: 38, rot: 0.5 },
+    { kind: 'cup', x: 554, y: 500, s: 38, rot: -0.4 }
+  ] },
+  { id: 'h17', scene: 'market', hard: 4, tol: 10, items: [
+    { kind: 'apple', x: 190, y: 138, s: 38, rot: -0.3 },
+    { kind: 'fish', x: 554, y: 190, s: 38, rot: 0.4 },
+    { kind: 'umbrella', x: 86, y: 308, s: 38, rot: -0.2 },
+    { kind: 'book', x: 450, y: 360, s: 38, rot: 0.3 },
+    { kind: 'hat', x: 658, y: 308, s: 38, rot: -0.4 },
+    { kind: 'icecream', x: 242, y: 530, s: 38, rot: 0.3 },
+    { kind: 'balloon', x: 398, y: 478, s: 38, rot: -0.3 },
+    { kind: 'spoon', x: 710, y: 530, s: 38, rot: 0.6 }
   ] }
 ].map(L => ({ ...L, name: SCENES[L.scene].name }));
 
 /** 장면만 (물건 없이) — 칩 썸네일과 자가 점검의 "묻힘" 비교가 쓴다 */
-export function drawScene(c, L) { SCENES[L.scene].draw(c); }
+export function drawScene(c, L) { SCENES[L.scene].draw(c, L); }
 
 /** 장면 + 숨은 물건 */
 export function drawLevel(c, L) {
-  SCENES[L.scene].draw(c);
+  SCENES[L.scene].draw(c, L);
   for (const it of L.items) paint(c, { ...it, lw: it.lw ?? 3.5 });
 }
 

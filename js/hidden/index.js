@@ -267,7 +267,7 @@ export function initHidden({ toast, goHome }) {
     partyStop();
     li = Math.max(0, Math.min(LEVELS.length - 1, i));
     level = LEVELS[li];
-    judge = createSpot(targetsOf(level), TOL);
+    judge = createSpot(targetsOf(level), level.tol ?? TOL);   // 북적이는 그림은 여유를 줄인다
     stroke = null;
     localStorage.setItem(DONE_KEY + ':at', level.id);
     $('hidden-name').textContent = level.name;
