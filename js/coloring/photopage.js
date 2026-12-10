@@ -1,5 +1,6 @@
 /* ============================================================
-   coloring/photopage.js — 사진 → 색칠용 외곽선(밑그림) 만들기
+   coloring/photopage.js — 그림 추가: 사진 → 외곽선 · 도안 → 투명 선화
+   (어느 쪽인지는 맨 아래 imageToLineArt 가 가른다)
    ------------------------------------------------------------
    외부 라이브러리 없이 캔버스만으로, 캐니(Canny) 방식을 쓴다.
    단순 소벨+문턱은 실제 사진에서 선이 두껍게 뭉치고 잡티가 많았다.
@@ -235,11 +236,7 @@ async function loadFile(file) {
   } finally { URL.revokeObjectURL(url); }
 }
 
-/** 파일 → 외곽선 PNG Blob */
-export async function photoToLineArt(file) {
-  const art = traceEdges(await loadFile(file));
-  return await new Promise(res => art.toBlob(res, 'image/png'));
-}
+const toPng = (cv) => new Promise(res => cv.toBlob(res, 'image/png'));
 
 /* ── 도안(흰 바탕 검은 선 그림) → 투명 선화 ──────────────────
    사진과 달리 이미 선 그림이라 외곽선을 딸 필요가 없다 — 밝기를 잉크 알파로
@@ -247,8 +244,7 @@ export async function photoToLineArt(file) {
    2000×1400(밑그림 좌표계의 두 배) 종이 가운데에 비율을 지켜 앉힌다 —
    남는 자리는 투명. 가로형 도안이 가장 크게 앉는다. */
 const SK_W = 2000, SK_H = 1400;
-export async function sketchToLineArt(file) {
-  const img = await loadFile(file);
+function sketchArt(img) {
   const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
   const k = Math.min(SK_W / iw, SK_H / ih);
   const tw = Math.max(1, Math.round(iw * k)), th = Math.max(1, Math.round(ih * k));
@@ -267,5 +263,45 @@ export async function sketchToLineArt(file) {
     d[i + 3] = lum >= 200 ? 0 : lum <= 120 ? 255 : Math.round((200 - lum) / 80 * 255);
   }
   c.putImageData(im, 0, 0);
-  return await new Promise(res => cv.toBlob(res, 'image/png'));
+  return cv;
+}
+
+/* ── 선 그림인가, 사진인가 ────────────────────────────────
+   추가 버튼이 하나라 앱이 가른다. 선 그림(도안)은 거의 다 흰 종이이고 나머지는
+   진한 선이라 **중간 밝기·색 있는 픽셀이 드물다.** 사진은 반대로 중간 톤 투성이다.
+   잘못 가르면: 사진을 도안으로 → 어두운 곳이 시커먼 덩어리 / 도안을 사진으로 →
+   선 양쪽 가장자리를 각각 경계로 잡아 두 줄. 그래서 문턱은 도안 쪽으로 엄격하게
+   (애매하면 사진 — 외곽선 따기는 웬만한 그림에서 봐줄 만하다).
+   - 종이: 밝고(≥ 200) 색이 거의 없는(채도 ≤ 40) 픽셀
+   - 선  : 어둡고(< 110) 색이 거의 없는 픽셀
+   - 종이 ≥ 50% · 종이+선 ≥ 90% 면 도안 (JPEG 잡티·안티에일리어싱 몫으로 10% 를 둔다) */
+export function lineArtScore(img) {
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+  const k = Math.min(1, 240 / Math.max(iw, ih));
+  const w = Math.max(1, Math.round(iw * k)), h = Math.max(1, Math.round(ih * k));
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const c = cv.getContext('2d', { willReadFrequently: true });
+  c.fillStyle = '#fff'; c.fillRect(0, 0, w, h);
+  c.drawImage(img, 0, 0, w, h);
+  const d = c.getImageData(0, 0, w, h).data;
+  let paper = 0, ink = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], g = d[i + 1], b = d[i + 2];
+    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+    const sat = Math.max(r, g, b) - Math.min(r, g, b);
+    if (sat > 40) continue;
+    if (lum >= 200) paper++; else if (lum < 110) ink++;
+  }
+  const n = w * h;
+  return { paper: paper / n, ink: ink / n };
+}
+const isLineArt = ({ paper, ink }) => paper >= 0.5 && paper + ink >= 0.9;
+
+/** 고른 그림 파일 → { blob: 투명 선화 PNG, kind: 'sketch'(도안) | 'photo'(사진) } */
+export async function imageToLineArt(file) {
+  const img = await loadFile(file);
+  const kind = isLineArt(lineArtScore(img)) ? 'sketch' : 'photo';
+  const cv = kind === 'sketch' ? sketchArt(img) : traceEdges(img);
+  return { blob: await toPng(cv), kind };
 }

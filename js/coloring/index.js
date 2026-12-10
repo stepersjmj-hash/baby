@@ -27,7 +27,7 @@ import { sfx, voice, say } from '../core/audio.js';
 import { enColor } from '../core/english.js';
 import { works, drafts, linework } from '../core/store.js';
 import { loggedIn, syncNow } from '../core/sync.js';
-import { photoToLineArt, sketchToLineArt } from './photopage.js';
+import { imageToLineArt } from './photopage.js';
 import { toolIcon } from '../core/icons.js';
 
 const DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -609,41 +609,42 @@ export function initColoring({ toast, goHome }) {
                ...ok.filter(r => r.kind !== 'sketch').map(r => mk(r, '내 사진'))];
   }
 
-  /* 📷 사진 → 외곽선을 딴다 · ✏️ 도안(흰 바탕 선 그림) → 밝기를 잉크로 바꾼다.
-     둘 다 linework 저장소에 들어가 계정으로 동기화된다 */
-  function filePicker(convert, extra, busy, done) {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'image/*';
-    input.multiple = true;
-    input.addEventListener('change', async () => {
-      const files = [...input.files];
-      input.value = '';
-      if (!files.length) return;
-      toast(busy);
-      let firstId = null;
-      for (const f of files) {
-        try {
-          const blob = await convert(f);
-          if (blob) firstId = await linework.add(blob, extra);
-        } catch { /* 한 장이 깨져도 나머지는 계속 */ }
-      }
-      await refreshLinework();
-      buildPageSheet();
-      if (firstId == null) return;
-      $('sheet-pages').hidden = true;
-      openPage('lw' + firstId);
-      // 계정에 바로 올린다 (기다리지 않고 — 저장소 변경으로 3초 뒤에 도는 걸 당긴다).
-      // 로그인 안 했으면 이 기기에만 있다는 걸 알려 준다 — 부모가 "계정에 저장" 을 기대하고 넣는다
-      if (!loggedIn()) { toast('이 기기에만 저장했어요 — 설정에서 구글 로그인하면 계정에 올라가요', 4000); return; }
-      toast(done + ' 계정에 올리는 중… ☁️', 60000);
-      const ok = await syncNow();
-      toast(ok ? '계정에 저장했어요 ☁️' : '계정에 못 올렸어요 — 다음 동기화 때 다시 올려요', ok ? 1800 : 3500);
-    });
-    return input;
-  }
-  const photoInput = filePicker(photoToLineArt, {}, '외곽선을 따는 중… ✏️', '사진 밑그림이 생겼어요! 📷');
-  const sketchInput = filePicker(sketchToLineArt, { kind: 'sketch' }, '도안을 넣는 중… ✏️', '도안이 생겼어요! ✏️');
+  /* 🖼️ 그림 추가 — 버튼 하나. 고른 그림이 선 그림(도안)이면 밝기를 잉크로 바꾸고,
+     사진이면 외곽선을 딴다 — 어느 쪽인지는 photopage.js 의 imageToLineArt 가 가른다.
+     (예전엔 ✏️ 도안 추가 · 📷 사진 추가 두 버튼이었는데, 부모가 차이를 몰라 합쳤다)
+     둘 다 linework 저장소에 들어가 계정으로 동기화된다 — 도안은 kind:'sketch' */
+  const addInput = document.createElement('input');
+  addInput.type = 'file';
+  addInput.accept = 'image/*';
+  addInput.multiple = true;
+  addInput.addEventListener('change', async () => {
+    const files = [...addInput.files];
+    addInput.value = '';
+    if (!files.length) return;
+    toast('그림을 넣는 중… ✏️', 60000);
+    let firstId = null, n = 0, lastKind = null;
+    for (const f of files) {
+      try {
+        const { blob, kind } = await imageToLineArt(f);
+        if (!blob) continue;
+        const id = await linework.add(blob, kind === 'sketch' ? { kind } : {});
+        if (firstId == null) firstId = id;
+        n++; lastKind = kind;
+      } catch { /* 한 장이 깨져도 나머지는 계속 */ }
+    }
+    await refreshLinework();
+    buildPageSheet();
+    if (firstId == null) { toast('그림을 넣지 못했어요'); return; }
+    $('sheet-pages').hidden = true;
+    openPage('lw' + firstId);
+    const done = n > 1 ? `그림 ${n}장을 넣었어요!` : lastKind === 'sketch' ? '도안이 생겼어요! ✏️' : '사진 밑그림이 생겼어요! 📷';
+    // 계정에 바로 올린다 (저장소 변경으로 3초 뒤에 도는 걸 당긴다).
+    // 로그인 안 했으면 이 기기에만 있다는 걸 알려 준다 — 부모가 "계정에 저장" 을 기대하고 넣는다
+    if (!loggedIn()) { toast(done + ' 이 기기에만 저장했어요 — 설정에서 구글 로그인하면 계정에 올라가요', 4500); return; }
+    toast(done + ' 계정에 올리는 중… ☁️', 60000);
+    const ok = await syncNow();
+    toast(ok ? '계정에 저장했어요 ☁️' : '계정에 못 올렸어요 — 다음 동기화 때 다시 올려요', ok ? 1800 : 3500);
+  });
 
   async function removeLinework(p) {
     if (!window.confirm(p.sketch ? `"${p.name}" 을 지울까요?` : '이 사진 밑그림을 지울까요?')) return;
@@ -679,15 +680,13 @@ export function initColoring({ toast, goHome }) {
       }
       grid.appendChild(card);
     }
-    // ✏️ 도안 추가 — 흰 바탕 선 그림(AI 생성·다운로드 도안) · 📷 사진 추가 — 외곽선만 딴다
-    for (const [ico, name, input] of [['✏️', '도안 추가', sketchInput], ['📷', '사진 추가', photoInput]]) {
-      const add = document.createElement('button');
-      add.type = 'button';
-      add.className = 'page-card add';
-      add.innerHTML = `<div class="big">${ico}</div><div class="name">${name}</div>`;
-      add.addEventListener('click', () => { sfx.tap(); input.click(); });
-      grid.appendChild(add);
-    }
+    // 🖼️ 그림 추가 — 도안(선 그림)이든 사진이든 (앱이 가른다)
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'page-card add';
+    add.innerHTML = '<div class="big">🖼️</div><div class="name">그림 추가</div>';
+    add.addEventListener('click', () => { sfx.tap(); addInput.click(); });
+    grid.appendChild(add);
   }
 
   async function openPage(id) {
