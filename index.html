@@ -74,9 +74,13 @@
     <button data-icon="gear" class="rbtn" id="btn-color-settings" type="button" aria-label="설정"></button>
   </div>
 
-  <!-- 가운데 줄 — 도안 미리보기(위아래로 스크롤해 고른다) · 그림판 -->
+  <!-- 가운데 줄 — 도안 미리보기(위아래로 스크롤해 고른다) · 그림판 · (가로 화면 12a) 크레파스 열.
+       가로 화면이면 coloring/index.js 의 placeControls() 가 홈 묶음을 미리보기 아래(.rail-col)로,
+       크레파스 상자·굵기를 오른쪽 열(.crayon-col)로 옮긴다. 세로 화면은 아래쪽 줄(6a) 그대로 -->
   <div class="color-mid">
-  <div class="rail-wrap"><div class="page-rail" id="page-rail" aria-label="그림 고르기"></div></div>
+  <div class="rail-col">
+    <div class="rail-wrap"><div class="page-rail" id="page-rail" aria-label="그림 고르기"></div></div>
+  </div>
   <!-- 그림판 — 나무 집게 판 위에 종이 -->
   <div class="stage" id="stage">
     <div class="clipboard" id="clipboard">
@@ -89,6 +93,7 @@
       </div>
     </div>
   </div>
+  <div class="crayon-col"></div>
   </div>
 
   <!-- 아래쪽 (크림 바탕) — 홈 묶음 · 크레파스 상자 · 굵기 · 손 쉼터 -->

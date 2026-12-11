@@ -43,7 +43,9 @@ const CRAYON_H = [92, 86, 96, 82, 90, 98, 88, 94, 84, 92, 86, 90];
 
 /* 집게 판 — 800:520 을 지키며 무대에 맞춘다. 종이는 판 안쪽 (padding 30·26·22) */
 const BOARD = { w: 800, h: 520, padX: 26 * 2, padY: 30 + 22 };
-const STAGE_PAD = 18;                     // #screen-coloring .stage 의 padding
+const STAGE_PAD = 18;                     // #screen-coloring .stage 의 padding (세로 화면)
+/* 12a — 가로 화면이면 크레파스·굵기가 그림판 오른쪽 열로 가고 판이 그림판을 꽉 채운다 (css 와 같은 조건) */
+const WIDE = window.matchMedia('(min-aspect-ratio: 1/1)');
 const CLEAR_HOLD = 1200;                  // 전체 지우개 — 이만큼 꾹 눌러야 지운다
 
 const widthFor = (b, base, p) => {
@@ -155,9 +157,16 @@ export function initColoring({ toast, goHome }) {
     replay();
   }
 
-  /* 집게 판 크기 — 판의 가로세로 비율(800:520)을 지키며 무대에 꽉 맞추고,
-     종이는 판 안쪽이다. 판은 종이 + padding 이라 종이 크기만 박으면 된다. */
+  /* 집게 판 크기 — 세로 화면(6a)은 판의 가로세로 비율(800:520)을 지키며 무대에 꽉 맞추고,
+     종이는 판 안쪽이다. 판은 종이 + padding 이라 종이 크기만 박으면 된다.
+     가로 화면(12a)은 판이 그림판을 꽉 채우므로(CSS) 종이 상자 크기를 그대로 읽는다. */
   function fitBoard() {
+    if (WIDE.matches) {
+      paper.style.width = paper.style.height = '';
+      const w = paper.clientWidth, h = paper.clientHeight;
+      if (w < 60 || h < 40) return null;
+      return { W: Math.round(w * DPR), H: Math.round(h * DPR) };
+    }
     const st = $('stage').getBoundingClientRect();
     if (st.width < 60 || st.height < 60) return null;
     const k = Math.min((st.width - STAGE_PAD * 2) / BOARD.w, (st.height - STAGE_PAD * 2) / BOARD.h);
@@ -1032,9 +1041,32 @@ export function initColoring({ toast, goHome }) {
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) btn.addEventListener(ev, stop);
   })();
 
+  /* 12a — 가로 화면이면 홈 묶음은 도안 목록 아래(.rail-col), 크레파스 상자·굵기는 그림판 오른쪽
+     열(.crayon-col)로 옮기고, 세로 화면이면 아래쪽 줄(6a)로 되돌린다. 노드를 옮기는 것이라 단 리스너는
+     그대로 산다. CSS 의 @media (min-aspect-ratio:1/1) 와 같은 조건이다. */
+  function placeControls() {
+    const nav = document.querySelector('#screen-coloring .nav-group');
+    const box = document.querySelector('#screen-coloring .crayon-box');
+    const sizes = $('size-strip');
+    if (WIDE.matches) {
+      document.querySelector('#screen-coloring .rail-col').append(nav);
+      document.querySelector('#screen-coloring .crayon-col').append(box, sizes);
+    } else {
+      const tray = document.querySelector('#screen-coloring .crayon-tray');
+      tray.prepend(nav, box, sizes);           // 홈 묶음 · 크레파스 상자 · 굵기 · (손 쉼터)
+    }
+  }
+  placeControls();
+  WIDE.addEventListener?.('change', () => { placeControls(); layout(); });
+
   // 화면 전환·회전·창 크기 변경을 한꺼번에 잡는다.
   // (requestAnimationFrame 에 의존하면 탭이 백그라운드일 때 초기화가 멈춘다)
-  if (window.ResizeObserver) new ResizeObserver(layout).observe($('stage'));
+  // 가로 화면(12a)은 종이 크기가 CSS 로 정해지므로 종이도 지켜본다.
+  if (window.ResizeObserver) {
+    const ro = new ResizeObserver(layout);
+    ro.observe($('stage'));
+    ro.observe(paper);
+  }
   window.addEventListener('resize', layout);
   // 화면을 돌리면 미리보기 폭이 바뀌며 스크롤이 맨 위로 간다 — 지금 그림을 다시 보이게
   window.addEventListener('resize', () => { if ($('screen-coloring').classList.contains('is-active')) markRail(); });
