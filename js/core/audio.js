@@ -351,30 +351,62 @@ fetch(new URL('../../assets/voice/manifest.json', import.meta.url))
   .then(r => (r.ok ? r.json() : null))
   .then(m => { pack = m; })
   .catch(() => { /* 팩이 없으면 TTS 만 쓴다 */ });
+/* ── 음절 은행 ────────────────────────────────────────────
+   설정에서 넣은 이름(최서유)은 문구 클립이 없다. 그래서 자주 쓰는 음절
+   2350자를 한 자씩 클립으로 두고(assets/voice/syl/<음절>.m4a — 생성기가
+   만든다), 문구 클립이 없으면 음절은 그 클립으로, 여러 음절은 이어 읽는다.
+   기기 TTS 로 떨어지면 아이패드는 펜을 뗄 때 무음이라서다. */
+let sylSet = null;
+fetch(new URL('../../assets/voice/syl/index.json', import.meta.url))
+  .then(r => (r.ok ? r.json() : ''))
+  .then(s => { sylSet = new Set(s); })
+  .catch(() => { /* 은행이 없으면 TTS 로 */ });
+const sylFile = ch => pack?.['ko-KR|' + ch] ?? (sylSet?.has(ch) ? 'syl/' + ch + '.m4a' : null);
+/** 한글 음절만으로 된 글이면 음절 클립 목록, 하나라도 없으면 null */
+function sylFiles(text) {
+  const chs = [...text.replace(/\s+/g, '')];
+  if (!chs.length || !chs.every(c => /[가-힣]/.test(c))) return null;
+  const files = chs.map(sylFile);
+  return files.every(Boolean) ? files : null;
+}
+const SYL_GAP = 0.03;      // 음절 클립 사이 (클립 끝에 0.06초 여백이 이미 있다)
+
 const clipBufs = new Map();
-let clipPlaying = null;
+let clipPlaying = [];
 let clipEnd = 0;           // 지금 클립이 끝나는 시각 (컨텍스트 시계) — sayAfter 가 기다린다
 let saying = Promise.resolve();   // 마지막 say() 의 클립 준비(받기·풀기)가 끝나는 때
 let afterTok = 0;          // 새 말이 나오면 올라간다 — 기다리던 sayAfter 는 포기한다
 
-async function playClip(file) {
+async function loadClip(a, file) {
+  let buf = clipBufs.get(file);
+  if (!buf) {
+    const res = await fetch(new URL('../../assets/voice/' + file, import.meta.url));
+    if (!res.ok) return null;
+    buf = await a.decodeAudioData(await res.arrayBuffer());
+    clipBufs.set(file, buf);
+  }
+  return buf;
+}
+
+/** 클립 여럿을 이어서 (하나면 그냥 하나) — 앞에 나던 클립은 끊는다 */
+async function playClip(...files) {
   const a = ac();
   if (!a) return false;
   try {
-    let buf = clipBufs.get(file);
-    if (!buf) {
-      const res = await fetch(new URL('../../assets/voice/' + file, import.meta.url));
-      if (!res.ok) return false;
-      buf = await a.decodeAudioData(await res.arrayBuffer());
-      clipBufs.set(file, buf);
+    const bufs = await Promise.all(files.map(f => loadClip(a, f)));
+    if (bufs.some(b => !b)) return false;
+    for (const s of clipPlaying) { try { s.stop(); } catch { /* 이미 끝났다 */ } }
+    clipPlaying = [];
+    let t = a.currentTime;
+    for (const buf of bufs) {
+      const src = a.createBufferSource();
+      src.buffer = buf;
+      src.connect(master);
+      src.start(t);
+      clipPlaying.push(src);
+      t += buf.duration + SYL_GAP;
     }
-    try { clipPlaying?.stop(); } catch { /* 이미 끝났다 */ }
-    const src = a.createBufferSource();
-    src.buffer = buf;
-    src.connect(master);
-    src.start();
-    clipPlaying = src;
-    clipEnd = a.currentTime + buf.duration;
+    clipEnd = t - SYL_GAP;
     return true;
   } catch { return false; }
 }
@@ -461,8 +493,10 @@ export function say(text, lang = 'ko-KR') {
   afterTok++;                                  // 기다리던 sayAfter 는 이 말에 자리를 내준다
   if (muted) return;
   const file = pack?.[lang + '|' + text];
-  if (file) {                                  // 클립 우선, 실패하면 TTS 로
-    saying = playClip(file).then(ok => { if (!ok) ttsSay(text, lang); });
+  // 문구 클립이 없으면 한글은 음절 클립으로 (서 · 최서유 → 최·서·유)
+  const files = file ? [file] : (lang === 'ko-KR' ? sylFiles(text) : null);
+  if (files) {                                 // 클립 우선, 실패하면 TTS 로
+    saying = playClip(...files).then(ok => { if (!ok) ttsSay(text, lang); });
     return;
   }
   ttsSay(text, lang);

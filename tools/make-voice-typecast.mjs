@@ -10,8 +10,8 @@
      node tools/make-voice-typecast.mjs --credits   # 남은 크레딧
      node tools/make-voice-typecast.mjs --sample --voice-ko <id> --voice-en <id>
                                                     # 몇 문구만 시험 (assets/voice 는 안 건드린다)
-     node tools/make-voice-typecast.mjs             # 안 받은 문구만 받고 변환
-     node tools/make-voice-typecast.mjs --redo 기역,en-Red   # 그 문구만 다시 받는다
+     node tools/make-voice-typecast.mjs             # 안 받은 문구만 받고 변환 (음절 은행 2315자 포함)
+     node tools/make-voice-typecast.mjs --redo 기역,en-Red   # 그 문구만 다시 받는다 (음절은 syl/서)
      node tools/make-voice-typecast.mjs --force     # 전부 다시 받는다 (크레딧을 다 다시 쓴다)
 
    받은 원본(wav)은 assets/voice-src/typecast/ 에 둔다 (커밋 안 함).
@@ -70,10 +70,25 @@ const SRC = join(ROOT, 'assets', 'voice-src', 'typecast');
 const API = 'https://api.typecast.ai';
 const LANG3 = { 'ko-KR': 'kor', 'en-US': 'eng' };
 
+/* ── 음절 은행 ───────────────────────────────────────────────
+   설정에서 넣은 이름(최서유)은 코드에 없어 문구로 모을 수 없다. 그래서 자주 쓰는
+   한글 음절 2350자(KS X 1001 완성형)를 한 자씩 미리 만들어 둔다 — 이름 쓰기는
+   음절마다 읽고(서), 전체 이름은 앱이 음절 클립을 이어 읽는다(최·서·유).
+   assets/voice/syl/<음절>.m4a + syl/index.json(있는 음절을 이은 문자열).
+   위 문구에 이미 있는 음절(최·유·주…)은 그 클립을 쓰므로 안 만든다. */
+const SYL_ALL = (() => {
+  const d = new TextDecoder('euc-kr');           // 완성형 자리 B0A1~C8FE 를 풀면 2350자가 나온다
+  let s = '';
+  for (let a = 0xB0; a <= 0xC8; a++) for (let b = 0xA1; b <= 0xFE; b++) s += d.decode(Buffer.from([a, b]));
+  return [...s].filter(c => /[가-힣]/.test(c));
+})();
+const SYL = SYL_ALL.filter(ch => !KO.has(ch));
+
 const jobs = [
   ...[...KO].map(text => ({ text, lang: 'ko-KR' })),
   ...[...EN].map(text => ({ text, lang: 'en-US' }))
-].map(j => ({ ...j, base: slug(j.text, j.lang), send: sendText(j.text, j.lang) }));
+].map(j => ({ ...j, base: slug(j.text, j.lang), send: sendText(j.text, j.lang) }))
+ .concat(SYL.map(ch => ({ text: ch, lang: 'ko-KR', base: 'syl/' + ch, send: ch, syl: true })));
 const chars = list => list.reduce((n, j) => n + [...j.send].length, 0);
 
 function key() {
@@ -151,8 +166,9 @@ function toM4a(wav, out) {
 
 /* ══ 갈래 ═══════════════════════════════════════════════ */
 if (has('--dry')) {
-  const ko = jobs.filter(j => j.lang === 'ko-KR'), en = jobs.filter(j => j.lang === 'en-US');
-  console.log(`한국어 ${ko.length}문구 ${chars(ko)}자 · 영어 ${en.length}문구 ${chars(en)}자 · 합 ${jobs.length}문구 ${chars(jobs)}자(=크레딧)`);
+  const ko = jobs.filter(j => j.lang === 'ko-KR' && !j.syl), en = jobs.filter(j => j.lang === 'en-US');
+  const sy = jobs.filter(j => j.syl);
+  console.log(`한국어 ${ko.length}문구 ${chars(ko)}자 · 영어 ${en.length}문구 ${chars(en)}자 · 음절 은행 ${sy.length}자 · 합 ${jobs.length}문구 ${chars(jobs)}자(=크레딧)`);
   const diff = jobs.filter(j => j.send !== j.text);
   console.log(`다르게 보내는 문구 ${diff.length}개: ` + diff.map(j => `${j.text}→${j.send}`).join(' '));
   process.exit(0);
@@ -204,8 +220,8 @@ for (const lang of Object.keys(VOICE))
 try { execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' }); }
 catch { console.error('ffmpeg 가 PATH 에 없습니다'); process.exit(1); }
 
-mkdirSync(SRC, { recursive: true });
-mkdirSync(OUT, { recursive: true });
+mkdirSync(join(SRC, 'syl'), { recursive: true });
+mkdirSync(join(OUT, 'syl'), { recursive: true });
 const MADE = join(SRC, '_made.json');
 const made = existsSync(MADE) ? JSON.parse(readFileSync(MADE, 'utf8')) : {};
 const sigOf = j => [VOICE[j.lang], MODEL, TEMPO[j.lang], EMOTION.emotion_preset, EMOTION.emotion_intensity, LUFS, j.send].join('|');
@@ -230,9 +246,15 @@ for (const j of jobs) {
   if (existsSync(wav) && made[j.base] === sigOf(j) &&
       (!existsSync(out) || statSync(out).mtimeMs < statSync(wav).mtimeMs)) { toM4a(wav, out); conv++; }
   /* 클립이 실제로 있는 문구만 적는다 — 없는 건 앱이 기기 TTS 로 읽는다 */
-  if (existsSync(out)) manifest[`${j.lang}|${j.text}`] = j.base + '.m4a';
+  if (existsSync(out) && !j.syl) manifest[`${j.lang}|${j.text}`] = j.base + '.m4a';
 }
 writeFileSync(join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 1));
+/* 음절 은행 목록 — 클립이 있는 음절만 (매니페스트에 2천 줄을 넣지 않으려고 따로 둔다) */
+const sylHave = jobs.filter(j => j.syl && existsSync(join(OUT, j.base + '.m4a'))).map(j => j.text).join('');
+writeFileSync(join(OUT, 'syl', 'index.json'), JSON.stringify(sylHave));
+const sylOrphans = readdirSync(join(OUT, 'syl'))
+  .filter(f => f.endsWith('.m4a') && !SYL.includes(f.normalize('NFC').slice(0, -4)));
+for (const f of sylOrphans) rmSync(join(OUT, 'syl', f), { force: true });
 
 /* 문구가 바뀌어 남은 옛 클립은 지운다. ★ 비교는 NFC 로 (맥은 파일명을 NFD 로 줄 때가 있다) */
 const alive = new Set(jobs.map(j => (j.base + '.m4a').normalize('NFC')));
@@ -240,6 +262,7 @@ const orphans = readdirSync(OUT).filter(f => f.endsWith('.m4a') && !alive.has(f.
 for (const f of orphans) rmSync(join(OUT, f), { force: true });
 
 const old = jobs.filter(j => existsSync(join(OUT, j.base + '.m4a')) && made[j.base] !== sigOf(j));
-console.log(`받음 ${got}개 · 변환 ${conv}개 · 매니페스트 ${Object.keys(manifest).length}/${jobs.length}개 → assets/voice/`);
+console.log(`받음 ${got}개 · 변환 ${conv}개 · 매니페스트 ${Object.keys(manifest).length}/${jobs.length - SYL.length}개` +
+  ` · 음절 은행 ${[...sylHave].length}/${SYL.length}자 → assets/voice/`);
 if (old.length) console.log(`⚠ 아직 예전 목소리인 클립 ${old.length}개 (다시 돌리면 이어 받는다)`);
 if (orphans.length) console.log(`🗑 안 쓰는 클립 ${orphans.length}개 삭제: ${orphans.join(', ')}`);

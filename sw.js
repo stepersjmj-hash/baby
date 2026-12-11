@@ -6,7 +6,7 @@
      예전 캐시를 계속 쓴다 (가장 자주 겪는 함정).
    ============================================================ */
 
-const VERSION = 'v107';
+const VERSION = 'v108';
 const CACHE = `ainori-${VERSION}`;
 
 /* 콘텐츠 그림 (tools/make-art.mjs 가 받은 Fluent Color SVG) */
@@ -93,6 +93,7 @@ const SHELL = [
   './js/pattern/index.js',
   './js/pattern/levels.js',
   './assets/voice/manifest.json',
+  './assets/voice/syl/index.json',   // 음절 은행 목록 (클립은 쓸 때 받아 캐시된다)
   './favicon.ico',
   './favicon-96.png',
   './icon.svg',

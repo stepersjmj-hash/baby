@@ -22,7 +22,7 @@ for (const L of HANGUL) KO.add(L.say);                       // 기역 … 이
 for (const L of NUMBERS) KO.add(L.name);                     // 1 … 100 ("칠"로 읽는다)
 for (const L of ENGLISH) EN.add(L.name);                     // A … Z
 for (const L of NAMES) {                                     // 이름 + 음절 (예전 가족 —
-  KO.add(L.say);                                             //  설정에서 넣은 이름은 기기 TTS 로 읽는다)
+  KO.add(L.say);                                             //  설정에서 넣은 이름은 음절 은행으로 읽는다)
   for (const s of L.syllables) KO.add(s.ch);
 }
 for (const t of Object.values(INTRO)) KO.add(t);
