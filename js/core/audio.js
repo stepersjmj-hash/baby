@@ -15,6 +15,9 @@
    소리가 커서 겹치면 거슬리므로 master 게인으로 한 번 눌러 둔다.
    ============================================================ */
 
+import { sayLang } from './opts.js';
+import { enNumber, koNumber, KO_LETTER } from './english.js';
+
 const AC = window.AudioContext || window.webkitAudioContext;
 let ctx = null, master = null, noiseBuf = null;
 let resumeFail = '';        // 마지막 resume() 거부 사유 (진단용)
@@ -529,6 +532,20 @@ export function sayAfter(text, lang = 'ko-KR') {
     if (!live()) return;
     say(text, lang);
   })();
+}
+
+/* ── 숫자·알파벳 읽기 ─────────────────────────────────────
+   설정의 "읽어 주는 말"(core/opts.js 의 sayLang)을 따른다.
+   숫자 한글은 "7" 문구 클립(숫자 쓰기)이 있으면 그걸, 없으면(37) "삼십칠" 을
+   음절 클립으로 잇는다. 영어는 "Seven" · "Thirty-seven" 클립. */
+export function sayNumber(n) {
+  if (sayLang('num') === 'en') { say(enNumber(n), 'en-US'); return; }
+  say(pack?.['ko-KR|' + n] ? String(n) : koNumber(n));
+}
+export function sayLetter(ch) {
+  const up = String(ch).toUpperCase();
+  if (sayLang('abc') === 'ko' && KO_LETTER[up]) say(KO_LETTER[up]);
+  else say(up, 'en-US');
 }
 
 /** 기다리던 sayAfter 를 거둔다 — 화면을 옮길 때 */

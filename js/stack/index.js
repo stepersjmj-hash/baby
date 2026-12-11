@@ -16,7 +16,7 @@
 
 import { attachPen } from '../core/pen.js';
 import { fitPaper, setOrigin } from '../core/fit.js';
-import { sfx, say, sayAfter } from '../core/audio.js';
+import { sfx, sayAfter, sayNumber } from '../core/audio.js';
 import { enName } from '../core/english.js';
 import { STAR } from '../core/icons.js';
 import { drawArt, artHtml, onArtReady, preloadArt } from '../core/art.js';
@@ -203,7 +203,7 @@ export function initStack({ toast, goHome }) {
         filled[t] = true;
         used.add(h.k);
         sfx.pair(filled.filter(Boolean).length - 1, filled.length);
-        say(String(C.value));                        // 숫자 읽기 ("오") — 숫자 쓰기 클립과 같다
+        sayNumber(C.value);                          // 숫자 읽기 ("오"/"Five" — 설정의 읽어 주는 말)
         drawBoard(); drawDrag();
         if (filled.every(Boolean)) finish();
         return;

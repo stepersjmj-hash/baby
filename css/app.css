@@ -44,7 +44,7 @@
   font-weight:400;font-style:normal;font-display:swap;
 }
 .home-head h1,.card .name,.group-name,.panel-head h2,.sheet-inner h2,.lvl-name,
-.toast,.home-btn.is-pill,.rbtn.wide,.pick h2,.pick-chip,.pick-add,.pick-make,.pick-copied,.pick-card .nm,.pick-mcard .nm,.hand-card .nm,.opt-card .nm,.act-chip .nm,
+.toast,.home-btn.is-pill,.rbtn.wide,.pick h2,.pick-chip,.pick-add,.pick-make,.pick-copied,.pick-card .nm,.pick-mcard .nm,.hand-card .nm,.opt-card .nm,.act-chip .nm,.say-btn .nm,.say-what,
 .video-empty,.av-pill,.av-save,.face-txt,.np-tile{
   font-family:"Jua",var(--font);
   font-weight:400 !important;font-synthesis:none;
@@ -205,6 +205,18 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .hand-card .desc{font-size:13px;font-weight:700;opacity:.55}
 /* 왼손은 같은 그림을 뒤집어 쓴다 */
 .hand-card[data-hand="left"] svg{transform:scaleX(-1)}
+/* 읽어 주는 말 — 줄마다 견본(1 2 3 · A B C) + 한글/영어 두 칸. 고른 칸은 앱 공통 선택 표시 */
+.say-pick{display:flex;flex-direction:column;gap:10px}
+.say-row{display:flex;align-items:center;gap:10px}
+.say-what{flex:0 0 84px;font-size:22px;color:#3a2f22;text-align:center;white-space:nowrap}
+.say-btn{
+  flex:1;min-height:var(--tap);border-radius:18px;padding:8px 12px;
+  background:#f6efe2;border:3px solid transparent;color:inherit;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+}
+.say-btn.is-on{background:var(--sel-bg);border-color:var(--sel-br)}
+.say-btn .nm{font-size:18px}
+.say-btn .desc{font-size:12px;font-weight:700;opacity:.55}
 
 /* ───────────── 색칠 화면 ───────────── */
 #screen-coloring{background:var(--bg)}
@@ -342,6 +354,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 }
 .rail-card canvas{width:100%;height:auto;aspect-ratio:10/7;border-radius:3px;display:block;background:#fffdf7}
 .rail-card.is-on{width:124px;transform:none;outline:4px solid var(--sel-br);outline-offset:3px}
+/* 흰 도화지 — 빈 종이 가운데 크레파스 하나 */
+.rail-card.blank svg{position:absolute;left:50%;top:calc(50% - 5px);width:42%;height:auto;transform:translate(-50%,-50%);pointer-events:none}
 /* 도안 추가 칸 — 흰 점선 + 액자·플러스 아이콘 (기울기·테이프 없음) */
 .rail-card.add{
   width:110px;aspect-ratio:10/8;padding:0;border-radius:6px;transform:none;box-shadow:none;

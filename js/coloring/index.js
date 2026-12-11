@@ -21,7 +21,7 @@
 import { attachPen, rng } from '../core/pen.js';
 import { BRUSHES, TOOL_ORDER, SPECIAL, STICKERS, FLOWERS, stampText } from './brushes.js';
 import { emojiSvg, preloadEmoji } from '../core/emoji.js';
-import { PAGES, CATS, drawPage, artBox } from './pages.js';
+import { PAGES, CATS, BLANK, drawPage, artBox } from './pages.js';
 import { floodFill, alphaMask, hexToRgba } from './fill.js';
 import { sfx, voice, say } from '../core/audio.js';
 import { enColor } from '../core/english.js';
@@ -117,7 +117,7 @@ export function initColoring({ toast, goHome }) {
      (예전엔 도안을 집 NAS sketch 폴더에서 읽었다 — git 히스토리의 naspages.js) */
   let myPages = [];
   const lwImgs = new Map();          // linework id → { img, url }
-  const allPages = () => [...PAGES, ...myPages];
+  const allPages = () => [BLANK, ...PAGES, ...myPages];   // 흰 도화지가 도안 목록 맨 위
 
   let recs = [];
   let redo = [];
@@ -887,6 +887,13 @@ export function initColoring({ toast, goHome }) {
         });
         card.style.setProperty('--tilt', RAIL_TILTS[i % RAIL_TILTS.length]);
         card.style.setProperty('--tape', RAIL_TAPES[i % RAIL_TAPES.length]);
+        if (p.blank) {                                // 흰 도화지 — 빈 종이에 크레파스 하나 (자유 그리기)
+          card.classList.add('blank');
+          card.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 48 48" aria-hidden="true">' +
+            '<g transform="rotate(-35 24 24)"><rect x="8" y="18" width="28" height="12" rx="3" fill="#ff8a3d"/>' +
+            '<rect x="14" y="18" width="10" height="12" fill="#ffd166"/>' +
+            '<path d="M36 18l8 6-8 6z" fill="#e8762a"/></g></svg>');
+        }
         rail.appendChild(card);
       });
       // 맨 아래 = 도안 불러오기 — 바로 이미지 고르기 (팝업의 "도안 넣기" 와 같다)
@@ -1083,7 +1090,7 @@ export function initColoring({ toast, goHome }) {
     enter() {
       refreshLinework().catch(() => {}).then(() => {
         buildRail();
-        const pool = allPages();
+        const pool = allPages().filter(p => !p.blank);   // 흰 도화지는 아이가 골라서 연다
         const last = localStorage.getItem('lastPage');
         let pick = pool[(Math.random() * pool.length) | 0];
         if (pool.length > 1 && pick.id === last)

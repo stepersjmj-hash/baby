@@ -19,10 +19,10 @@ import { initLink } from './link/index.js';
 import { initStack } from './stack/index.js';
 import { initBond } from './bond/index.js';
 import { initPattern } from './pattern/index.js';
-import { unlock, sfx, setMuted, isMuted, audioState, say, hush } from './core/audio.js';
+import { unlock, sfx, setMuted, isMuted, audioState, say, hush, sayNumber, sayLetter } from './core/audio.js';
 import { INTRO } from './core/intros.js';
 import { partyStop } from './core/party.js';
-import { OPT_IDS, optOn, toggleOpt, actOn, setActOn } from './core/opts.js';
+import { OPT_IDS, optOn, toggleOpt, actOn, setActOn, sayLang, setSayLang } from './core/opts.js';
 import { works } from './core/store.js';
 import { icon, arrow, toolIcon, ACT_ICON } from './core/icons.js';
 
@@ -317,6 +317,23 @@ for (const [id, nm, desc] of [['hand-left', '왼손', '왼쪽에 손을 얹어�
 }
 applyHand();
 
+/* ── 읽어 주는 말 ─────────────────────────────────────────
+   숫자·알파벳을 한글/영어 중 무엇으로 읽을지 (core/opts.js 의 sayLang).
+   고르면 그 말로 견본("일"/"One" · "에이"/"A")을 바로 읽어 준다 —
+   click 안이라 iOS 에서도 난다. */
+function paintSay() {
+  for (const b of document.querySelectorAll('.say-btn'))
+    b.classList.toggle('is-on', sayLang(b.dataset.say) === b.dataset.v);
+}
+for (const b of document.querySelectorAll('.say-btn')) {
+  b.addEventListener('click', () => {
+    setSayLang(b.dataset.say, b.dataset.v);
+    paintSay();
+    if (b.dataset.say === 'num') sayNumber(1); else sayLetter('A');
+  });
+}
+paintSay();
+
 /* 설정 스위치 — 카드에 data-opt="<id>" 만 달면 여기서 전부 배선한다.
    (숨김 활동 보이기 · 미로 자석 · 영상/노래의 자동재생·반복·한 번만)
    값과 기본값은 core/opts.js 에 있고, 배타적인 짝(반복 ↔ 한 번만)은
@@ -429,7 +446,7 @@ $('btn-sync-now').addEventListener('click', () => { sfx.tap(); syncNow(); });
 document.addEventListener('haichu:synced', (e) => {
   const { kv, stores } = e.detail;
   if (kv) {
-    applyHand(); buildHome(); buildActPick(); paintAvatar();
+    applyHand(); paintSay(); buildHome(); buildActPick(); paintAvatar();
     for (const id of OPT_IDS) paintOpt(id);
   }
   if (stores.has('works') && $('screen-gallery').classList.contains('is-active')) buildGallery();

@@ -452,6 +452,22 @@
     </div>
     <p class="panel-note">그리는 화면에서는 손 반대쪽에 버튼을 모아, 손바닥이 닿아도 눌리지 않아요.</p>
 
+    <!-- 숫자·알파벳을 한글/영어 중 무엇으로 읽나 (core/opts.js 의 sayLang — main.js 가 배선) -->
+    <p class="panel-q">읽어 주는 말</p>
+    <div class="say-pick">
+      <div class="say-row">
+        <span class="say-what">1 2 3</span>
+        <button class="say-btn" type="button" data-say="num" data-v="ko"><span class="nm">한글</span><span class="desc">일, 이, 삼</span></button>
+        <button class="say-btn" type="button" data-say="num" data-v="en"><span class="nm">영어</span><span class="desc">one, two, three</span></button>
+      </div>
+      <div class="say-row">
+        <span class="say-what">A B C</span>
+        <button class="say-btn" type="button" data-say="abc" data-v="ko"><span class="nm">한글</span><span class="desc">에이, 비, 씨</span></button>
+        <button class="say-btn" type="button" data-say="abc" data-v="en"><span class="nm">영어</span><span class="desc">A, B, C</span></button>
+      </div>
+    </div>
+    <p class="panel-note">숫자 쓰기·점 잇기·블록 쌓기의 숫자와 영어 쓰기의 알파벳을 이 말로 읽어요.</p>
+
     <div class="panel-q-row">
       <p class="panel-q">홈에 나올 놀이</p>
       <button class="panel-mini" id="btn-act-all" type="button" aria-pressed="true">

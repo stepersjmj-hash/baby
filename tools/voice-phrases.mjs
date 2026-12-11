@@ -14,7 +14,7 @@ const { NAMES } = await import('../js/trace/names.js');
 const { LEVELS, buildCount, COUNT_SAY, GAE } = await import('../js/count/levels.js');
 const { LEVELS: SORT_LEVELS } = await import('../js/sort/levels.js');
 const { INTRO } = await import('../js/core/intros.js');
-const { EN_NAME, EN_COLOR } = await import('../js/core/english.js');
+const { EN_NAME, EN_COLOR, KO_LETTER, enNumber } = await import('../js/core/english.js');
 
 /* ── 문구 모으기: say() 에 들어가는 텍스트와 정확히 같아야 한다 ── */
 export const KO = new Set(), EN = new Set();
@@ -35,6 +35,9 @@ for (const L of LEVELS) {                                    // 세어보기
 }
 for (const w of COUNT_SAY) KO.add(w);
 for (const L of SORT_LEVELS) KO.add(L.ask);                   // 모양 분류 안내말 (기준마다 하나)
+// 설정의 "읽어 주는 말" — 영어 숫자(1~100, 숫자 쓰기·점 잇기·블록 쌓기)와 알파벳 한글 이름(에이 …)
+for (let n = 1; n <= 100; n++) EN.add(enNumber(n));
+for (const t of Object.values(KO_LETTER)) KO.add(t);
 
 /* ── 파일명: 읽을 수 있게 문구 그대로 (특수문자만 -) ── */
 export const slugOf = s => s.replace(/[^0-9A-Za-z가-힣]+/g, '-').replace(/^-|-$/g, '');

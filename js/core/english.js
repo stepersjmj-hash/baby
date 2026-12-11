@@ -101,3 +101,32 @@ export const EN_COLOR = {
 
 /** 색 값 → 영어 이름 (없으면 null) */
 export const enColor = (hex) => EN_COLOR[String(hex).toLowerCase()] ?? null;
+
+/* ── 숫자·알파벳 읽는 말 ─────────────────────────────────
+   설정의 "읽어 주는 말" 로 숫자는 한글("칠")/영어("Seven"), 알파벳은
+   영어("A")/한글("에이") 중에 고른다 (core/opts.js 의 sayLang).
+   숫자 쓰기·점 잇기·블록 쌓기의 숫자와 영어 쓰기의 알파벳이 이걸 탄다.
+   음성 생성기가 이 표의 값도 클립으로 만든다 — 바꾸면 생성기를 다시 돌릴 것. */
+const EN_ONES = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten',
+  'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+const EN_TENS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+/** 1~100 → "Seven" · "Thirty-seven" · "One hundred" (밖이면 숫자 그대로) */
+export const enNumber = (n) =>
+  n === 100 ? 'One hundred'
+  : n >= 1 && n < 20 ? EN_ONES[n]
+  : n > 0 && n < 100 ? EN_TENS[Math.floor(n / 10)] + (n % 10 ? '-' + EN_ONES[n % 10].toLowerCase() : '')
+  : String(n);
+
+const KO_DIGIT = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'];
+/** 1~100 → "칠" · "삼십칠" · "백" (한자어 — 숫자 쓰기와 같다) */
+export const koNumber = (n) =>
+  n === 100 ? '백'
+  : n > 0 && n < 100 ? (n >= 20 ? KO_DIGIT[Math.floor(n / 10)] : '') + (n >= 10 ? '십' : '') + KO_DIGIT[n % 10]
+  : String(n);
+
+/** 알파벳 이름을 한글로 (A → "에이") */
+export const KO_LETTER = {
+  A: '에이', B: '비', C: '씨', D: '디', E: '이', F: '에프', G: '지', H: '에이치', I: '아이',
+  J: '제이', K: '케이', L: '엘', M: '엠', N: '엔', O: '오', P: '피', Q: '큐', R: '알',
+  S: '에스', T: '티', U: '유', V: '브이', W: '더블유', X: '엑스', Y: '와이', Z: '제트'
+};

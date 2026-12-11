@@ -21,7 +21,7 @@ import { attachPen } from '../core/pen.js';
 import { fitPaper, setOrigin, boxOf } from '../core/fit.js';
 import { STAR, lvlIcon } from '../core/icons.js';
 import { buildLevel, createTracer } from '../core/trace.js';
-import { sfx, voice, say, sayAfter } from '../core/audio.js';
+import { sfx, voice, say, sayAfter, sayNumber, sayLetter } from '../core/audio.js';
 import { enName } from '../core/english.js';
 import { optOn, setOpt, nameOn, setNameOn } from '../core/opts.js';
 import { cropPhoto } from '../core/crop.js';
@@ -150,11 +150,19 @@ export function initPractice({ toast, goHome }) {
 
   /* 완성 때 읽어 줄 말. 펜을 떼는 순간(pointerup = 사용자 제스처 안)에
      동기로 읽는다 — iOS 에서 유일하게 확실히 소리가 나는 경로다. */
-  let sayOnLift = null;
+  let sayOnLift = null;                 // 펜을 뗄 때 읽을 말 (함수) — 아래 speak 참고
+
+  /** 단계(글자·숫자·이름)를 읽는다. 숫자와 알파벳은 설정의 "읽어 주는 말" 을
+      따른다 (숫자 7 → "칠"/"Seven", A → "A"/"에이" — core/audio.js 의 sayNumber·sayLetter) */
+  function speak(L) {
+    if (courseId === 'number') sayNumber(+L.name);
+    else if (courseId === 'english') sayLetter(L.name);
+    else say(L.say ?? L.name, course.lang);
+  }
 
   /* 점 잇기: 각 점이 경로의 몇 번째 점인지 미리 찾아 둔다.
      진행이 그 지점을 넘으면 "딩" 하고 한 음씩 올라간다. */
-  let dotAt = [], dotsHit = 0;
+  let dotAt = [], dotsHit = 0, dotStarted = false;   // dotStarted: 1번 점에서 출발해 "일" 을 읽었나
 
   /* ── 자석 끄기 (미로) ──────────────────────────────────
      기본(자석 켜짐)은 길에서 벗어나도 아무 일도 일어나지 않는다 —
@@ -532,12 +540,20 @@ export function initPractice({ toast, goHome }) {
       paintProgress();
       const now = performance.now();
       if (now - lastBeep > 90) { sfx.step(tracer.overall(), courseId); lastBeep = now; }
-      // 점 잇기: 다음 점을 지났으면 한 음 올려 "딩"
+      // 점 잇기: 다음 점을 지났으면 한 음 올려 "딩" + 그 점 번호를 읽는다
+      // (dotAt 은 1번 점을 뺐으니 dotsHit 번째는 dotsHit + 2 번 점이다).
+      // 판정 엔진이 길 위로 바르게 지나온 만큼만 index 를 올리므로 엉뚱하게
+      // 그은 선에는 읽지 않는다. 클립(WebAudio)이라 그리는 도중에도 iOS 에서 난다.
+      let reached = 0;
       while (dotsHit < dotAt.length && tracer.index >= dotAt[dotsHit]) {
         sfx.dot(dotsHit, dotAt.length);
         dotsHit++;
+        reached = dotsHit + 1;
         drawGuide();
       }
+      if (reached) sayNumber(reached);
+      else if (level.dots && !dotStarted) sayNumber(1);   // 1번에서 바르게 출발했다
+      if (level.dots) dotStarted = true;
     }
     if (r.strokeDone && !r.allDone) sfx.strokeDone(tracer.stroke, level.paths.length);
     if (r.allDone) course.syl ? sylFinish() : finish();
@@ -549,7 +565,8 @@ export function initPractice({ toast, goHome }) {
       "완료" 로 바꾸고, 잠깐 보여 준 뒤 글자가 그 칸으로 줄어들며 들어간다.
       남은 음절이 없으면 이름 완성(finish). */
   function sylFinish() {
-    sayOnLift = level.name;                     // 음절 글자 ("주")
+    const ch = level.name;
+    sayOnLift = () => say(ch, course.lang);     // 음절 글자 ("주")
     sylDone.add(si);
     paintPillar();
     const n = entry.syls.length;
@@ -578,7 +595,7 @@ export function initPractice({ toast, goHome }) {
     // 펜을 떼는 pointerup(제스처 안)에서 읽도록 표시만 해 둔다.
     // 이름 쓰기(full)는 마지막 글자 읽기(feed 에서 예약됨)를 두고,
     // 전체 이름은 📣 버튼으로 듣는다.
-    if (course.lang && !course.full) sayOnLift = entry.say ?? entry.name;
+    if (course.lang && !course.full) { const E = entry; sayOnLift = () => speak(E); }
     celebrate();
     drawFx();                         // 출발 그림을 치운다 (도착했으니 도착 그림만 남는다)
     paintPillar();                    // 이름 쓰기: 큰 얼굴 옆에 별
@@ -674,7 +691,7 @@ export function initPractice({ toast, goHome }) {
       // 따라온다 — 읽기는 거기서 한다 (아래 리스너). iOS 가 제스처 권한을
       // 주는 건 원천 터치 이벤트 쪽이다. 터치가 없는 기기(맥)만 여기서 읽는다.
       if (sayOnLift && !('ontouchend' in window)) {
-        say(sayOnLift, course.lang);
+        sayOnLift();
         sayOnLift = null;
       }
       animate();
@@ -690,7 +707,7 @@ export function initPractice({ toast, goHome }) {
     drawing = false;
     vox?.stop(); vox = null;
     inkKept = []; inkNow = []; inkOk = 0; xmark = null;
-    dotsHit = 0;
+    dotsHit = 0; dotStarted = false;
     dotAt = (level.dots || []).map(([x, y]) => {          // 점 → 경로 인덱스
       const p = level.paths[0];
       let best = 0, bd = Infinity;
@@ -729,7 +746,7 @@ export function initPractice({ toast, goHome }) {
     // quiet = 홈 카드가 방금 안내말("숫자를 써 보자")을 했다는 뜻. 그 위로
     // 글자를 읽으면 방금 한 말이 잘린다 (클립은 새로 틀 때 앞엣것을 끊는다).
     if (course.lang && !quiet) {
-      if (!course.full) say(entry.say ?? entry.name, course.lang);
+      if (!course.full) speak(entry);
       else if (course.intro && !introSaid.has(courseId)) {
         introSaid.add(courseId);
         say(course.intro, course.lang);
@@ -933,7 +950,7 @@ const faceHtml = (L, cls) =>
            읽었으면 안내말("이름을 써 보자")은 건너뛴다 — 뒤이어 나오면
            방금 읽은 이름을 잘라 먹는다 (클립은 새로 틀 때 앞엣것을 끊는다). */
         if (course.photos && course.lang) {
-          say(L.say ?? L.name, course.lang);
+          speak(L);
           introSaid.add(courseId);
         }
         openLevel(i);
@@ -952,14 +969,15 @@ const faceHtml = (L, cls) =>
   // 이벤트 핸들러 안의 speak 만 확실히 소리를 낸다.
   document.addEventListener('touchend', () => {
     if (!sayOnLift) return;
-    say(sayOnLift, course.lang);
+    const f = sayOnLift;
     sayOnLift = null;
+    f();
   }, true);
 
   // 아래 이름표를 누르면 읽어 준다 — 아이가 듣고 싶을 때 다시 듣는 용도이자,
   // 터치 안에서 도는 가장 확실한 TTS 경로다
   $('trace-name').addEventListener('click', () => {
-    if (course.lang) say(entry.say ?? entry.name, course.lang);
+    if (course.lang) speak(entry);
   });
 
   // 📣 전체 듣기 — 언제든 누르면 전체 이름을 읽어 준다

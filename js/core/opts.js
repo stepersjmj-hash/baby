@@ -42,6 +42,23 @@ const DEF = {
 
 export const OPT_IDS = Object.keys(DEF);
 
+/* ── 읽어 주는 말 ──────────────────────────────────────────
+   숫자(num)와 알파벳(abc)을 한글('ko')로 읽을지 영어('en')로 읽을지.
+   켜고 끄는 값이 아니라 둘 중 하나라 DEF 밖에 둔다. 기본값은 예전 동작 —
+   숫자는 한글("칠"), 알파벳은 영어("A"). haichu.* 열쇠라 계정으로 동기화된다. */
+const SAY = { num: { key: 'haichu.sayNum', def: 'ko' }, abc: { key: 'haichu.sayAbc', def: 'en' } };
+export function sayLang(kind) {
+  const o = SAY[kind];
+  if (!o) return 'ko';
+  let v = null;
+  try { v = localStorage.getItem(o.key); } catch { /* 사생활 모드 */ }
+  return v === 'ko' || v === 'en' ? v : o.def;
+}
+export function setSayLang(kind, v) {
+  if (!SAY[kind] || (v !== 'ko' && v !== 'en')) return;
+  try { localStorage.setItem(SAY[kind].key, v); } catch { /* 사생활 모드 */ }
+}
+
 /** 이 스위치가 켜져 있나 (모르는 id 면 꺼짐) */
 export function optOn(id) {
   const o = DEF[id];
