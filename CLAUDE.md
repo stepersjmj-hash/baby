@@ -135,12 +135,14 @@ icon-192.png              매니페스트 아이콘 (불투명)
 icon-512.png              매니페스트 아이콘 · og:image (불투명)
                           여섯 다 tools/make-icons.mjs 로 생성 (직접 편집하지 말 것)
                           ★ 전부 저장소 루트다 — 자리를 옮기지 말 것 (아래 설명)
-assets/voice/             음성 팩 (클립 168개 + manifest) — make-voice.mjs 로 생성
+assets/voice/             음성 팩 (클립 301개 + manifest) — make-voice-typecast.mjs 로 생성
 assets/art/               콘텐츠 그림 109개 (Fluent Emoji Color SVG, MIT) — make-art.mjs 로 받는다
 assets/fonts/             제목 글꼴 주아(Jua, OFL) — 앱이 쓰는 글자만 남긴 woff2 + 라이선스
 tools/serve.mjs           개발용 정적 서버 (윈도우/맥 공통, LAN 주소 출력)
 tools/make-icons.mjs      아이콘 생성기 (외부 패키지 없이 PNG 직접 인코딩)
 tools/make-voice.mjs      음성 팩 생성기 (맥 전용 — 유나 합성 + voice-src 교체 변환)
+tools/make-voice-typecast.mjs  음성 팩 생성기 (윈도우·맥 공통 — Typecast API + ffmpeg)
+tools/voice-phrases.mjs   앱이 읽는 문구 모으기 · 파일명 규칙 (위 두 생성기 공용)
 tools/make-music.mjs      NAS 노래 목록 생성기 (맥 전용 — music/list.js 를 만든다)
 tools/make-emoji.mjs      Fluent Emoji 생성기 (윈도우·맥 공통 — js/core/fluent.js 를 만든다)
 tools/make-art.mjs        콘텐츠 그림 생성기 (윈도우·맥 공통 — assets/art/*.svg 를 받는다)
@@ -1121,8 +1123,8 @@ CDN 은 쓰지 않는다 — 오프라인에서 죽는다.
   기다렸다가 0.25초 뒤에 말한다. 기다리는 동안 새 `say`/`sayAfter` 가 오면
   (칩을 또 누름 · 물건을 셈) 포기하고, `show()` 가 `hush()` 를 불러 화면을
   떠나면 거둔다 — 다른 화면까지 영어가 따라오지 않는다.
-- 클립이 없으면 기기 TTS(en-US)로 읽는다. 맥에서 `make-voice.mjs` 를 돌리면
-  `EN_NAME` 의 값들도 Samantha 클립(`en-…m4a`)으로 만든다.
+- 클립이 없으면 기기 TTS(en-US)로 읽는다. `make-voice-typecast.mjs` 가
+  `EN_NAME` 의 값들도 클립(`en-…m4a`)으로 만든다 (지금은 다 있다).
   ★ **iOS 에서 TTS 는 click 밖이면 무음일 수 있다** — 앞 말이 클립(WebAudio)이고
   그 뒤 setTimeout 으로 TTS 를 부르는 모양이라서다. 아이패드에서 영어만 안 나오면
   클립부터 만들 것(클립은 WebAudio 라 이 제약이 없다).
@@ -1138,8 +1140,8 @@ CDN 은 쓰지 않는다 — 오프라인에서 죽는다.
 - **아바타 피부색은 읽지 않는다** — 사람 피부를 색 이름으로 부르지 않는다.
 - 색칠하기·아바타는 click 안이라 iOS 에서도 바로 난다. 같은 색 칠하기는 캔버스를
   펜으로 짚는 것(pointer)이라 click 이 아니다 — 홈 카드 click 으로 세션이 풀린 뒤라
-  대개 나지만, 아이패드에서 안 나면 맥에서 `make-voice.mjs` 로 클립(`en-Red.m4a`…)을
-  만들 것 (생성기가 `EN_COLOR` 값도 모은다).
+  대개 나고, 클립(`en-Red.m4a`…)이 있으면 WebAudio 라 이 제약도 없다
+  (생성기가 `EN_COLOR` 값도 모은다 — 색을 더하면 생성기를 다시 돌릴 것).
 - `say` 다 (`sayAfter` 가 아니다) — 고른 순간 바로 들려야 하고, 기다리던 판 이름
   읽기보다 지금 고른 색이 먼저다.
 
@@ -1152,16 +1154,53 @@ CDN 은 쓰지 않는다 — 오프라인에서 죽는다.
 코스의 `lang` 이 있으면 완성 550ms 뒤 `level.say ?? level.name` 을 읽는다.
 자음 이름은 `hangul.js` 의 `SAY` 표에 있다 (모음은 소리 그대로: ㅏ→"아").
 
-**음성 팩** — `assets/voice/` 에 문구별 클립(m4a, 총 168개)이 있고
+**음성 팩** — `assets/voice/` 에 문구별 클립(m4a, 총 301개 — 전부 Typecast "효은" 목소리,
+2026-12-11 에 통째로 바꿨다. 영어 판 이름·색 이름 클립도 이때 생겼다)이 있고
 `say()` 는 **클립 우선, 없으면 기기 TTS 폴백**이다. 클립은 WebAudio 재생이라
 iOS TTS 의 터치 제약을 받지 않고, 음소거(master)도 그대로 탄다.
-- 재생성: `node tools/make-voice.mjs` (맥 전용 — 유나/Samantha 로 합성).
-  문구를 추가·수정한 모듈이 있으면 이걸 다시 돌려야 클립이 생긴다.
+- **문구를 추가·수정했으면 `node tools/make-voice-typecast.mjs`** (아래) — 안 받은 문구만 받는다.
+  예전 생성기 `node tools/make-voice.mjs`(맥 전용 — 유나/Samantha 합성 + voice-src 교체)는
+  남겨 두었지만 지금 팩은 그걸로 만든 게 아니다. 섞어 쓰면 목소리가 섞인다.
+- **Typecast API 로 만들기** (`tools/make-voice-typecast.mjs`, 2026-12-11 — 이걸로 301개를 다 만들었다.
+  목소리는 파일 맨 위 `VOICE` 의 "효은" 하나가 한국어·영어를 다 읽는다):
+  윈도우에서도 팩 전체를 만든다. 필요한 것은 환경 변수 `TYPECAST_API_KEY`
+  (콘솔 https://studio.typecast.ai/developers/api — **키는 저장소에 넣지 않는다**)와 PATH 의 ffmpeg.
+  - 순서: `--dry`(문구·크레딧) → `--voices`(목소리 목록 · 미리 듣기 주소) →
+    `--sample --voice-ko <id> --voice-en <id>`(몇 문구만, `assets/voice` 는 안 건드림) →
+    파일 맨 위 `VOICE` 에 고른 id 를 적고 인자 없이 실행.
+  - 글자당 1크레딧, 전체 301문구가 1,564자다 (무료 플랜 월 15,000 · 동시 요청 2 —
+    무료 플랜 음성은 비상업 + 출처 표기 조건이다. 공개 저장소에 올리기 전에 약관 확인).
+  - 받은 wav 는 `assets/voice-src/typecast/`(커밋 안 함)에 두고 `_made.json` 에
+    "무슨 목소리·무슨 글자로 받았는지" 를 적는다. 그게 바뀐 문구만 다시 받으므로
+    읽기 표를 한 줄 고치면 그 문구만 크레딧을 쓴다. 한 문구만 다시 뽑으려면
+    `--redo 기역,en-Red`(파일명으로) — seed 가 없어 뽑을 때마다 조금씩 다르다.
+  - ★ **가끔 군소리가 붙는다.** 301개 중 "Yellow" 가 낱말 뒤에 0.7초짜리 소리를 더 달고
+    나왔다(다시 받으니 멀쩡). 받은 뒤 길이를 훑어볼 것 — 한 낱말인데 1초를 넘거나, 무음으로
+    갈린 소리 덩어리가 낱말 수보다 많으면 의심(p·k 같은 파열음은 원래 둘로 갈린다).
+    귀로 다 들어 본 건 아니다 — 이상한 문구가 들리면 `--redo`.
+  - **API 에는 SSML·발음 사전이 없다.** 이상하게 읽히는 문구는 `READ` 표에
+    `'<lang>|<문구>': '보낼 글자'` 한 줄(매니페스트 열쇠는 그대로). 숫자는 자동으로
+    한자어(7 → "칠")로 보낸다. **알파벳 낱자 여섯(A·L·M·Q·U·X)** 은 글자만 보내면 어색해서
+    마침표를 붙이거나(`A.`) 소리 나는 대로(`Cue`·`You`) 보낸다 — 세 방식을 들어 보고 골랐다.
+  - **들어 보고 고른 그 파일을 쓰려면** 다시 받지 말 것(seed 가 없어 같은 글자로 받아도 다르게 나온다).
+    고른 wav 를 `voice-src/typecast/<파일명>.wav` 로 복사하고 `_made.json` 의 그 줄 끝(보낸 글자)을
+    `READ` 값과 같게 고친 뒤 생성기를 돌리면, 새로 받지 않고 변환만 한다.
+  - 받는 wav 는 44.1kHz 모노 16비트다. 음량은 `target_lufs` -20 으로 맞춘다 — 예전 클립이
+    -20 LUFS 안팎이라 효과음과의 균형이 거기 맞춰져 있다 (-14 로 받으면 꼭대기가 0dB 에 닿는다).
+  - 목소리는 642개고 목록에 언어 표시가 없다(이름으로 짐작). 한 목소리가 한국어·영어를 다 읽는다.
+  - ffmpeg 가 **앞뒤 무음을 걷고**(앞 0.02 · 뒤 0.06초 남김) 64k AAC 로 바꾼다.
+    bitexact 라 같은 wav 면 같은 바이트다 — afconvert 처럼 git 이 전부 "수정됨" 이 되지 않는다.
+    (참고: 예전 클립은 앞에 무음이 0.3~0.5초 있다.)
+  - 매니페스트에는 **클립이 실제로 있는 문구만** 적는다. 크레딧이 떨어져 중간에 멈추면
+    다시 돌려 이어 받는다 — 그 사이엔 두 목소리가 섞여 있으니 커밋하지 말 것.
+  - ★ 이걸로 팩을 바꾼 뒤 맥에서 `make-voice.mjs` 를 돌리면 `voice-src/` 맨 위의
+    예전 교체 파일(Airy)이 **다시 덮어쓴다**. 맥의 그 파일들을 치우거나 이쪽만 쓸 것.
 - **더 자연스러운 목소리로 교체**: TTS 사이트(Airy Studio 등)에서 생성한
   wav/mp3 를 `assets/voice-src/` 에 **문구 이름 그대로**(기역.wav,
   주하이.wav, "사과가 몇 개일까.wav") 넣고 생성기를 돌리면 변환·대체된다.
   맥 파일명은 NFD 라 생성기가 NFC 정규화로 맞춘다. voice-src 는 커밋 안 함.
-  **활동 안내말 11개를 뺀 157문구가 이 방식으로 교체돼 있다** — 유나 합성은 폴백일 뿐이다.
+  (2026-12-11 까지는 157문구가 이 방식이었다. 지금은 전부 Typecast 다 — 맥의 `voice-src/` 맨 위에
+  예전 교체 파일이 남아 있으면 `make-voice.mjs` 가 그걸로 다시 덮어쓰니 조심.)
 - **교체 파일은 언제나 다시 변환한다.** 예전엔 "wav 가 m4a 보다 최신일
   때만" 바꿨는데, 문구를 고쳐 유나로 새 클립을 만든 **직후에** 좋은 목소리
   wav 를 넣으면 m4a 가 더 최신이라 영영 안 바뀐다 ("넣었는데 왜 그대로지").

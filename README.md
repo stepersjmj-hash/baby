@@ -174,18 +174,21 @@ node tools/make-music.mjs
 
 ### 음성 바꾸기 — `assets/voice/`
 
-앱의 모든 안내말·읽어 주기는 문구별 클립(168개)이고, 클립이 없으면 기기 TTS 로
-돌아간다(생각 놀이의 영어 판 이름과 영어 색 이름은 아직 클립이 없어 기기 TTS 로 읽는다).
-문구를 추가·수정한 뒤에는 맥에서:
+앱의 모든 안내말·읽어 주기는 문구별 클립(301개 — 한글·숫자·이름·안내말과 영어 판 이름·색 이름)이고,
+클립이 없으면 기기 TTS 로 돌아간다. 클립은 [Typecast](https://typecast.ai) TTS API 로 만든다.
+문구를 추가·수정한 뒤에는 (윈도우·맥 어디서나, ffmpeg 필요):
 
 ```bash
-node tools/make-voice.mjs
+node tools/make-voice-typecast.mjs
 ```
 
-없는 클립을 유나 합성으로 만들어 준다. **더 자연스러운 목소리로 바꾸려면**
-TTS 사이트(Airy Studio 등)에서 만든 wav/mp3 를 `assets/voice-src/` 에
-**문구 이름 그대로**("기역.wav", "사과가 몇 개일까.wav") 넣고 생성기를 다시
-돌리면 변환해서 갈아 끼운다. 지금은 대부분 이 방식으로 교체돼 있다.
+아직 안 받은 문구만 받아서 넣어 준다. 환경 변수 `TYPECAST_API_KEY` 에 API 키가 있어야 한다
+([API 콘솔](https://studio.typecast.ai/developers/api)에서 발급 — 키는 저장소에 넣지 않는다).
+이상하게 읽힌 문구는 `--redo 기역,en-Red` 처럼 파일 이름으로 다시 받고, 목소리를 바꾸려면
+`--voices` 로 찾아 `--sample` 로 들어 본 뒤 파일 맨 위 `VOICE` 를 고친다.
+
+> 음성: This content was produced with Typecast, an AI virtual actor service.
+> Characters casted: 효은 (Hyoeun). https://typecast.ai
 
 ### 이름 넣기 — 이름 쓰기 화면 ⚙
 

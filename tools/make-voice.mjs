@@ -26,39 +26,8 @@ const OUT = join(ROOT, 'assets', 'voice');
 mkdirSync(OUT, { recursive: true });
 const FORCE = process.argv.includes('--force');
 
-const { HANGUL } = await import('../js/trace/hangul.js');
-const { NUMBERS } = await import('../js/trace/numbers.js');
-const { ENGLISH } = await import('../js/trace/english.js');
-const { NAMES } = await import('../js/trace/names.js');
-const { LEVELS, buildCount, COUNT_SAY, GAE } = await import('../js/count/levels.js');
-const { LEVELS: SORT_LEVELS } = await import('../js/sort/levels.js');
-const { INTRO } = await import('../js/core/intros.js');
-const { EN_NAME, EN_COLOR } = await import('../js/core/english.js');
-
-/* ── 문구 모으기: say() 에 들어가는 텍스트와 정확히 같아야 한다 ── */
-const KO = new Set(), EN = new Set();
-for (const L of HANGUL) KO.add(L.say);                       // 기역 … 이
-for (const L of NUMBERS) KO.add(L.name);                     // 1 … 100 (유나가 "칠"로 읽는다)
-for (const L of ENGLISH) EN.add(L.name);                     // A … Z
-for (const L of NAMES) {                                     // 이름 + 음절 (예전 가족 —
-  KO.add(L.say);                                             //  설정에서 넣은 이름은 기기 TTS 로 읽는다)
-  for (const s of L.syllables) KO.add(s.ch);
-}
-for (const t of Object.values(INTRO)) KO.add(t);
-for (const t of Object.values(EN_NAME)) EN.add(t);            // 생각 놀이 칩 이름 (영어)
-for (const t of Object.values(EN_COLOR)) EN.add(t);           // 고른 색 이름 (영어)
-for (const L of LEVELS) {                                    // 세어보기
-  KO.add(L.ask);
-  const b = buildCount(L);                                   // 정답 문구는 씨앗으로 고정돼 있다
-  KO.add(`${L.name.replace(/만$/, '')} ${GAE[b.answer - 1]}!`);
-}
-for (const w of COUNT_SAY) KO.add(w);
-for (const L of SORT_LEVELS) KO.add(L.ask);                   // 모양 분류 안내말 (기준마다 하나)
-
-/* ── 파일명: 읽을 수 있게 문구 그대로 (특수문자만 -) ── */
-const slug = (text, lang) =>
-  (lang === 'en-US' ? 'en-' : '') +
-  text.replace(/[^0-9A-Za-z가-힣]+/g, '-').replace(/^-|-$/g, '');
+/* 문구 모으기와 파일명 규칙은 voice-phrases.mjs 에 있다 (Typecast 생성기와 공용) */
+import { KO, EN, slug } from './voice-phrases.mjs';
 
 const jobs = [
   ...[...KO].map(t => ({ text: t, lang: 'ko-KR', voice: 'Yuna' })),
