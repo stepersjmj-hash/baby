@@ -19,6 +19,7 @@
 import { AREA, CARDS, CARD_W, CARD_H, LEVELS, buildCount, COUNT_SAY, isFresh, answerSay } from './levels.js';
 import { fitPaper, setOrigin } from '../core/fit.js';
 import { sfx, say, sayAfter } from '../core/audio.js';
+import { readDone } from '../core/opts.js';
 import { enName } from '../core/english.js';
 import { STAR } from '../core/icons.js';
 import { drawArt, artHtml, onArtReady } from '../core/art.js';
@@ -246,7 +247,7 @@ export function initCount({ toast, goHome }) {
 
   return {
     enter() {
-      done = new Set(JSON.parse(localStorage.getItem(DONE_KEY) || '[]'));
+      done = readDone(DONE_KEY);
       const last = localStorage.getItem(DONE_KEY + ':at');
       let i = Math.max(0, LEVELS.findIndex(L => L.id === last));
       if (done.has(LEVELS[i].id)) {

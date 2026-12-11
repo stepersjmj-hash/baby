@@ -16,6 +16,7 @@ import { attachPen } from '../core/pen.js';
 import { fitPaper, setOrigin } from '../core/fit.js';
 import { createDrag } from '../core/dragdrop.js';
 import { sfx, say, sayAfter } from '../core/audio.js';
+import { readDone } from '../core/opts.js';
 import { enName } from '../core/english.js';
 import { STAR } from '../core/icons.js';
 import { drawArt, artHtml, onArtReady } from '../core/art.js';
@@ -54,7 +55,7 @@ export function initSort({ toast, goHome }) {
   const clear = (ctx) => ctx.clearRect(-OX, -OY, W, H);
 
   let li = 0, level = LEVELS[0], board = null, drag = null;
-  let done = new Set(JSON.parse(localStorage.getItem('sortDone') || '[]'));
+  let done = readDone('sortDone');
   let held = null, advanceTimer = 0;
 
   function doLayout() {
@@ -270,7 +271,7 @@ export function initSort({ toast, goHome }) {
 
   return {
     enter() {
-      done = new Set(JSON.parse(localStorage.getItem('sortDone') || '[]'));
+      done = readDone('sortDone');
       const last = localStorage.getItem('sortAt');
       let i = Math.max(0, LEVELS.findIndex(L => L.id === last));
       if (done.has(LEVELS[i].id)) {

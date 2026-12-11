@@ -6,7 +6,7 @@
      예전 캐시를 계속 쓴다 (가장 자주 겪는 함정).
    ============================================================ */
 
-const VERSION = 'v112';
+const VERSION = 'v113';
 const CACHE = `ainori-${VERSION}`;
 
 /* 콘텐츠 그림 (tools/make-art.mjs 가 받은 Fluent Color SVG) */
@@ -144,7 +144,8 @@ self.addEventListener('fetch', (e) => {
       .then(res => {
         if (res && res.ok && res.status === 200) {
           const copy = res.clone();
-          caches.open(CACHE).then(c => c.put(req, copy));
+          // waitUntil — 응답을 돌려준 뒤 워커가 먼저 잠들면 캐시 쓰기가 끝나지 않는다
+          e.waitUntil(caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {}));
         }
         return res;
       })

@@ -18,6 +18,7 @@
 import { attachPen } from '../core/pen.js';
 import { fitPaper, setOrigin } from '../core/fit.js';
 import { sfx, say, sayAfter } from '../core/audio.js';
+import { readDone } from '../core/opts.js';
 import { enName } from '../core/english.js';
 import { STAR } from '../core/icons.js';
 import { drawArt, artHtml, onArtReady, preloadArt } from '../core/art.js';
@@ -316,7 +317,7 @@ export function initBond({ toast, goHome }) {
 
   return {
     enter() {
-      done = new Set(JSON.parse(localStorage.getItem(DONE_KEY) || '[]'));
+      done = readDone(DONE_KEY);
       const last = localStorage.getItem(DONE_KEY + ':at');
       let i = Math.max(0, LEVELS.findIndex(L => L.id === last));
       if (done.has(LEVELS[i].id)) {

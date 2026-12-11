@@ -23,7 +23,7 @@ import { STAR, lvlIcon } from '../core/icons.js';
 import { buildLevel, createTracer } from '../core/trace.js';
 import { sfx, voice, say, sayAfter, sayNumber, sayLetter } from '../core/audio.js';
 import { enName } from '../core/english.js';
-import { optOn, setOpt, nameOn, setNameOn } from '../core/opts.js';
+import { optOn, setOpt, nameOn, setNameOn, readDone } from '../core/opts.js';
 import { cropPhoto } from '../core/crop.js';
 import { party, partyStop } from '../core/party.js';
 import { createInk, inkInto } from '../core/ink.js';
@@ -1193,7 +1193,7 @@ const faceHtml = (L, cls) =>
       if (!built.length) built = baked[courseId];
       // 출발/도착 그림(Color)을 미리 읽는다 — 읽히는 대로 onArtReady 가 다시 그린다
       preloadEmojiArt([course.from, course.to, ...built.flatMap(L => [L.from, L.to, L.ico])].filter(Boolean));
-      done = new Set(JSON.parse(localStorage.getItem(course.key) || '[]'));
+      done = readDone(course.key);
 
       // 마지막에 하던 단계로 돌아간다. 그게 이미 끝난 단계면 아직 안 한 곳으로.
       const last = localStorage.getItem(course.key + ':at');

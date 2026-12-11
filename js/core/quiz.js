@@ -20,6 +20,7 @@
    ============================================================ */
 
 import { sfx, say, sayAfter } from './audio.js';
+import { readDone } from './opts.js';
 import { enName } from './english.js';
 import { STAR } from './icons.js';
 import { party, partyStop } from './party.js';
@@ -138,7 +139,7 @@ export function createQuiz({ id, levels, build, render, chip, en = false, toast,
 
   return {
     enter() {
-      done = new Set(JSON.parse(localStorage.getItem(DONE_KEY) || '[]'));
+      done = readDone(DONE_KEY);
       const last = localStorage.getItem(DONE_KEY + ':at');
       let i = Math.max(0, levels.findIndex(L => L.id === last));
       if (done.has(levels[i].id)) {

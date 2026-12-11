@@ -24,6 +24,7 @@ import { PANEL, LIST, LEVELS, drawLevel, drawScene, targetsOf } from './scenes.j
 import { paint } from './objects.js';
 import { createSpot } from '../spot/judge.js';
 import { sfx, sayAfter } from '../core/audio.js';
+import { readDone } from '../core/opts.js';
 import { enName } from '../core/english.js';
 import { party, partyStop } from '../core/party.js';
 import { createInk } from '../core/ink.js';
@@ -313,7 +314,7 @@ export function initHidden({ toast, goHome }) {
 
   return {
     enter() {
-      done = new Set(JSON.parse(localStorage.getItem(DONE_KEY) || '[]'));
+      done = readDone(DONE_KEY);
       const last = localStorage.getItem(DONE_KEY + ':at');
       let i = Math.max(0, LEVELS.findIndex(L => L.id === last));
       if (done.has(LEVELS[i].id)) {

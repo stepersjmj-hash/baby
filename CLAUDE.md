@@ -46,14 +46,16 @@ js/
     english.js            생각 놀이 단계 이름의 영어 ("바닷속" → "Under the sea") +
                           색 이름의 영어(EN_COLOR, 색 값 → "Sky blue") — 앱·음성 생성기 공용
     crop.js               사진 맞추기 — 동그라미 가이드에 끌기·두 손가락 확대로 맞춰 자른다 (이름 사진)
-    opts.js               켜고 끄는 값(열쇠·기본값·배타 짝) 한곳 — 자석·자동재생·숨김
+    opts.js               켜고 끄는 값(열쇠·기본값·배타 짝) 한곳 — 자석·자동재생·숨김.
+                          별 기록 읽기 readDone(열쇠)도 여기 (깨진 값이면 빈 기록)
     pen.js                애플펜슬/손가락 입력 정규화, 손바닥 인식, 시드 난수(+ shuffle·pick)
     quiz.js               탭 문제 화면 공용 러너 — 칩 줄 · 진행 점 · 질문 글자 · 트레이 · 별 · 칭찬.
                           판은 화면 모듈의 render() 가 DOM 으로 그린다 (소리 놀이 · 수 감각)
     fit.js                종이 크기·배율·원점 — 그리는 화면들이 같이 쓴다
     audio.js              WebAudio 로 효과음 합성 (음원 파일 없음). 도구·활동마다 다른 소리
     store.js              IndexedDB — works(완성작) / drafts(그리다 만 그림) / photos(퍼즐용 사진) /
-                          linework(내 밑그림 — 사진·도안). 기록마다 uid · 지우면 묘비 — 동기화 고리
+                          linework(내 밑그림 — 사진·도안). 기록마다 uid · 지우면 묘비 — 동기화 고리.
+                          열기 실패·끊긴 연결은 다시 열고, 중단(abort)도 실패로 알린다 (아래 "저장소")
     sync.js               구글 로그인(하이츄 플레이어와 같은 계정·토큰) + 드라이브 동기화
                           (별·설정 localStorage 와 그림 네 저장소). main.js 가 맨 먼저 import
     party.js              칭찬 색종이 — 모든 활동 공용 (canvas-confetti 를 감싼다)
@@ -150,7 +152,8 @@ assets/voice/             음성 팩 (클립 559개 + manifest) — make-voice-t
   syl/                    음절 은행 (자주 쓰는 한글 2350자 중 위에 없는 2289자 + index.json) — 같은 생성기
 assets/art/               콘텐츠 그림 109개 (Fluent Emoji Color SVG, MIT) — make-art.mjs 로 받는다
 assets/fonts/             제목 글꼴 주아(Jua, OFL) — 앱이 쓰는 글자만 남긴 woff2 + 라이선스
-tools/serve.mjs           개발용 정적 서버 (윈도우/맥 공통, LAN 주소 출력)
+tools/serve.mjs           개발용 정적 서버 (윈도우/맥 공통, LAN 주소 출력).
+                          점으로 시작하는 경로(.git·.claude)와 assets/voice-src 는 안 내준다
 tools/make-icons.mjs      아이콘 생성기 (외부 패키지 없이 PNG 직접 인코딩)
 tools/make-voice.mjs      음성 팩 생성기 (맥 전용 — 유나 합성 + voice-src 교체 변환)
 tools/make-voice-typecast.mjs  음성 팩 생성기 (윈도우·맥 공통 — Typecast API + ffmpeg)
@@ -253,7 +256,7 @@ design_handoff_home_redesign/
 - **제목 글꼴은 주아(Jua)다** (`assets/fonts/jua.woff2`, SIL OFL). 홈 제목 ·
   카드 이름 · 그룹 이름 · 단계 이름 · 토스트 · 세어보기 질문과 숫자 카드 ·
   점 번호에만 쓰고, 설명·안내 같은 본문은 기기 글꼴 그대로다.
-  - 앱이 쓰는 글자만 남긴 판이다(878자, 163KB). **문구를 추가하면
+  - 앱이 쓰는 글자만 남긴 판이다(891자, 166KB). **문구를 추가하면
     `node tools/make-font.mjs`** — 안 돌리면 새 글자만 기기 글꼴로 나온다.
   - 주아는 굵기가 하나뿐이라 주아를 쓰는 곳은 `font-weight:400` +
     `font-synthesis:none` 이다 (800 이 걸리면 가짜 굵게로 획이 뭉개진다).
@@ -430,6 +433,12 @@ node tools/serve.mjs
 파이썬 대신 노드로 서버를 띄우는 이유는 세 가지다. **macOS 12.3 부터 `python` 명령이 없고**
 (`python3` 뿐이라 launch.json 이 윈도우/맥에서 갈린다), ES 모듈은 `.js` 의 Content-Type 이
 `text/javascript` 여야 로드되며, 개발 중에는 캐시를 꺼야 한다. `tools/serve.mjs` 가 셋 다 해결한다.
+
+**서버가 안 내주는 것** — `0.0.0.0` 으로 열려 같은 와이파이의 누구나 닿으므로, 점으로 시작하는
+경로(`.git`·`.claude`·`.gitignore`)와 `assets/voice-src`(받아 둔 음성 원본)는 403 이다.
+`tools/`·`docs/` 는 내준다 — 자가 점검(`/tools/selftest-*.js`)과 아이패드 진단 페이지가 거기서 나간다.
+- 루트 밖 검사는 `ROOT + path.sep` 로 한다. `startsWith(ROOT)` 만으로는 이름이 비슷한 형제 폴더
+  (`/..%2fbaby-secret/…`)가 통과한다 (검사 로직으로 재현했다). 차단 목록을 늘리려면 `blocked()` 에.
 
 **아이패드에서 보기** — 같은 와이파이여야 한다.
 서버가 시작할 때 `http://192.168.x.x:8123` 형태로 주소를 찍어 준다.
@@ -1734,6 +1743,30 @@ NUMBERS.forEach((L,i) => { const ox=(i%5)*190, oy=Math.floor(i/5)*190, s=0.166;
   "지웠다" 로 찍혀 드라이브까지 지운다 (실제로 밟았다). localStorage 는 `delete localStorage[k]`
   로 지우면 시각이 안 찍힌다. 시험 전에 실제 기록을 백업해 두고 끝나면 되돌릴 것.
 
+## 저장소 (core/store.js) — 실패를 삼키지 않는다
+
+아이 그림이 여기 있다. 2026-12-11 에 내구성을 손봤다.
+
+- **열기 실패를 붙잡아 두지 않는다.** 예전엔 거절된 `dbp` 를 계속 돌려줘서 한 번 실패하면 앱을
+  다시 띄울 때까지 저장이 전부 죽었다. 실패하면 비우고 다음 호출이 다시 연다.
+- **`tx()` 는 `onabort` 도 듣는다.** 용량이 모자라면 error 없이 abort 만 와서, 안 들으면 약속이
+  영영 안 끝난다("저장했어요" 도 "못 했어요" 도 안 뜬다). 요청의 오류가 트랜잭션 `onerror` 로
+  올라올 때는 `t.error` 가 아직 비어 있으니 `ev.target.error` 를 본다.
+- 다른 탭이 새 판(`VER`)으로 올리려 하면 연결을 닫아 비켜 주고(`versionchange`), 끊긴 연결을 쥐고
+  있었으면(`InvalidStateError`) 한 번만 다시 연다. `VER` 을 올릴 때 옛 탭이 안 닫으면 `blocked` — 실패로 알린다.
+- 무언가를 처음 저장할 때 `navigator.storage.persist()` 를 한 번 청한다(`keepStorage`). 들어줄지는
+  브라우저가 정한다. **진짜 백업은 드라이브 동기화다.**
+- 화면은 실패를 토스트로 알린다 — 용량 부족(`isFull(e)`)이면 "저장 공간이 모자라요". 색칠 초안은
+  1.5초마다 저장하므로 **처음 실패했을 때 한 번만** 알리고 다시 저장되면 풀린다(`putDraft`).
+  `.catch(() => {})` 로 저장 실패를 삼키지 말 것.
+- ★ `tx()` 는 결과가 `undefined` 면 요청 객체를 그대로 돌려준다(없는 초안을 `get` 하면 참인 값).
+  부르는 쪽은 `d?.blob`·`rec?.uid` 처럼 속을 볼 것 — `if (await drafts.get(id))` 로 있는지 가리면 틀린다.
+- **별 기록(…Done)은 `opts.js` 의 `readDone(열쇠)` 로 읽는다.** 화면마다 `new Set(JSON.parse(…))` 를
+  그대로 불렀는데, 값이 깨지면 그 화면이 예외로 멈춘다 (모양 분류는 화면을 준비할 때 읽어서 앱 시작까지 막을 수 있다).
+  새 화면도 이 함수를 쓸 것.
+- 시험: 브라우저 콘솔에서 `IDBObjectStore.prototype.put` 을 "부르고 곧 `this.transaction.abort()`" 로
+  갈아 끼우면 저장 중단을 흉내낼 수 있다 (끝나면 되돌릴 것).
+
 ## 함정 모음
 
 - **iOS 의 `<audio>`/`<video>` 는 Range(206) 못 주는 서버의 미디어를 재생
@@ -1771,6 +1804,10 @@ NUMBERS.forEach((L,i) => { const ox=(i%5)*190, oy=Math.floor(i/5)*190, s=0.166;
 - **`tools/selftest.js` 의 전체 지우기 단계는 백그라운드 탭에서 실패한다.** 꾹 누르기(1.2초)가
   `requestAnimationFrame` 으로 진행률을 재는데 `document.hidden` 이면 rAF 가 안 돈다.
   헤드리스/미리보기 패널에서 돌릴 땐 rAF 를 `setTimeout` 으로 갈아 끼우고 실행할 것.
+- **매니페스트의 `orientation` 은 `any` 다.** 한때 `landscape` 였는데 화면들은 세로 배치도 있다 —
+  매니페스트를 따르는 환경(안드로이드·데스크톱 설치)에서 세로를 못 썼다.
+- **서비스 워커의 런타임 `cache.put` 은 `e.waitUntil()` 안에 둔다.** 응답을 돌려준 뒤 워커가 먼저
+  잠들면 캐시 쓰기가 끝나지 않는다.
 - **서비스 워커 캐시.** 파일을 추가·수정하면 `sw.js` 의 `VERSION` 을 올린다.
   안 올려도 네트워크 우선이라 대개 괜찮지만, 오프라인 캐시에 새 파일이 안 들어간다.
   `SHELL` 배열에 새 파일 경로를 넣는 것도 잊지 말 것.

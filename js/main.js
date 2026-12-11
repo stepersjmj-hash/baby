@@ -216,7 +216,8 @@ async function buildGallery() {
                      <button class="del" type="button" aria-label="지우기">🗑️</button>`;
     box.querySelector('img').addEventListener('click', () => shareBlob(it.blob));
     box.querySelector('.del').addEventListener('click', async () => {
-      await works.del(it.id); buildGallery();
+      try { await works.del(it.id); } catch { toast('지우지 못했어요'); }
+      buildGallery();
     });
     grid.appendChild(box);
   }

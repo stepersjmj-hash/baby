@@ -112,6 +112,18 @@ export function setActOn(id, on) {
   try { localStorage.setItem(OFF_KEY, JSON.stringify([...off])); } catch { /* 사생활 모드 */ }
 }
 
+/* ── 별 기록 읽기 ─────────────────────────────────────────
+   끝낸 단계 목록(…Done = id 배열 JSON)을 Set 으로. 화면마다 JSON.parse 를 그대로
+   불렀는데, 값이 한 번 깨지면(반쯤 쓰인 값 · 동기화로 받은 이상한 값) 그 화면이
+   예외로 멈춘다 — 모양 분류는 화면을 준비할 때 읽어서 앱 시작까지 막을 수 있다.
+   깨졌으면 빈 기록으로 시작한다 (아이패드엔 콘솔이 없어 원인도 못 찾는다). */
+export function readDone(key) {
+  try {
+    const v = JSON.parse(localStorage.getItem(key) || '[]');
+    return new Set(Array.isArray(v) ? v : []);
+  } catch { return new Set(); }
+}
+
 /* ── 이름 쓰기에 나올 사람 ───────────────────────────────
    이름 쓰기 화면 오른쪽 위 ⚙ 에서 사람마다 켜고 끈다. 끈 사람은 칩·사진·이름·
    따라 쓰기 판에 아예 안 나온다. 놀이 켜기와 같은 요령으로 **끈 사람만** 이름으로

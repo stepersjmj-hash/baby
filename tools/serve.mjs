@@ -17,8 +17,19 @@ import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.argv[2]) || 8123;
+
+/* 내주지 않는 것 — 같은 와이파이의 누구나 이 서버에 닿는다.
+     · 점으로 시작하는 것 (.git · .claude · .gitignore …)
+     · assets/voice-src (받아 둔 음성 원본 — 저장소에도 안 올린다)
+   tools/ 와 docs/ 는 내준다: 자가 점검(/tools/selftest-*.js)과 아이패드 진단
+   페이지(pen-log · ios-check)가 여기서 나간다. */
+const blocked = (relPath) => {
+  const parts = relPath.split(path.sep).map(s => s.toLowerCase());
+  return parts.some(s => s.startsWith('.')) ||
+    (parts[0] === 'assets' && parts[1] === 'voice-src');
+};
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -40,9 +51,13 @@ http.createServer((req, res) => {
   catch { res.writeHead(400).end('bad url'); return; }
   if (rel.endsWith('/')) rel += 'index.html';
 
-  const file = path.join(ROOT, rel);
-  // 루트 밖으로 빠져나가는 경로 차단
-  if (!file.startsWith(ROOT)) { res.writeHead(403).end('forbidden'); return; }
+  const file = path.resolve(ROOT, '.' + path.sep + rel);
+  // 루트 밖으로 빠져나가는 경로 차단. ★ startsWith(ROOT) 만으로는 모자란다 —
+  // 이름이 비슷한 형제 폴더(baby-secret)가 통과한다. 구분자까지 붙여서 본다.
+  const inside = path.relative(ROOT, file);
+  if (!file.startsWith(ROOT + path.sep) || blocked(inside)) {
+    res.writeHead(403).end('forbidden'); return;
+  }
 
   fs.readFile(file, (err, buf) => {
     if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('없는 파일: ' + rel); return; }

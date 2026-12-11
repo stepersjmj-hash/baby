@@ -21,6 +21,7 @@ import { fitPaper, setOrigin } from '../core/fit.js';
 import { STAR } from '../core/icons.js';
 import { LEVELS, C, PIC, EMPTY, drawPic, hitRegion, createMatch } from './pics.js';
 import { sfx, say, sayAfter } from '../core/audio.js';
+import { readDone } from '../core/opts.js';
 import { enName, enColor } from '../core/english.js';
 import { party, partyStop } from '../core/party.js';
 
@@ -275,7 +276,7 @@ export function initMatch({ toast, goHome }) {
 
   return {
     enter() {
-      done = new Set(JSON.parse(localStorage.getItem(DONE_KEY) || '[]'));
+      done = readDone(DONE_KEY);
       const last = localStorage.getItem(DONE_KEY + ':at');
       let i = Math.max(0, LEVELS.findIndex(L => L.id === last));
       if (done.has(LEVELS[i].id)) {

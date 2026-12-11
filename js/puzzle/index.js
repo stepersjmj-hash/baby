@@ -31,6 +31,7 @@ import { VIEW, PIC, SCAT, SNAP, buildPuzzle, tracePiece } from './cut.js';
 import { PICS, PIC_ART, drawScene } from './pics.js';
 import { preloadArt, onArtReady } from '../core/art.js';
 import { sfx, sayAfter, voice } from '../core/audio.js';
+import { readDone } from '../core/opts.js';
 import { enName } from '../core/english.js';
 import { photos } from '../core/store.js';
 import { party, partyStop } from '../core/party.js';
@@ -438,7 +439,7 @@ export function initPuzzle({ toast, goHome }) {
 
   return {
     enter() {
-      done = new Set(JSON.parse(localStorage.getItem(DONE_KEY) || '[]'));
+      done = readDone(DONE_KEY);
       refreshPhotos().finally(() => {
         const last = localStorage.getItem(DONE_KEY + ':at');
         let i = Math.max(0, LV.findIndex(L => L.id === last));

@@ -25,7 +25,7 @@ import { PAGES, CATS, BLANK, drawPage, artBox } from './pages.js';
 import { floodFill, alphaMask, hexToRgba } from './fill.js';
 import { sfx, voice, say } from '../core/audio.js';
 import { enColor } from '../core/english.js';
-import { works, drafts, linework } from '../core/store.js';
+import { works, drafts, linework, isFull } from '../core/store.js';
 import { loggedIn, syncNow } from '../core/sync.js';
 import { imageToSketch } from './sketchpage.js';
 import { toolIcon } from '../core/icons.js';
@@ -443,6 +443,17 @@ export function initColoring({ toast, goHome }) {
 
   /* ── 자동 저장 / 불러오기 ─────────────────────────────── */
   let savePending = false;
+  /* 초안 저장 — 실패를 삼키지 않는다. 예전엔 catch(() => {}) 라 저장 공간이 차도 아무 말이
+     없었고, 다음에 열면 그리던 그림이 없었다. 처음 실패했을 때 한 번만 알리고(1.5초마다
+     저장하므로 매번 띄우면 화면을 덮는다) 다시 저장되면 풀린다. */
+  let draftFailed = false;
+  const putDraft = (id, b) => drafts.put(id, b).then(
+    () => { draftFailed = false; },
+    (e) => {
+      if (draftFailed) return;
+      draftFailed = true;
+      toast(isFull(e) ? '저장 공간이 모자라요 — 내 그림을 몇 장 지워 주세요' : '그리던 그림을 저장하지 못했어요', 3500);
+    });
   function scheduleAutosave() {
     clearTimeout(saveTimer);
     savePending = true;
@@ -452,7 +463,7 @@ export function initColoring({ toast, goHome }) {
       if (cur) { scheduleAutosave(); return; }
       savePending = false;
       const id = page.id;
-      cPaint.toBlob(b => { if (b) drafts.put(id, b).catch(() => {}); }, 'image/png');
+      cPaint.toBlob(b => { if (b) putDraft(id, b); }, 'image/png');
     }, 1500);
   }
   /** 기다리던 저장을 지금 — 다른 그림으로 바꾸기 직전에 부른다. 안 그러면 마지막 1.5초
@@ -463,7 +474,7 @@ export function initColoring({ toast, goHome }) {
     clearTimeout(saveTimer);
     savePending = false;
     const id = page.id;
-    cPaint.toBlob(b => { if (b) drafts.put(id, b).catch(() => {}); }, 'image/png');
+    cPaint.toBlob(b => { if (b) putDraft(id, b); }, 'image/png');
   }
 
   async function loadDraft() {
@@ -501,7 +512,7 @@ export function initColoring({ toast, goHome }) {
     exportCanvas().toBlob(async (blob) => {
       if (!blob) return;
       try { await works.add(blob, page.id); sfx.save(); toast('내 그림에 저장했어요! 🖼️'); }
-      catch { toast('저장하지 못했어요'); }
+      catch (e) { toast(isFull(e) ? '저장 공간이 모자라요 — 내 그림을 몇 장 지워 주세요' : '저장하지 못했어요', 3500); }
     }, 'image/png');
   }
 
@@ -1007,7 +1018,7 @@ export function initColoring({ toast, goHome }) {
   function scheduleAutosaveNow() {
     savePending = false;
     const id = page.id;
-    cPaint.toBlob(b => { if (b) drafts.put(id, b).catch(() => {}); }, 'image/png');
+    cPaint.toBlob(b => { if (b) putDraft(id, b); }, 'image/png');
   }
 
   /* 전체 지우개 — 1.2초 꾹 누르기. 아이가 실수로 다 날리는 걸 막는 잠금장치다.
