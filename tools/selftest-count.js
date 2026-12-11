@@ -3,7 +3,7 @@
    건드리지 않는다. 화면 쪽은 떠 있는지만 훑는다. */
 (async () => {
   const q = '?t=' + Date.now();
-  const { LEVELS, buildCount, AREA, CARDS } = await import('/js/count/levels.js' + q);
+  const { LEVELS, buildCount, AREA, CARDS, isFresh, answerSays } = await import('/js/count/levels.js' + q);
   const log = [];
   const HARD = { 1: '하', 2: '중', 3: '상' };
   const RANGE = { 1: [1, 5], 2: [6, 10], 3: [4, 9] };
@@ -19,12 +19,15 @@
   }
 
   // 2) 문제마다: 결정성 · 개수 범위 · 카드(정답 포함, 3개 고유, 1 이상) ·
-  //    방해꾼 규칙 · 영역 안 · 겹침 없음
+  //    방해꾼 규칙 · 영역 안 · 겹침 없음.
+  //    화면은 하 난이도(와 같은 단계를 다시 열 때)를 새 씨앗으로 내므로 씨앗 200개씩 더 본다.
+  const SEEDS = Array.from({ length: 200 }, (_, k) => 1000 + k * 7919);
   for (const hard of [1, 2, 3]) {
     const bad = [];
-    for (const L of LEVELS.filter(x => x.hard === hard)) {
-      const b = buildCount(L);
-      if (JSON.stringify(b) !== JSON.stringify(buildCount(L))) bad.push(L.id + ':비결정적');
+    for (const L of LEVELS.filter(x => x.hard === hard))
+    for (const seed of [L.seed, ...SEEDS]) {
+      const b = buildCount(L, seed);
+      if (JSON.stringify(b) !== JSON.stringify(buildCount(L, seed))) bad.push(L.id + ':비결정적');
       const targets = b.items.filter(i => i.target);
       if (targets.length !== b.answer) bad.push(L.id + ':개수 불일치');
       const [lo, hi] = RANGE[hard];
@@ -45,7 +48,19 @@
       for (const it of b.items)
         if (it.y + b.size * 0.5 > CARDS[0].y - 80) bad.push(L.id + ':카드 침범');
     }
-    log.push(`${HARD[hard]} 5문제:  ${bad.length ? 'FAIL → ' + [...new Set(bad)].slice(0, 3).join(' ') : 'OK'}`);
+    log.push(`${HARD[hard]} 5문제 × 씨앗 201:  ${bad.length ? 'FAIL → ' + [...new Set(bad)].slice(0, 3).join(' ') : 'OK'}`);
+  }
+
+  // 2b) 하는 새로 낸다 · 정답 읽기가 개수 범위 전부 음성 클립에 있다
+  {
+    const bad = [];
+    for (const L of LEVELS) {
+      if (isFresh(L) !== (L.hard === 1)) bad.push(L.id + ':새로 내기');
+      if (L.hard === 1 && new Set(SEEDS.map(sd => buildCount(L, sd).answer)).size < 4) bad.push(L.id + ':개수가 안 바뀜');
+    }
+    const pack = await (await fetch('/assets/voice/manifest.json' + q)).json().catch(() => ({}));
+    const miss = LEVELS.flatMap(answerSays).filter(t => !pack['ko-KR|' + t]);
+    log.push(`새로 내기·정답 클립: ${bad.length || miss.length ? 'FAIL → ' + [...bad, ...miss].slice(0, 3).join(' ') : 'OK'}`);
   }
 
   // 3) 화면

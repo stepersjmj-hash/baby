@@ -16,7 +16,7 @@
    레이어 2장: cn-mark(배지·강조) / cn-board(물건·숫자 카드)
    ============================================================ */
 
-import { AREA, CARDS, CARD_W, CARD_H, LEVELS, buildCount, COUNT_SAY, GAE } from './levels.js';
+import { AREA, CARDS, CARD_W, CARD_H, LEVELS, buildCount, COUNT_SAY, isFresh, answerSay } from './levels.js';
 import { fitPaper, setOrigin } from '../core/fit.js';
 import { sfx, say, sayAfter } from '../core/audio.js';
 import { enName } from '../core/english.js';
@@ -146,7 +146,7 @@ export function initCount({ toast, goHome }) {
       if (Math.abs(x - c.x) <= CARD_W / 2 && Math.abs(y - c.y) <= CARD_H / 2) {
         if (quiz.choices[k] === quiz.answer) {
           solved = true;
-          say(`${level.name.replace(/만$/, '')} ${GAE[quiz.answer - 1]}!`);
+          say(answerSay(level, quiz.answer));
           sfx.cheer('count');
           celebrate();
           if (!done.has(level.id)) {
@@ -158,7 +158,7 @@ export function initCount({ toast, goHome }) {
           clearTimeout(advanceTimer);
           advanceTimer = setTimeout(() => {
             // 고른 단계의 **바로 다음**으로 간다 (이미 한 단계여도) — 3 을 다시 쓰면 4.
-            // 마지막이면 그 자리에서 새 문제로 (씨앗 난수라 배치가 바뀐다).
+            // 마지막이면 그 자리에서 새 문제로 (같은 단계를 다시 열면 새 씨앗이다).
             openLevel(Math.min(li + 1, LEVELS.length - 1));
           }, 2000);
         } else {
@@ -197,9 +197,13 @@ export function initCount({ toast, goHome }) {
     clearTimeout(advanceTimer);
     clearTimeout(dimTimer);
     partyStop();
+    const prev = quiz ? level : null;
     li = Math.max(0, Math.min(LEVELS.length - 1, i));
     level = LEVELS[li];
-    quiz = buildCount(level);
+    // 하 난이도이거나 같은 단계를 다시 열면 새 씨앗 — 개수·자리·숫자 카드가 새로 나온다
+    // (예전엔 늘 level.seed 라 "새 문제" 가 똑같은 판이었다)
+    const fresh = isFresh(level) || level === prev;
+    quiz = buildCount(level, fresh ? (Math.random() * 2 ** 31) | 0 : level.seed);
     marked = []; solved = false; dimmed = null;
     localStorage.setItem(DONE_KEY + ':at', level.id);
     // 무엇을 셀지 읽어 준다 — 여는 경로가 전부 click 이라 소리가 난다

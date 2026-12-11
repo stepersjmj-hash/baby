@@ -11,8 +11,10 @@ const { HANGUL } = await import('../js/trace/hangul.js');
 const { NUMBERS } = await import('../js/trace/numbers.js');
 const { ENGLISH } = await import('../js/trace/english.js');
 const { NAMES } = await import('../js/trace/names.js');
-const { LEVELS, buildCount, COUNT_SAY, GAE } = await import('../js/count/levels.js');
+const { LEVELS, COUNT_SAY, answerSays } = await import('../js/count/levels.js');
 const { LEVELS: SORT_LEVELS } = await import('../js/sort/levels.js');
+const { WORDS: PHON_WORDS, ASK: PHON_ASK } = await import('../js/phon/levels.js');
+const { ASK: SENSE_ASK } = await import('../js/sense/levels.js');
 const { INTRO } = await import('../js/core/intros.js');
 const { EN_NAME, EN_COLOR, KO_LETTER, enNumber } = await import('../js/core/english.js');
 
@@ -30,11 +32,15 @@ for (const t of Object.values(EN_NAME)) EN.add(t);            // 생각 놀이 �
 for (const t of Object.values(EN_COLOR)) EN.add(t);           // 고른 색 이름 (영어)
 for (const L of LEVELS) {                                    // 세어보기
   KO.add(L.ask);
-  const b = buildCount(L);                                   // 정답 문구는 씨앗으로 고정돼 있다
-  KO.add(`${L.name.replace(/만$/, '')} ${GAE[b.answer - 1]}!`);
+  // 정답 읽기 — 새 씨앗으로 다시 내면 개수가 바뀌므로 그 단계 범위 전부 ("사과 한 개!" ~ "사과 다섯 개!")
+  for (const t of answerSays(L)) KO.add(t);
 }
 for (const w of COUNT_SAY) KO.add(w);
 for (const L of SORT_LEVELS) KO.add(L.ask);                   // 모양 분류 안내말 (기준마다 하나)
+// 소리 놀이 — 그림 낱말(음절 하나씩은 음절 은행이 읽는다)과 안내말 · 수 감각 안내말
+for (const w of PHON_WORDS) KO.add(w.word);
+for (const t of Object.values(PHON_ASK)) KO.add(t);
+for (const t of Object.values(SENSE_ASK)) KO.add(t);
 // 설정의 "읽어 주는 말" — 영어 숫자(1~100, 숫자 쓰기·점 잇기·블록 쌓기)와 알파벳 한글 이름(에이 …)
 for (let n = 1; n <= 100; n++) EN.add(enNumber(n));
 for (const t of Object.values(KO_LETTER)) KO.add(t);

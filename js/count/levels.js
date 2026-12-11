@@ -1,8 +1,12 @@
 /* ============================================================
    count/levels.js — 세어보기 문제
    ------------------------------------------------------------
-   물건들을 흩어 놓고 "몇 개?" 를 묻는다. 씨앗 난수라 같은 문제는
-   언제나 같다. 화면과 자가 점검이 같이 쓴다.
+   물건들을 흩어 놓고 "몇 개?" 를 묻는다. 씨앗 난수라 같은 씨앗이면
+   언제나 같은 문제다. 화면과 자가 점검이 같이 쓴다.
+   **하 난이도는 열 때마다 새 씨앗으로 새로 낸다** (isFresh) — 문제를 손으로
+   늘리지 않고 가짓수를 늘리는 가장 싼 길이다. 같은 단계를 다시 열 때(마지막
+   단계에서 다음으로 넘어갈 때 포함)도 새 씨앗이다. 그래서 정답 읽기
+   ("사과 세 개!")는 그 단계의 개수 범위 전부를 음성 클립으로 만들어 둔다 (answerSays).
 
    그림 이름(ico · decoys)은 `core/icons.js` 의 picIcon 키다 — 칩과
    스테이지가 **같은 그림**을 쓴다. 이모지를 쓰지 않는 이유는 홈 아이콘과
@@ -41,6 +45,17 @@ const josa = (word) => {
   return (c >= 0 && c < 11172 && c % 28 !== 0) ? '이' : '가';
 };
 
+/** 하 난이도 — 열 때마다 새로 낸다 */
+export const isFresh = (level) => level.hard === 1;
+/** 정답 읽기 ("사과 세 개!" · 상은 "사과만" 에서 '만' 을 뗀다) — 화면과 음성 생성기가 같이 쓴다 */
+export const answerSay = (level, n) => `${level.name.replace(/만$/, '')} ${GAE[n - 1]}!`;
+/** 이 단계에서 나올 수 있는 정답 읽기 전부 (새 씨앗으로 다시 내도 클립이 있게) */
+export const answerSays = (level) => {
+  const P = PARAM[level.hard], out = [];
+  for (let n = P.min; n <= P.max; n++) out.push(answerSay(level, n));
+  return out;
+};
+
 const L = (id, name, ico, hard, seed, decoys = []) =>
   ({ id, name, ico, hard, seed, decoys,
      // 상 난이도의 name 은 '사과만' 처럼 이미 '만' 으로 끝나 조사가 필요 없다
@@ -73,9 +88,9 @@ export const LEVELS = [
  *   answer  : 정답 개수
  *   choices : 숫자 카드 3개 (정답 포함, 섞여 있음)
  */
-export function buildCount(level) {
+export function buildCount(level, seed = level.seed) {
   const P = PARAM[level.hard];
-  const rnd = rng(level.seed);
+  const rnd = rng(seed);
   const shuffle = (a) => {
     for (let i = a.length - 1; i > 0; i--) {
       const j = Math.floor(rnd() * (i + 1));

@@ -57,6 +57,8 @@ export const EN_NAME = {
   // (고양이·성·공룡은 다른 놀이 쪽에 있다)
 
   // 세어서 잇기 — 테마 (꽃밭·농장·동물원은 위에 있다)
+  // 수 감각
+  '많다 적다': 'More or less', '한눈에': 'At a glance', '크기 순서': 'Small to big',
   '곤충': 'Bugs', '과일': 'Fruits', '바다': 'The sea', '동물': 'Animals',
   '탈것': 'Vehicles', '간식': 'Snacks', '하늘': 'The sky',
 

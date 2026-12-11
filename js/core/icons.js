@@ -158,6 +158,14 @@ export const ACT_ICON = {
                 'a5 5 0 1 0-10 0h-9v-8a5 5 0 1 1 0-10z"/>'),
   count:    act('<circle cx="14" cy="31" r="7"/><circle cx="32" cy="31" r="7"/>' +
                 '<path d="M14 24v-7m18 7v-7m-18 0c2-2 4-2 6 0m10 0c2-2 4-2 6 0"/>'),
+  // 소리 놀이 — 말풍선 안 박자 셋 (말이 소리 덩어리로 나뉜다)
+  phon:     act('<path d="M8 8h32a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H22l-9 8v-8H8a4 4 0 0 1-4-4V12a4 4 0 0 1 4-4z"/>' +
+                '<circle cx="15" cy="21" r="3"/><circle cx="24" cy="21" r="3"/><circle cx="33" cy="21" r="3"/>'),
+  // 수 감각 — 적은 접시와 많은 접시
+  sense:    act('<path d="M4 34h16M28 34h16"/>' +
+                '<circle cx="12" cy="28" r="4"/>' +
+                '<circle cx="31" cy="28" r="3.5"/><circle cx="40" cy="28" r="3.5"/><circle cx="35.5" cy="20" r="3.5"/>' +
+                '<circle cx="31" cy="12" r="3.5"/><circle cx="40" cy="12" r="3.5"/>'),
   link:     act('<rect x="5" y="7" width="14" height="12" rx="3"/><rect x="5" y="29" width="14" height="12" rx="3"/>' +
                 '<rect x="31" y="7" width="12" height="12" rx="3"/><rect x="31" y="29" width="12" height="12" rx="3"/>' +
                 '<path d="M19 13l12 22M19 35l12-22"/>'),

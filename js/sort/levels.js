@@ -93,6 +93,35 @@ export const LEVELS = [
      pic('car', 'car'), pic('rocket', 'car'), pic('boat', 'car')])
 ];
 
+/* ── 하 난이도는 열 때마다 새로 낸다 ─────────────────────────
+   두 갈래 · 물건 6개(갈래마다 3개)는 그대로 두고, **무엇으로 나눌지만 남기고
+   나머지를 새로 뽑는다** — 색깔 문제면 두 색과 물건 모양을, 모양 문제면 두 모양과
+   물건 색을. 나누는 기준이 아닌 쪽은 제각각이어야 그 기준을 보고 나눈다.
+   안내말(ask)은 기준마다 하나라 그대로다 (음성 클립도 그대로). */
+export const isFresh = (level) => level.hard === 1;
+const COLORS = [RED, BLUE, YELLOW, GREEN];
+const SHAPES = ['circle', 'square', 'triangle'];
+function remix(level, rnd) {
+  const pick = (a, n) => {
+    const b = [...a];
+    for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; }
+    return b.slice(0, n);
+  };
+  const any = (a) => a[Math.floor(rnd() * a.length)];
+  if (level.by === 'color') {
+    const cs = pick(COLORS, 2), sh = any(SHAPES);
+    // 한 갈래 세 개는 모양을 다 다르게 — 모양으로 묶어 버리지 않게
+    const items = cs.flatMap(c => pick(SHAPES, 3).map(s => shape(s, c)));
+    return { ...level, bins: cs.map(c => shape(sh, c)), items };
+  }
+  if (level.by === 'sh') {
+    const ss = pick(SHAPES, 2), c = any(COLORS);
+    const items = ss.flatMap(s => pick(COLORS, 3).map(k => shape(s, k)));
+    return { ...level, bins: ss.map(s => shape(s, c)), items };
+  }
+  return level;
+}
+
 /** 물건이 어느 바구니로 가야 하는가 (바구니 번호) */
 export const binOf = (level, item) => {
   const f = CAT[level.by];
@@ -103,8 +132,10 @@ export const binOf = (level, item) => {
  * 문제를 편다 — 바구니 자리와 물건 자리를 정한다. 같은 씨앗이면 같은 판이다.
  * 물건은 격자 칸 하나씩 차지하고 칸 안에서만 흔들려서 서로 겹치지 않는다.
  */
-export function buildSort(level) {
-  const rnd = rng(level.seed);
+export function buildSort(level, seed = level.seed) {
+  const rnd = rng(seed);
+  // 하 난이도를 새 씨앗으로 열면 물건·견본부터 새로 뽑는다 (같은 씨앗이면 원래 문제 그대로)
+  if (isFresh(level) && seed !== level.seed) level = remix(level, rnd);
   const n = level.items.length;
   const cols = Math.min(5, Math.ceil(Math.sqrt(n * 1.6)));
   const rows = Math.ceil(n / cols);

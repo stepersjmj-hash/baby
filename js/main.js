@@ -15,6 +15,8 @@ import { initSpot } from './spot/index.js';
 import { initHidden } from './hidden/index.js';
 import { initMatch } from './match/index.js';
 import { initCount } from './count/index.js';
+import { initPhon } from './phon/index.js';
+import { initSense } from './sense/index.js';
 import { initLink } from './link/index.js';
 import { initStack } from './stack/index.js';
 import { initBond } from './bond/index.js';
@@ -66,10 +68,12 @@ const ACTIVITIES = [
   { id: 'names',    group: 'write',  name: '이름 쓰기',     desc: '우리 가족 이름', ready: true },
   { id: 'number',   group: 'write',  name: '숫자 쓰기',     desc: '1부터 100까지', ready: true },
   { id: 'english',  group: 'write',  name: '영어 쓰기',     desc: '대문자 소문자', ready: true },
+  { id: 'phon',     group: 'write',  name: '소리 놀이',     desc: '말소리를 콩콩', ready: true },
 
   { id: 'maze',     group: 'think',  name: '미로 찾기',     desc: '길을 그어 탈출', ready: true },
   { id: 'dots',     group: 'think',  name: '점 잇기',       desc: '이으면 그림이!', ready: true },
   { id: 'puzzle',   group: 'think',  name: '조각 퍼즐',     desc: '맞추면 그림 완성!', ready: true },
+  { id: 'sense',    group: 'think',  name: '수 감각',       desc: '어느 쪽이 많을까?', ready: true },
   { id: 'count',    group: 'think',  name: '세어보기',      desc: '몇 개일까?', ready: true },
   { id: 'link',     group: 'think',  name: '세어서 잇기',   desc: '세고 선으로 쭉', ready: true },
   { id: 'stack',    group: 'think',  name: '블록 쌓기',     desc: '다음 숫자는?', ready: true },
@@ -104,7 +108,7 @@ const SCREEN_OF = { coloring: 'coloring',
                     trace: 'trace', hangul: 'trace', english: 'trace',
                     names: 'trace',
                     number: 'trace', maze: 'trace', dots: 'trace', puzzle: 'puzzle',
-                    spot: 'spot', hidden: 'hidden', match: 'match', count: 'count', link: 'link', stack: 'stack', bond: 'bond', pattern: 'pattern', avatar: 'avatar', music: 'music', sort: 'sort' };
+                    spot: 'spot', hidden: 'hidden', match: 'match', count: 'count', phon: 'phon', sense: 'sense', link: 'link', stack: 'stack', bond: 'bond', pattern: 'pattern', avatar: 'avatar', music: 'music', sort: 'sort' };
 
 function show(name) {
   partyStop();                       // 날리던 색종이가 다음 화면까지 따라오지 않게
@@ -261,6 +265,8 @@ const ACTIVITY_APPS = {
   hidden: initHidden({ toast, goHome }),
   match: initMatch({ toast, goHome }),
   count: initCount({ toast, goHome }),
+  phon: initPhon({ toast, goHome }),
+  sense: initSense({ toast, goHome }),
   link: initLink({ toast, goHome }),
   stack: initStack({ toast, goHome }),
   bond: initBond({ toast, goHome }),

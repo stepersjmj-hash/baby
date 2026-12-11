@@ -6,9 +6,9 @@
    나기 쉬운 자리다 (다른 그림 찾기에서 실제로 겪었다). */
 (async () => {
   const q = '?t=' + Date.now();
-  const { LEVELS, buildSort, AREA, BIN } = await import('/js/sort/levels.js' + q);
+  const { LEVELS, buildSort, AREA, BIN, isFresh } = await import('/js/sort/levels.js' + q);
   const { createDrag } = await import('/js/core/dragdrop.js' + q);
-  const { BOX } = await import('/js/sort/index.js');       // 화면이 쓰는 상자를 그대로.
+  const { BOX, live } = await import('/js/sort/index.js');  // 화면이 쓰는 상자·지금 판을 그대로.
   // ★ 여기만 `?t=` 를 안 붙인다 — 앱이 이미 띄운 그 모듈을 그대로 써야 한다.
   //   새로 읽으면 audio.js 까지 다시 태어나 창 리스너가 한 벌 더 붙는다.
   const log = [];
@@ -29,10 +29,13 @@
   }
 
   // 2) 문제마다: 갈 곳이 있고, 바구니마다 물건이 있고, 물건이 겹치지 않고,
-  //    작업 영역 안에 있고, 전부 담으면 끝난다
+  //    작업 영역 안에 있고, 전부 담으면 끝난다.
+  //    화면은 하 난이도(와 같은 단계를 다시 열 때)를 새 씨앗으로 내므로 씨앗 50개씩 더 본다.
+  const SEEDS = Array.from({ length: 50 }, (_, k) => 1000 + k * 7919);
   for (const L of LEVELS) {
     const bad = [];
-    const b = buildSort(L);
+    for (const seed of [L.seed, ...SEEDS]) {
+    const b = buildSort(L, seed);
     const used = new Set();
     for (const it of b.items) {
       if (it.bin < 0) bad.push(`${it.id} 갈 곳 없음`);
@@ -59,9 +62,16 @@
       if (!r?.ok) bad.push(`${it.id} 안 담김`);
     }
     if (!d.solved) bad.push('미완');
+    // 하를 새로 내면: 견본끼리 다르고 바구니마다 세 개씩
+    if (isFresh(L)) {
+      if (new Set(b.bins.map(x => JSON.stringify([x.color, x.sh]))).size !== b.bins.length) bad.push('견본 같음');
+      if (b.bins.some(x => b.items.filter(it => it.bin === x.at).length !== 3)) bad.push('바구니별 개수');
+    }
+    }
+    if (isFresh(L) && new Set(SEEDS.map(sd => JSON.stringify(buildSort(L, sd).bins.map(x => [x.color, x.sh])))).size < 4)
+      bad.push('새로 내도 같은 견본');
 
     // 틀린 바구니에 놓으면 담기지 않는다 (그리고 몇 번이든 다시 된다)
-    const d2 = mkDrag(buildSort(L), L);
     const b2 = buildSort(L);
     const wrong = b2.items.find(it => b2.bins.some(x => x.at !== it.bin));
     if (wrong) {
@@ -72,7 +82,7 @@
       dd.pick(wrong.x, wrong.y);
       if (!dd.drop(b2.bins[wrong.bin].x, b2.bins[wrong.bin].y)?.ok) bad.push('다시 못 담음');
     }
-    log.push(`${HARD[L.hard]} ${L.name}: 물건 ${b.items.length}·바구니 ${b.bins.length}  ` +
+    log.push(`${HARD[L.hard]} ${L.name}: 물건 ${L.items.length}·바구니 ${L.bins.length} × 씨앗 51  ` +
              (bad.length ? 'FAIL → ' + [...new Set(bad)].slice(0, 3).join(' ') : 'OK'));
   }
 
@@ -110,7 +120,7 @@
 
     let res = '건너뜀(단계를 못 찾음)';
     if (L && same) {
-      const b = buildSort(L);
+      const b = live.board ?? buildSort(L);        // 하는 열 때마다 새로 내므로 화면이 편 판 그대로
       const it = b.items[0], bin = b.bins[it.bin];
       const r = paper.getBoundingClientRect();
       const toClient = (p) => ({ x: r.left + (p.x * S + OX) * (r.width / cv.width),

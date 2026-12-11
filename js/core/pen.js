@@ -138,3 +138,14 @@ export function rng(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+/** 배열 섞기 (씨앗 난수) */
+export function shuffle(a, rnd) {
+  const b = a.slice();
+  for (let i = b.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [b[i], b[j]] = [b[j], b[i]];
+  }
+  return b;
+}
+export const pick = (a, rnd) => a[Math.floor(rnd() * a.length)];

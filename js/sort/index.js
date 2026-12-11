@@ -26,7 +26,7 @@ function shade(hex, amt) {
   const f = (c) => Math.round(amt > 0 ? c + (255 - c) * amt : c * (1 + amt));
   return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
 }
-import { VIEW, AREA, BIN, LEVELS, buildSort } from './levels.js';
+import { VIEW, AREA, BIN, LEVELS, buildSort, isFresh } from './levels.js';
 import { party, partyStop } from '../core/party.js';
 
 const DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -39,6 +39,9 @@ export const BOX = {
   w: VIEW.w - 60,
   h: (BIN.y + BIN.h / 2 + 14) - (AREA.y - 60)
 };
+
+/** 지금 화면에 편 판 — 하 난이도는 열 때마다 새로 내므로 자가 점검이 씨앗으로 되짚을 수 없다 */
+export const live = { board: null };
 
 export function initSort({ toast, goHome }) {
   const $ = (id) => document.getElementById(id);
@@ -169,7 +172,7 @@ export function initSort({ toast, goHome }) {
     clearTimeout(advanceTimer);
     advanceTimer = setTimeout(() => {
       // 고른 단계의 **바로 다음**으로 간다 (이미 한 단계여도) — 3 을 다시 쓰면 4.
-      // 마지막이면 그 자리에서 새 문제로 (씨앗 난수라 배치가 바뀐다).
+      // 마지막이면 그 자리에서 새 문제로 (같은 단계를 다시 열면 새 씨앗이다).
       openLevel(Math.min(li + 1, LEVELS.length - 1));
     }, 1800);
   }
@@ -214,9 +217,13 @@ export function initSort({ toast, goHome }) {
   /* ── 단계 ─────────────────────────────────────────────── */
   function openLevel(i) {
     clearTimeout(advanceTimer);
+    const prev = board ? level : null;
     li = Math.max(0, Math.min(LEVELS.length - 1, i));
     level = LEVELS[li];
-    board = buildSort(level);
+    // 하 난이도는 열 때마다 물건·견본을 새로 뽑고, 같은 단계를 다시 열면 자리라도 새로
+    // (예전엔 늘 level.seed 라 "새 문제" 가 똑같은 판이었다)
+    const fresh = isFresh(level) || level === prev;
+    board = live.board = buildSort(level, fresh ? (Math.random() * 2 ** 31) | 0 : level.seed);
     drag = createDrag({
       left: board.items, right: board.bins, reuseRight: true, grab: 1.15,
       accepts: (it, bin) => it.bin === bin.at
