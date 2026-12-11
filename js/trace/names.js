@@ -467,7 +467,7 @@ export function loadPeople() {
     const v = JSON.parse(localStorage.getItem(LIST_KEY));
     if (Array.isArray(v)) return v.filter(p => p && nameOk(p.name));
   } catch { /* 깨진 값이면 처음처럼 */ }
-  // 예전 가족 이름으로 별을 땄거나 쓰던 기기만 (견본 '하이츄' 를 쓴 건 치지 않는다)
+  // 예전 가족 이름으로 별을 땄거나 쓰던 기기만 (견본 '하이쮸' 를 쓴 건 치지 않는다)
   let ids = [];
   try { ids = JSON.parse(localStorage.getItem('namesDone') || '[]'); } catch { /* 없음 */ }
   ids.push(localStorage.getItem('namesDone:at'));
@@ -492,7 +492,7 @@ export function nameEntry(p) {
            short: name.length > 2 ? name.slice(-2) : name, syllables };
 }
 /** 목록이 비었을 때 보여 줄 견본 — 저장하지 않는다 */
-export const SAMPLE = { name: '하이츄', ring: '#ff8a3d' };
+export const SAMPLE = { name: '하이쮸', ring: '#ff8a3d' };
 
 /** 지금 이름 쓰기에 나올 단계들 (목록이 비면 견본 하나) */
 export function peopleEntries() {
