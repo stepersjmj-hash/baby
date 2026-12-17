@@ -60,38 +60,38 @@ const GROUPS = [
 ];
 
 const ACTIVITIES = [
-  { id: 'coloring', group: 'create', name: '색칠하기',      desc: '펜으로 자유롭게', ready: true },
-  { id: 'avatar',   group: 'create', name: '아바타',        desc: '내 얼굴 꾸미기', ready: true },
+  { id: 'coloring', group: 'create', name: '색칠하기', ready: true },
+  { id: 'avatar',   group: 'create', name: '아바타', ready: true },
 
-  { id: 'trace',    group: 'write',  name: '따라 그리기',   desc: '점선 따라 쓱쓱', ready: true },
-  { id: 'hangul',   group: 'write',  name: '한글 쓰기',     desc: 'ㄱ ㄴ ㄷ 획순', ready: true },
-  { id: 'names',    group: 'write',  name: '이름 쓰기',     desc: '우리 가족 이름', ready: true },
-  { id: 'number',   group: 'write',  name: '숫자 쓰기',     desc: '1부터 100까지', ready: true },
-  { id: 'english',  group: 'write',  name: '영어 쓰기',     desc: '대문자 소문자', ready: true },
-  { id: 'phon',     group: 'write',  name: '소리 놀이',     desc: '말소리를 콩콩', ready: true },
+  { id: 'trace',    group: 'write',  name: '따라 그리기', ready: true },
+  { id: 'hangul',   group: 'write',  name: '한글 쓰기', ready: true },
+  { id: 'names',    group: 'write',  name: '이름 쓰기', ready: true },
+  { id: 'number',   group: 'write',  name: '숫자 쓰기', ready: true },
+  { id: 'english',  group: 'write',  name: '영어 쓰기', ready: true },
+  { id: 'phon',     group: 'write',  name: '소리 놀이', ready: true },
 
-  { id: 'maze',     group: 'think',  name: '미로 찾기',     desc: '길을 그어 탈출', ready: true },
-  { id: 'dots',     group: 'think',  name: '점 잇기',       desc: '이으면 그림이!', ready: true },
-  { id: 'puzzle',   group: 'think',  name: '조각 퍼즐',     desc: '맞추면 그림 완성!', ready: true },
-  { id: 'sense',    group: 'think',  name: '수 감각',       desc: '어느 쪽이 많을까?', ready: true },
-  { id: 'count',    group: 'think',  name: '세어보기',      desc: '몇 개일까?', ready: true },
-  { id: 'link',     group: 'think',  name: '세어서 잇기',   desc: '세고 선으로 쭉', ready: true },
-  { id: 'stack',    group: 'think',  name: '블록 쌓기',     desc: '다음 숫자는?', ready: true },
-  { id: 'bond',     group: 'think',  name: '모으기 가르기', desc: '둘로 나누고 합치기', ready: true },
-  { id: 'pattern',  group: 'think',  name: '규칙 찾기',     desc: '다음은 무엇일까?', ready: true },
-  { id: 'spot',     group: 'think',  name: '다른 그림 찾기', desc: '눈썰미 대결', ready: true },
-  { id: 'hidden',   group: 'think',  name: '숨은그림찾기', desc: '꼭꼭 숨었네', ready: true },
-  { id: 'match',    group: 'think',  name: '같은 색 칠하기', desc: '똑같이 칠해요', ready: true },
+  { id: 'maze',     group: 'think',  name: '미로 찾기', ready: true },
+  { id: 'dots',     group: 'think',  name: '점 잇기', ready: true },
+  { id: 'puzzle',   group: 'think',  name: '조각 퍼즐', ready: true },
+  { id: 'sense',    group: 'think',  name: '수 감각', ready: true },
+  { id: 'count',    group: 'think',  name: '세어보기', ready: true },
+  { id: 'link',     group: 'think',  name: '세어서 잇기', ready: true },
+  { id: 'stack',    group: 'think',  name: '블록 쌓기', ready: true },
+  { id: 'bond',     group: 'think',  name: '모으기 가르기', ready: true },
+  { id: 'pattern',  group: 'think',  name: '규칙 찾기', ready: true },
+  { id: 'spot',     group: 'think',  name: '다른 그림 찾기', ready: true },
+  { id: 'hidden',   group: 'think',  name: '숨은그림찾기', ready: true },
+  { id: 'match',    group: 'think',  name: '같은 색 칠하기', ready: true },
 
-  { id: 'sort',     group: 'think',  name: '모양 분류',     desc: '끌어다 담기', ready: true },
+  { id: 'sort',     group: 'think',  name: '모양 분류', ready: true },
 
   /* 숨김 — 설정에서 켜야 홈에 나온다. 그리기 앱에 영상이 늘 보이면
      아이가 그것만 찾는다. 부모가 열어 주는 자리다.
      영상 보기는 화면이 없고 **하이츄 플레이어(따로 만든 앱)로 가는 링크**다
      (`link`). 예전의 NAS 영상 화면은 git 히스토리(7df98f8)에 있다. */
-  { id: 'video',    group: 'create', name: '영상 보기',     desc: '하이츄 플레이어', ready: true,
+  { id: 'video',    group: 'create', name: '영상 보기', ready: true,
     hidden: true, link: 'https://stepersjmj-hash.github.io/kids/' },
-  { id: 'music',    group: 'create', name: '노래 듣기',     desc: '같이 불러요', ready: true,
+  { id: 'music',    group: 'create', name: '노래 듣기', ready: true,
     hidden: true }
 ];
 
@@ -162,7 +162,6 @@ function buildHome() {
       card.innerHTML = `
         <span class="tile" style="background:${g.tint}">${(ACT_ICON[a.id] || ACT_ICON.sort)(g.stroke)}</span>
         <span class="name">${a.name}</span>
-        <span class="desc">${a.desc}</span>
         ${a.ready ? '' : '<span class="badge">곧 나와요</span>'}
         <i class="bar" style="background:${g.dot}"></i>`;
       card.addEventListener('click', () => {
