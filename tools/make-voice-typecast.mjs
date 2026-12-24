@@ -4,6 +4,7 @@
    앱이 읽는 문구(voice-phrases.mjs)를 Typecast TTS 로 만들어
    assets/voice/<문구>.m4a + manifest.json 으로 넣는다.
    필요한 것: 환경 변수 TYPECAST_API_KEY · PATH 의 ffmpeg.
+   키는 중앙 저장소(keys)에 있다 — 아래 명령 앞에 `mjkey run --` 를 붙여 실행한다.
 
      node tools/make-voice-typecast.mjs --dry       # 문구·글자 수(크레딧)만 본다
      node tools/make-voice-typecast.mjs --voices    # 목소리 목록 (--gender female --age child …)
@@ -93,7 +94,7 @@ const chars = list => list.reduce((n, j) => n + [...j.send].length, 0);
 
 function key() {
   const k = (process.env.TYPECAST_API_KEY ?? '').trim();   // 공백·줄바꿈이 섞이면 403 이다
-  if (!k) { console.error('환경 변수 TYPECAST_API_KEY 가 없습니다. (키는 저장소에 넣지 말 것)'); process.exit(1); }
+  if (!k) { console.error('환경 변수 TYPECAST_API_KEY 가 없습니다. `mjkey run -- node tools/make-voice-typecast.mjs …` 로 실행하세요. (키는 저장소에 넣지 말 것)'); process.exit(1); }
   return k;
 }
 async function call(path, init = {}) {

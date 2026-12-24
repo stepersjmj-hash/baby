@@ -1339,6 +1339,8 @@ iOS TTS 의 터치 제약을 받지 않고, 음소거(master)도 그대로 탄�
   목소리는 파일 맨 위 `VOICE` 의 "효은" 하나가 한국어·영어를 다 읽는다):
   윈도우에서도 팩 전체를 만든다. 필요한 것은 환경 변수 `TYPECAST_API_KEY`
   (콘솔 https://studio.typecast.ai/developers/api — **키는 저장소에 넣지 않는다**)와 PATH 의 ffmpeg.
+  **키는 중앙 저장소 `keys` 에 있다 (2026-12-24 — 사용자 환경 변수는 지웠다).** 아래 명령은 모두
+  `mjkey run -- node tools/make-voice-typecast.mjs …` 로 실행한다 (루트의 `.mjkey` 가 키 이름을 적어 둔다).
   - 순서: `--dry`(문구·크레딧) → `--voices`(목소리 목록 · 미리 듣기 주소) →
     `--sample --voice-ko <id> --voice-en <id>`(몇 문구만, `assets/voice` 는 안 건드림) →
     파일 맨 위 `VOICE` 에 고른 id 를 적고 인자 없이 실행.

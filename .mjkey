@@ -1,0 +1,3 @@
+# 이 프로젝트가 쓰는 API 키 이름 (값은 중앙 저장소 keys 에 암호화되어 있음)
+# 실행: mjkey run -- node tools/make-voice-typecast.mjs
+TYPECAST_API_KEY

@@ -189,10 +189,12 @@ node tools/make-music.mjs
 문구를 추가·수정한 뒤에는 (윈도우·맥 어디서나, ffmpeg 필요):
 
 ```bash
-node tools/make-voice-typecast.mjs
+mjkey run -- node tools/make-voice-typecast.mjs
 ```
 
-아직 안 받은 문구만 받아서 넣어 준다. 환경 변수 `TYPECAST_API_KEY` 에 API 키가 있어야 한다
+아직 안 받은 문구만 받아서 넣어 준다. API 키는 중앙 저장소(keys)에 있고 `mjkey run` 이
+`.mjkey` 에 적힌 `TYPECAST_API_KEY` 를 넣어 준다. mjkey 가 없는 PC 에서는 환경 변수
+`TYPECAST_API_KEY` 를 직접 두고 `node tools/make-voice-typecast.mjs` 로 실행한다
 ([API 콘솔](https://studio.typecast.ai/developers/api)에서 발급 — 키는 저장소에 넣지 않는다).
 이상하게 읽힌 문구는 `--redo 기역,en-Red` 처럼 파일 이름으로 다시 받고, 목소리를 바꾸려면
 `--voices` 로 찾아 `--sample` 로 들어 본 뒤 파일 맨 위 `VOICE` 를 고친다.
