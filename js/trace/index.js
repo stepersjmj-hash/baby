@@ -178,6 +178,20 @@ export function initPractice({ toast, goHome }) {
   let inkOk = 0;           // 이번 자국에서 마지막으로 길 위였던 점 번호
   let xmark = null;        // 잘못 간 자리에 찍는 ✗ {x, y, t}
 
+  /* ── 기억해서 쓰기 (설정의 recall) ─────────────────────
+     길이 늘 또렷하면 아이는 글자를 떠올리지 않고 길만 덧칠한다. 켜 두면 글자를
+     쓰는 코스(jamo — 한글·숫자·영어·이름)에서 **판을 열 때마다 무작위로** 길을
+     보일 듯 말 듯 흐리게 한다 (이름 쓰기는 음절마다 따로 뽑는다).
+     · 길 레이어(t-guide)를 통째로 CSS opacity 로 흐린다. 캔버스 안에서 획마다
+       globalAlpha 로 칠하면 획이 만나는 자리(ㅂ·ㅏ 의 이음매)만 겹쳐 진해져서
+       그 점들이 오히려 글자 모양을 알려 준다. jamo 코스의 이 레이어에는 길뿐이다.
+     · 판정·번호·출발 연필·도착 별·진행 채움은 그대로다 — 어디서 시작하는지는
+       알려 주고, 모양만 떠올리게 한다. 틀렸다는 표시도 없다.
+     · 다시(↺)는 새로 뽑지 않는다 — 또렷한 판이 나올 때까지 누르는 놀이가 된다. */
+  const FAINT_P = 0.5, FAINT_A = 0.22;
+  let recall = false, faint = false;
+  const paintFaint = () => { cGuide.style.opacity = faint ? FAINT_A : ''; };
+
   /* ── 레이아웃 ─────────────────────────────────────────── */
 
   /* 코스마다 실제로 쓰는 자리가 다르다 — 미로는 판 전체를, 이름 쓰기는
@@ -707,8 +721,10 @@ export function initPractice({ toast, goHome }) {
     drawing = false;
     vox?.stop(); vox = null;
     inkKept = []; inkNow = []; inkOk = 0; xmark = null;
+    faint = recall && Math.random() < FAINT_P;           // 기억해서 쓰기 — 이 판은 흐리게?
+    paintFaint();
     dotsHit = 0; dotStarted = false;
-    dotAt = (level.dots || []).map(([x, y]) => {          // 점 → 경로 인덱스
+    dotAt =(level.dots || []).map(([x, y]) => {          // 점 → 경로 인덱스
       const p = level.paths[0];
       let best = 0, bd = Infinity;
       for (let j = 0; j < p.length; j++) {
@@ -1181,6 +1197,8 @@ const faceHtml = (L, cls) =>
       strict = !!course.magnetKey && !optOn(course.magnetKey);
       magBtn.hidden = !course.magnetKey;
       paintMagnet();
+      // 기억해서 쓰기도 설정(홈)에서만 바뀐다. 글자를 쓰는 코스에만 먹인다.
+      recall = !!course.jamo && optOn('recall');
       $('btn-trace-opts').hidden = !course.photos;   // ⚙ 는 이름 쓰기에만
       optSheet.hidden = true;
       // 열 때마다 새로 만드는 코스(미로)는 여기서 다시 굽는다
