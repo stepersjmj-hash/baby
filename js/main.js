@@ -59,31 +59,46 @@ const GROUPS = [
   { id: 'soon',   title: '곧 나와요', dot: '#c9b88f', tint: '#f6efe2', stroke: '#a08b5f' }
 ];
 
+/* ── 나이 분류 (설정 → 홈에 나올 놀이) ────────────────────
+   놀이마다 `age` = **가장 쉬운 단계를 혼자 해낼 만한 나이**(만 나이). 설정 시트가
+   이 나이로 놀이를 세 구획으로 나눠 보여 주고, 구획마다 한꺼번에 켜고 끈다.
+   홈의 갈래(창작·쓰기 준비·생각 놀이)는 그대로다 — 나이는 부모가 고를 때만 쓴다.
+     3세  손으로 긋고 · 콕 짚고 · 끌어다 놓기. 글자·숫자를 몰라도 된다
+          (세어보기·수 감각은 앱이 소리로 세어 주고 수는 5 안쪽이다)
+     4세  숫자 1~10 을 읽고 순서를 안다 · 눈으로 견주어 찾는다 · AB 규칙 · 음절
+     5세  획순대로 글자를 쓴다 · 수를 가르고 모은다
+   age 가 없거나 여기 없는 나이면 마지막 구획으로 간다 (설정에서 빠지지 않게). */
+const AGES = [
+  { age: 3, title: '3세', hint: '긋기 · 콕 짚기 · 끌어다 놓기' },
+  { age: 4, title: '4세', hint: '숫자 1~10 · 찾기 · 규칙 · 소리' },
+  { age: 5, title: '5세', hint: '글자 쓰기 · 수 가르기' }
+];
+
 const ACTIVITIES = [
-  { id: 'coloring', group: 'create', name: '색칠하기', ready: true },
-  { id: 'avatar',   group: 'create', name: '아바타', ready: true },
+  { id: 'coloring', group: 'create', name: '색칠하기', age: 3, ready: true },
+  { id: 'avatar',   group: 'create', name: '아바타', age: 3, ready: true },
 
-  { id: 'trace',    group: 'write',  name: '따라 그리기', ready: true },
-  { id: 'hangul',   group: 'write',  name: '한글 쓰기', ready: true },
-  { id: 'names',    group: 'write',  name: '이름 쓰기', ready: true },
-  { id: 'number',   group: 'write',  name: '숫자 쓰기', ready: true },
-  { id: 'english',  group: 'write',  name: '영어 쓰기', ready: true },
-  { id: 'phon',     group: 'write',  name: '소리 놀이', ready: true },
+  { id: 'trace',    group: 'write',  name: '따라 그리기', age: 3, ready: true },
+  { id: 'hangul',   group: 'write',  name: '한글 쓰기', age: 5, ready: true },
+  { id: 'names',    group: 'write',  name: '이름 쓰기', age: 5, ready: true },
+  { id: 'number',   group: 'write',  name: '숫자 쓰기', age: 5, ready: true },
+  { id: 'english',  group: 'write',  name: '영어 쓰기', age: 5, ready: true },
+  { id: 'phon',     group: 'write',  name: '소리 놀이', age: 4, ready: true },
 
-  { id: 'maze',     group: 'think',  name: '미로 찾기', ready: true },
-  { id: 'dots',     group: 'think',  name: '점 잇기', ready: true },
-  { id: 'puzzle',   group: 'think',  name: '조각 퍼즐', ready: true },
-  { id: 'sense',    group: 'think',  name: '수 감각', ready: true },
-  { id: 'count',    group: 'think',  name: '세어보기', ready: true },
-  { id: 'link',     group: 'think',  name: '세어서 잇기', ready: true },
-  { id: 'stack',    group: 'think',  name: '블록 쌓기', ready: true },
-  { id: 'bond',     group: 'think',  name: '모으기 가르기', ready: true },
-  { id: 'pattern',  group: 'think',  name: '규칙 찾기', ready: true },
-  { id: 'spot',     group: 'think',  name: '다른 그림 찾기', ready: true },
-  { id: 'hidden',   group: 'think',  name: '숨은그림찾기', ready: true },
-  { id: 'match',    group: 'think',  name: '같은 색 칠하기', ready: true },
+  { id: 'maze',     group: 'think',  name: '미로 찾기', age: 4, ready: true },
+  { id: 'dots',     group: 'think',  name: '점 잇기', age: 4, ready: true },
+  { id: 'puzzle',   group: 'think',  name: '조각 퍼즐', age: 3, ready: true },
+  { id: 'sense',    group: 'think',  name: '수 감각', age: 3, ready: true },
+  { id: 'count',    group: 'think',  name: '세어보기', age: 3, ready: true },
+  { id: 'link',     group: 'think',  name: '세어서 잇기', age: 4, ready: true },
+  { id: 'stack',    group: 'think',  name: '블록 쌓기', age: 4, ready: true },
+  { id: 'bond',     group: 'think',  name: '모으기 가르기', age: 5, ready: true },
+  { id: 'pattern',  group: 'think',  name: '규칙 찾기', age: 4, ready: true },
+  { id: 'spot',     group: 'think',  name: '다른 그림 찾기', age: 4, ready: true },
+  { id: 'hidden',   group: 'think',  name: '숨은그림찾기', age: 4, ready: true },
+  { id: 'match',    group: 'think',  name: '같은 색 칠하기', age: 4, ready: true },
 
-  { id: 'sort',     group: 'think',  name: '모양 분류', ready: true },
+  { id: 'sort',     group: 'think',  name: '모양 분류', age: 3, ready: true },
 
   /* 숨김 — 설정에서 켜야 홈에 나온다. 그리기 앱에 영상이 늘 보이면
      아이가 그것만 찾는다. 부모가 열어 주는 자리다.
@@ -367,38 +382,78 @@ for (const id of OPT_IDS) paintOpt(id);
    전부 꺼도 된다 — "전체 끄고 몇 개만 고르기" 가 이 화면의 흔한 쓰임새다.
    그 사이 홈이 비면 홈이 "설정에서 놀이를 켜 주세요" 라고 알린다. */
 const PICKABLE = ACTIVITIES.filter(a => !a.hidden && a.ready);
+/* 나이 구획(AGES) — 구획마다 제목 줄(나이 · 한 줄 설명 · 그 나이 스위치) + 칩 격자.
+   나이 스위치도 전체 선택과 같은 규칙이다: 그 구획이 다 켜져 있을 때만 켜짐,
+   누르면 다 켜져 있으면 다 끄고 아니면 다 켠다. 세 살이면 4세·5세를 끄면 된다. */
+const LAST_AGE = AGES[AGES.length - 1].age;
+const ageOf = (a) => AGES.some(G => G.age === a.age) ? a.age : LAST_AGE;
+const inAge = (age) => PICKABLE.filter(a => ageOf(a) === age);
+const ageAllOn = (age) => inAge(age).every(a => actOn(a.id));
 function buildActPick() {
   const wrap = $('act-pick');
   wrap.innerHTML = '';
-  for (const a of PICKABLE) {
-    const g = GROUPS.find(x => x.id === a.group);
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'act-chip' + (actOn(a.id) ? ' is-on' : '');
-    b.setAttribute('aria-pressed', String(actOn(a.id)));
-    b.innerHTML = `<span class="tile" style="background:${g.tint}">${(ACT_ICON[a.id] || ACT_ICON.sort)(g.stroke)}</span>` +
-                  `<span class="nm">${a.name}</span>`;
-    b.addEventListener('click', () => {
-      const on = !actOn(a.id);
-      setActOn(a.id, on);
-      b.classList.toggle('is-on', on);
-      b.setAttribute('aria-pressed', String(on));
-      toast(on ? `${a.name} — 홈에 나와요` : `${a.name} — 홈에서 숨겼어요`);
+  for (const G of AGES) {
+    const items = inAge(G.age);
+    if (!items.length) continue;
+
+    const head = document.createElement('div');
+    head.className = 'act-age';
+    head.innerHTML = `<span class="nm">${G.title}</span><span class="desc">${G.hint}</span>`;
+    const sw = document.createElement('button');
+    sw.type = 'button';
+    sw.className = 'panel-mini';
+    sw.dataset.age = G.age;
+    sw.setAttribute('aria-label', `${G.title} 놀이 모두 켜기`);
+    sw.innerHTML = '<span class="switch" aria-hidden="true"><i></i></span>';
+    sw.addEventListener('click', () => {
+      const on = !ageAllOn(G.age);
+      for (const a of items) setActOn(a.id, on);
       sfx.tap();
+      toast(on ? `${G.title} 놀이를 켰어요` : `${G.title} 놀이를 껐어요`);
+      buildActPick();
       buildHome();
-      paintActAll();
     });
-    wrap.appendChild(b);
+    head.appendChild(sw);
+
+    const grid = document.createElement('div');
+    grid.className = 'act-pick';
+    for (const a of items) {
+      const g = GROUPS.find(x => x.id === a.group);
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'act-chip' + (actOn(a.id) ? ' is-on' : '');
+      b.setAttribute('aria-pressed', String(actOn(a.id)));
+      b.innerHTML = `<span class="tile" style="background:${g.tint}">${(ACT_ICON[a.id] || ACT_ICON.sort)(g.stroke)}</span>` +
+                    `<span class="nm">${a.name}</span>`;
+      b.addEventListener('click', () => {
+        const on = !actOn(a.id);
+        setActOn(a.id, on);
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-pressed', String(on));
+        toast(on ? `${a.name} — 홈에 나와요` : `${a.name} — 홈에서 숨겼어요`);
+        sfx.tap();
+        buildHome();
+        paintActAll();
+      });
+      grid.appendChild(b);
+    }
+    wrap.append(head, grid);
   }
   paintActAll();
 }
 /* 전체 선택 — 켜고 끄는 스위치. 다 켜져 있을 때만 켜짐으로 보이고,
-   누르면 다 켜져 있으면 다 끄고, 하나라도 꺼져 있으면 다 켠다. */
+   누르면 다 켜져 있으면 다 끄고, 하나라도 꺼져 있으면 다 켠다.
+   나이 스위치들도 여기서 같이 칠한다 (칩 하나를 눌러도 제 구획 스위치가 따라 바뀐다). */
 const allActOn = () => PICKABLE.every(a => actOn(a.id));
 function paintActAll() {
   const b = $('btn-act-all');
   b.classList.toggle('is-on', allActOn());
   b.setAttribute('aria-pressed', String(allActOn()));
+  for (const sw of $('act-pick').querySelectorAll('[data-age]')) {
+    const on = ageAllOn(Number(sw.dataset.age));
+    sw.classList.toggle('is-on', on);
+    sw.setAttribute('aria-pressed', String(on));
+  }
 }
 $('btn-act-all').addEventListener('click', () => {
   const on = !allActOn();

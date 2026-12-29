@@ -44,7 +44,7 @@
   font-weight:400;font-style:normal;font-display:swap;
 }
 .home-head h1,.card .name,.group-name,.panel-head h2,.sheet-inner h2,.lvl-name,
-.toast,.home-btn.is-pill,.rbtn.wide,.pick h2,.pick-chip,.pick-add,.pick-make,.pick-copied,.pick-card .nm,.pick-mcard .nm,.hand-card .nm,.opt-card .nm,.act-chip .nm,.say-btn .nm,.say-what,
+.toast,.home-btn.is-pill,.rbtn.wide,.pick h2,.pick-chip,.pick-add,.pick-make,.pick-copied,.pick-card .nm,.pick-mcard .nm,.hand-card .nm,.opt-card .nm,.act-chip .nm,.act-age .nm,.say-btn .nm,.say-what,
 .video-empty,.av-pill,.av-save,.face-txt,.np-tile,
 .qz-word,.qz-ask,.ph-beat,.ph-badge,.ph-slot,.ph-tile,.sn-n,.sn-card,.sn-cover{
   font-family:"Jua",var(--font);
@@ -920,6 +920,12 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   margin:40px 32px;padding:28px;border-radius:24px;background:#f6efe2;
   text-align:center;font-size:17px;font-weight:700;opacity:.7;
 }
+/* 나이 구획 줄 — "3세 · 한 줄 설명 · (그 나이 스위치)". 그 아래에 그 나이 칩 격자 */
+.act-age{display:flex;align-items:center;gap:10px;margin:18px 0 8px}
+.act-age:first-child{margin-top:0}
+.act-age .nm{font-size:20px;flex-shrink:0}
+.act-age .desc{flex:1;min-width:0;font-size:13px;font-weight:700;opacity:.55}
+.act-age .panel-mini{padding:0 8px;flex-shrink:0}
 .act-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
 .act-chip{
   display:flex;flex-direction:column;align-items:center;gap:6px;

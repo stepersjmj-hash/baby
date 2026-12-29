@@ -56,6 +56,8 @@ const SHOTS = [
   ['home-tall', T, [], 300],
   ['home-media', W, [], 300, MEDIA],
   ['settings', W, [click('#btn-settings')], 500],
+  /* 나이 구획 — 패널만 굴린다 (scrollIntoView 는 바깥 화면까지 밀어 캡처가 깨진다) */
+  ['settings-ages', W, [click('#btn-settings'), `(() => { const p = document.querySelector('#sheet-settings .panel'), r = document.querySelector('#act-pick').previousElementSibling; p.scrollTop += r.getBoundingClientRect().top - p.getBoundingClientRect().top - 24; })()`], 500],
   ['settings-2', W, [click('#btn-settings'), `document.querySelector('#sheet-settings .panel').scrollTop = 99999`], 500],
   ['gallery', W, [click('#btn-gallery')], 600],
   ['coloring', W, [card('색칠하기')], 1800],
