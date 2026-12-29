@@ -33,7 +33,7 @@
 | 글자 길 (한글 · 숫자 · 영어 · 이름 공통) | `글자가이드 4b 자음모음.md` | `디자인 시안.dc.html` | `hangul` |
 | 이름 쓰기 | `이름쓰기 3c 가이드.md` | `디자인 시안.dc.html` 3c | `names` |
 | 이름 쓰기 ⚙ 시트 · 사진 맞추기 | `이름쓰기 설정·사진 맞추기 가이드.md` (구현 기준) | — | `names-sheet` |
-| 소리 놀이 | `소리 놀이 가이드.md` (구현 기준) | — | `phon` · `phon-tall` |
+| 소리 놀이 | `소리 놀이 가이드.md` (구현 기준) | — | `phon` · `phon-tall` · `phon-hear` · `phon-hear-tall` · `phon-split` · `phon-split-tall` |
 
 ### 생각 놀이
 | 기능 | 가이드 | 시안 | 캡처 |

@@ -2,11 +2,16 @@
    phon/levels.js — 소리 놀이 문제 (음운 인식)
    ------------------------------------------------------------
    읽기의 바탕은 "말이 소리 덩어리로 나뉜다"를 아는 것(음운 인식)이다.
-   한글 쓰기가 획과 자모 이름에서 끝나는 자리를 잇는다. 두 갈래:
+   한글 쓰기가 획과 자모 이름에서 끝나는 자리를 잇는다. 네 갈래
+   (쉬운 것부터 — 낱말 듣기 → 나누기 → 나눈 것 잇기 → 첫소리):
 
+     듣고 찾기(hear) 낱말을 듣고 그 그림을 고른다 (그림은 안 보여 준다 — 귀로만).
+                  상은 소리가 닮은 그림(사과 · 사자 · 사탕)이 섞인다.
      박수(clap)   그림 낱말을 듣고 음절 수만큼 북을 두드린다.
                   두드릴 때마다 그 음절을 읽고(음절 은행 클립), 동그라미에
                   그 글자가 적힌다 — 소리 하나 = 두드림 하나 = 글자 하나.
+     소리 조각(split) 낱말이 통째로 보였다가 음절 조각으로 흩어진다. 조각을 누르면 그
+                  소리를 들려주고, 차례대로 누르면 빈칸에 들어가 다시 한 낱말이 된다.
      첫소리(first) 위 그림과 같은 소리로 시작하는 그림을 고른다.
                   하·중은 첫 음절이 같다(사과 → 사자), 상은 첫 자음만 같다
                   (사과 → 선물 — ㅅ).
@@ -50,16 +55,19 @@ const FAMILY = { ㄲ: 'ㄱ', ㅋ: 'ㄱ', ㄸ: 'ㄷ', ㅌ: 'ㄷ', ㅃ: 'ㅂ', ㅍ
 export const famOf = (word) => { const c = choOf(word); return FAMILY[c] || c; };
 
 export const ASK = {
+  hear: '잘 듣고 그림을 찾아 보자',
   clap: '소리만큼 콩콩 두드려 보자',
+  split: '소리 조각을 차례로 눌러 보자',
   first: '첫소리가 같은 걸 찾아 보자'
 };
 
-/* 단계 — 박수와 첫소리가 번갈아 (하 → 상) */
+/* 단계 — 난이도 띠마다 네 갈래가 차례로 (하 → 상).
+   id 는 다시 쓰지 않는다 (별이 id 에 붙는다 — pc·pf 는 예전 그대로). */
 const L = (id, name, hard, mode) => ({ id, name, hard, mode, ask: ASK[mode] });
 export const LEVELS = [
-  L('pc1', '박수', 1, 'clap'),  L('pf1', '첫소리', 1, 'first'),
-  L('pc2', '박수', 2, 'clap'),  L('pf2', '첫소리', 2, 'first'),
-  L('pc3', '박수', 3, 'clap'),  L('pf3', '첫소리', 3, 'first')
+  L('ph1', '듣고 찾기', 1, 'hear'), L('pc1', '박수', 1, 'clap'), L('ps1', '소리 조각', 1, 'split'), L('pf1', '첫소리', 1, 'first'),
+  L('ph2', '듣고 찾기', 2, 'hear'), L('pc2', '박수', 2, 'clap'), L('ps2', '소리 조각', 2, 'split'), L('pf2', '첫소리', 2, 'first'),
+  L('ph3', '듣고 찾기', 3, 'hear'), L('pc3', '박수', 3, 'clap'), L('ps3', '소리 조각', 3, 'split'), L('pf3', '첫소리', 3, 'first')
 ];
 
 export const ROUNDS = 4;
@@ -77,6 +85,25 @@ export const CLAP = {
   3: { min: 2, max: 4, ghost: false, speak: false }
 };
 export const FIRST = { 1: { n: 2, by: 'syl' }, 2: { n: 3, by: 'syl' }, 3: { n: 3, by: 'cho' } };
+/* 듣고 찾기 — 하: 그림 2 · 첫소리부터 다른 그림 / 중: 그림 3 / 상: 그림 4 · 그중 한둘은 소리가 닮았다
+                (첫 음절이 같거나 — 사과·사자 — 첫 자음 집안이 같다 — 버스·비행기)
+   소리 조각 — 하: 두 음절 · 빈칸에 글자가 흐리게 보인다(모양 맞추기) / 중: 2~3음절 · 빈칸은 비어 있다
+                상: 3~4음절 · 낱말에 없는 조각이 하나 섞인다
+                하·중은 낱말이 흩어질 때 조각마다 제 소리를 들려준다(speak — "사 · 과"),
+                상은 소리 없이 흩어진다 (박수 상처럼 스스로 나눠 들어야 한다) */
+export const HEAR = { 1: { n: 2, near: 0 }, 2: { n: 3, near: 0 }, 3: { n: 4, near: 2 } };
+export const SPLIT = {
+  1: { min: 2, max: 2, ghost: true, extra: 0, speak: true },
+  2: { min: 2, max: 3, ghost: false, extra: 0, speak: true },
+  3: { min: 3, max: 4, ghost: false, extra: 1, speak: false }
+};
+
+/* 그림만 봐서는 가르기 어려운 것들 — 듣고 찾기에서 한 판에 같이 내지 않는다
+   ("꽃" 을 듣고 튤립을 짚으면 틀린 게 아니다) */
+const ALIKE = [['bird', 'chick', 'duck'], ['flower', 'tulip', 'sunflower'], ['cake', 'cupcake'],
+               ['car', 'taxi', 'bus'], ['mouse', 'chipmunk'], ['sun', 'sunflower'], ['tree', 'leaf'],
+               ['bear', 'panda']];
+export const alike = (a, b) => a !== b && ALIKE.some(g => g.includes(a.key) && g.includes(b.key));
 
 function buildClap(level, rnd) {
   const P = CLAP[level.hard];
@@ -116,8 +143,60 @@ function buildFirst(level, rnd) {
   return out;
 }
 
+function buildHear(level, rnd) {
+  const P = HEAR[level.hard];
+  const out = [], used = new Set();
+  for (const target of shuffle(WORDS, rnd)) {
+    if (out.length === ROUNDS) break;
+    if (used.has(target.key)) continue;
+    const free = (w) => w !== target && !used.has(w.key) && !alike(w, target);
+    const picked = [];
+    const take = (list, n) => {                         // 서로 닮은 그림은 건너뛰며 n 개까지
+      for (const w of list) {
+        if (picked.length >= n) break;
+        if (!picked.some(x => alike(x, w))) picked.push(w);
+      }
+    };
+    if (P.near) {
+      // 소리가 닮은 그림 — 첫 음절이 같은 것 먼저, 다음이 첫 자음 집안이 같은 것 (ㅇ 은 소리가 없어 뺀다)
+      const fam = famOf(target.word);
+      const same = shuffle(WORDS.filter(w => free(w) && w.word[0] === target.word[0]), rnd);
+      const kin = fam === 'ㅇ' ? [] :
+        shuffle(WORDS.filter(w => free(w) && w.word[0] !== target.word[0] && famOf(w.word) === fam), rnd);
+      take([...same, ...kin], P.near);
+      if (!picked.length) continue;                     // 닮은 짝이 없는 낱말은 상의 문제가 못 된다
+    }
+    take(shuffle(WORDS.filter(w => free(w) && famOf(w.word) !== famOf(target.word)), rnd), P.n - 1);
+    if (picked.length < P.n - 1) continue;
+    const choices = shuffle([target, ...picked], rnd);
+    for (const w of choices) used.add(w.key);
+    out.push({ mode: 'hear', target, choices, answer: choices.indexOf(target) });
+  }
+  return out;
+}
+
+/** 조각으로 쓸 음절 전부 (두 음절 넘는 낱말에서) — 상의 "낱말에 없는 조각" 거리 */
+const ALL_SYL = [...new Set(WORDS.filter(w => w.syl.length > 1).flatMap(w => w.syl))];
+
+function buildSplit(level, rnd) {
+  const P = SPLIT[level.hard];
+  const pool = shuffle(WORDS.filter(w => w.syl.length >= P.min && w.syl.length <= P.max), rnd);
+  const four = pool.slice(0, ROUNDS);
+  if (P.min !== P.max && new Set(four.map(w => w.syl.length)).size < 2)
+    four[ROUNDS - 1] = pool.find(w => w.syl.length !== four[0].syl.length);
+  return four.map(w => {
+    const extra = shuffle(ALL_SYL.filter(ch => !w.syl.includes(ch)), rnd).slice(0, P.extra);
+    // 조각이 셋 넘으면 처음부터 제 순서로 놓이지 않게 (둘이면 어느 쪽이든 — 늘 거꾸로면 그게 답이 된다)
+    let tiles;
+    do tiles = shuffle([...w.syl, ...extra], rnd);
+    while (tiles.length > 2 && tiles.slice(0, w.syl.length).join('') === w.word);
+    return { mode: 'split', ...w, ghost: P.ghost, speak: P.speak, tiles };
+  });
+}
+
+const BUILD = { hear: buildHear, clap: buildClap, split: buildSplit, first: buildFirst };
+
 /** 단계 하나의 문제 넷. 같은 (level, seed) 면 같은 문제다 (자가 점검이 씨앗을 고정해 본다) */
 export function buildPhon(level, seed) {
-  const rnd = rng(seed);
-  return level.mode === 'clap' ? buildClap(level, rnd) : buildFirst(level, rnd);
+  return BUILD[level.mode](level, rng(seed));
 }

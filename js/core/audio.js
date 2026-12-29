@@ -379,6 +379,9 @@ let clipPlaying = [];
 let clipEnd = 0;           // 지금 클립이 끝나는 시각 (컨텍스트 시계) — sayAfter 가 기다린다
 let saying = Promise.resolve();   // 마지막 say() 의 클립 준비(받기·풀기)가 끝나는 때
 let afterTok = 0;          // 새 말이 나오면 올라간다 — 기다리던 sayAfter 는 포기한다
+let sayTok = 0;            // say() 마다 올라간다 — 늦게 받아진 옛 클립이 새 말을 끊지 않게 (playClip 이 본다)
+let loading = 0;           // 클립을 받는 중인 say() 수 (busySaying 이 본다)
+let afterWait = 0;         // 기다리는 sayAfter 의 표 — afterTok 과 같으면 아직 기다리는 중
 
 async function loadClip(a, file) {
   let buf = clipBufs.get(file);
@@ -392,12 +395,14 @@ async function loadClip(a, file) {
 }
 
 /** 클립 여럿을 이어서 (하나면 그냥 하나) — 앞에 나던 클립은 끊는다 */
-async function playClip(...files) {
+async function playClip(tok, ...files) {
   const a = ac();
   if (!a) return false;
   try {
     const bufs = await Promise.all(files.map(f => loadClip(a, f)));
     if (bufs.some(b => !b)) return false;
+    // 받는 사이에 더 새 말이 나왔으면 물러난다 — 안 그러면 늦게 온 옛 말(처음 받는 안내말)이 새 말을 끊고 나온다
+    if (tok !== sayTok) return true;
     for (const s of clipPlaying) { try { s.stop(); } catch { /* 이미 끝났다 */ } }
     clipPlaying = [];
     let t = a.currentTime;
@@ -494,15 +499,43 @@ export function audioState() {
    진단 페이지에서 검증된 "resume + speak" 그대로만 쓴다. */
 export function say(text, lang = 'ko-KR') {
   afterTok++;                                  // 기다리던 sayAfter 는 이 말에 자리를 내준다
+  const tok = ++sayTok;
   if (muted) return;
   const file = pack?.[lang + '|' + text];
   // 문구 클립이 없으면 한글은 음절 클립으로 (서 · 최서유 → 최·서·유)
   const files = file ? [file] : (lang === 'ko-KR' ? sylFiles(text) : null);
   if (files) {                                 // 클립 우선, 실패하면 TTS 로
-    saying = playClip(...files).then(ok => { if (!ok) ttsSay(text, lang); });
+    loading++;
+    saying = playClip(tok, ...files)
+      .then(ok => { if (!ok && tok === sayTok) ttsSay(text, lang); })
+      .finally(() => { loading--; });
     return;
   }
   ttsSay(text, lang);
+}
+
+/** 지금 말하는 중인가 — 클립을 받는 중 · 나오는 중 · 기다리는 sayAfter · TTS.
+    타이머로 다음 소리를 거는 자리(소리 놀이의 흩어지는 조각)가 앞 말이 정말 끝났는지 볼 때 쓴다.
+    ★ 멈춘 컨텍스트(suspended)는 시계가 안 가서 "나오는 중" 이 영영 참이다 — 그때는 클립을 안 친다.
+      TTS 도 iOS 에서 speaking 이 눌어붙을 수 있으니, 부르는 쪽은 기다리는 시간에 반드시 끝을 둘 것. */
+export function busySaying() {
+  if (muted) return false;
+  if (loading > 0 || (afterWait && afterWait === afterTok)) return true;
+  if (ctx && ctx.state === 'running' && clipEnd - ctx.currentTime > 0) return true;
+  try { return speechSynthesis.speaking || speechSynthesis.pending; } catch { return false; }
+}
+
+/** 곧 읽을 말의 클립을 미리 받아 풀어 둔다 — 누르자마자(또는 타이머에 맞춰 줄줄이) 읽는 자리에서
+    처음 듣는 낱말·음절이 받는 동안 늦어지지 않게 (소리 놀이). 소리는 내지 않는다.
+    ★ 컨텍스트를 만들지 않는다 — 제스처 밖에서 불릴 수 있다(다음 문제는 타이머가 연다).
+      아직 없으면 그냥 둔다: 그때는 say() 가 받는다. */
+export function warm(texts, lang = 'ko-KR') {
+  if (muted || !ctx) return;
+  for (const text of texts) {
+    const file = pack?.[lang + '|' + text];
+    const files = file ? [file] : (lang === 'ko-KR' ? sylFiles(text) : null);
+    for (const f of files || []) loadClip(ctx, f).catch(() => { /* 못 받으면 say() 가 다시 해 본다 */ });
+  }
 }
 
 /* ── 앞 말이 끝난 뒤에 말하기 ─────────────────────────────
@@ -512,9 +545,10 @@ export function say(text, lang = 'ko-KR') {
    그래서 앞 클립·TTS 가 끝나기를 기다렸다가 말한다.
    기다리는 동안 다른 say/sayAfter 가 오거나(칩을 또 누름·물건을 셈)
    hush() 가 불리면(화면을 떠남) 조용히 포기한다. */
-export function sayAfter(text, lang = 'ko-KR') {
+export function sayAfter(text, lang = 'ko-KR', onSay) {
   if (!text) return;
   const tok = ++afterTok;
+  afterWait = tok;
   const live = () => tok === afterTok && !muted;
   const wait = (ms) => new Promise(r => setTimeout(r, ms));
   (async () => {
@@ -531,6 +565,7 @@ export function sayAfter(text, lang = 'ko-KR') {
     await wait(250);                           // 말 사이 숨 고르기
     if (!live()) return;
     say(text, lang);
+    try { onSay?.(); } catch { /* 부른 쪽 화면이 이미 바뀌었다 */ }   // 말하기 시작한 때를 알린다 (스피커 물결)
   })();
 }
 

@@ -87,8 +87,13 @@ const SHOTS = [
   ['bond-tall', T, [card('모으기 가르기')], 1800],
   ['pattern', W, [card('규칙 찾기')], 1800],
   ['pattern-tall', T, [card('규칙 찾기')], 1800],
-  ['phon', W, [card('소리 놀이')], 1500],
-  ['phon-tall', T, [card('소리 놀이')], 1500],
+  // 소리 놀이 — 갈래마다 (소리 조각은 낱말이 흩어진 뒤라야 조각이 보인다: 첫 문제는 4.8초)
+  ['phon', W, [card('소리 놀이'), click('#phon-strip .lvl[data-lvl="pc1"]')], 1500],
+  ['phon-tall', T, [card('소리 놀이'), click('#phon-strip .lvl[data-lvl="pc1"]')], 1500],
+  ['phon-hear', W, [card('소리 놀이'), click('#phon-strip .lvl[data-lvl="ph2"]')], 1500],
+  ['phon-hear-tall', T, [card('소리 놀이'), click('#phon-strip .lvl[data-lvl="ph3"]')], 1500],
+  ['phon-split', W, [card('소리 놀이'), click('#phon-strip .lvl[data-lvl="ps1"]')], 5400],
+  ['phon-split-tall', T, [card('소리 놀이'), click('#phon-strip .lvl[data-lvl="ps3"]')], 3800],
   ['sense', W, [card('수 감각')], 1500],
   ['sense-tall', T, [card('수 감각')], 1500],
   ['music', W, [card('노래 듣기')], 2500, MEDIA]
