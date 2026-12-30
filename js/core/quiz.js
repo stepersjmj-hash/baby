@@ -1,7 +1,7 @@
 /* ============================================================
    quiz.js — 탭으로 푸는 문제 화면 공용 러너
    ------------------------------------------------------------
-   소리 놀이(phon) · 수 감각(sense) 이 쓴다. 단계 칩 줄 · 진행 점 ·
+   소리 놀이(phon) · 수 감각(sense) · ABC 카드(abc) 가 쓴다. 단계 칩 줄 · 진행 점 ·
    아래 트레이(홈 · 다시 · ◀ ▶ · 단계 이름) · 별 기록 · 칭찬을 맡고,
    문제 한 판을 그리는 일은 화면 모듈의 render() 에 넘긴다.
 
@@ -27,7 +27,7 @@ import { party, partyStop } from './party.js';
 
 /**
  * @param o.id      화면 id (마크업 접두사, 별 열쇠 `<id>Done`)
- * @param o.levels  [{ id, name, hard, ask? }]
+ * @param o.levels  [{ id, name, hard?, ask?, lbl? }] — lbl 이 있으면 짝 칩(위 chip · 아래 lbl), hard 가 없으면 난이도 띠 없음
  * @param o.build   (level, seed) → 문제 배열
  * @param o.render  (문제, api) → 판을 api.body 에 그린다. 맞히면 api.solved()
  * @param o.chip    (level) → 칩 아이콘 HTML
@@ -43,6 +43,7 @@ export function createQuiz({ id, levels, build, render, chip, en = false, toast,
   let li = 0, level = levels[0];
   let quiz = [], ri = 0;
   let timers = [];
+  let asked = '';                                     // 지금 판의 안내말 — 단계 이름을 누르면 다시 읽는다
   const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
   const stopTimers = () => { timers.forEach(clearTimeout); timers = []; };
 
@@ -58,7 +59,7 @@ export function createQuiz({ id, levels, build, render, chip, en = false, toast,
     busy: busySaying,
     solved,
     /** 판 위에 적는 질문 (소리로도 읽지만 부모가 같이 볼 때 쓴다) — 기본은 단계의 ask */
-    setAsk: (t) => { askEl.textContent = t; },
+    setAsk: (t) => { asked = t || ''; askEl.textContent = asked; },
     /** 판 위 (x, y — 0~100 %) 에서 색종이 */
     celebrate: (x = 50, y = 45) => party(fx, x, y)
   };
@@ -74,7 +75,8 @@ export function createQuiz({ id, levels, build, render, chip, en = false, toast,
     paintSteps();
     body.innerHTML = '';
     body.dataset.mode = quiz[ri].mode;
-    askEl.textContent = level.ask || '';
+    asked = level.ask || '';
+    askEl.textContent = asked;
     render(quiz[ri], api);
   }
 
@@ -128,11 +130,12 @@ export function createQuiz({ id, levels, build, render, chip, en = false, toast,
     levels.forEach((L, i) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'lvl' + (L.id === level?.id ? ' is-on' : '');
+      // lbl 이 따로 있으면 짝 칩이다 (ABC 카드: 위 A · 아래 a — 영어 쓰기와 같은 .lvl.pair)
+      b.className = 'lvl' + (L.lbl ? ' pair' : '') + (L.id === level?.id ? ' is-on' : '');
       b.dataset.lvl = L.id;
-      b.dataset.hard = L.hard;
-      b.innerHTML = `<span class="ico art">${chip(L)}</span>` +
-                    `<span class="lbl">${L.name}</span>` +
+      if (L.hard) b.dataset.hard = L.hard;             // 난이도 색 띠 — 없는 단계 목록도 있다
+      b.innerHTML = `<span class="ico${L.lbl ? '' : ' art'}">${chip(L)}</span>` +
+                    `<span class="lbl">${L.lbl ?? L.name}</span>` +
                     (done.has(L.id) ? `<span class="star">${STAR}</span>` : '');
       b.addEventListener('click', () => { sfx.tap(); openLevel(i); });
       strip.appendChild(b);
@@ -143,7 +146,7 @@ export function createQuiz({ id, levels, build, render, chip, en = false, toast,
   $('btn-' + id + '-again').addEventListener('click', () => { sfx.undo(); openLevel(li); });
   $('btn-' + id + '-prev').addEventListener('click', () => { sfx.tap(); openLevel(li - 1); });
   $('btn-' + id + '-next').addEventListener('click', () => { sfx.tap(); openLevel(li + 1); });
-  $(id + '-name').addEventListener('click', () => { if (level.ask) say(level.ask); });
+  $(id + '-name').addEventListener('click', () => { if (asked) say(asked); });
 
   return {
     enter() {

@@ -46,7 +46,7 @@
 .home-head h1,.card .name,.group-name,.panel-head h2,.sheet-inner h2,.lvl-name,
 .toast,.home-btn.is-pill,.rbtn.wide,.pick h2,.pick-chip,.pick-add,.pick-make,.pick-copied,.pick-card .nm,.pick-mcard .nm,.hand-card .nm,.opt-card .nm,.act-chip .nm,.act-age .nm,.say-btn .nm,.say-what,
 .video-empty,.av-pill,.av-save,.face-txt,.np-tile,
-.qz-word,.qz-ask,.ph-beat,.ph-badge,.ph-slot,.ph-tile,.sn-n,.sn-card,.sn-cover{
+.qz-word,.qz-ask,.ph-beat,.ph-badge,.ph-slot,.ph-tile,.sn-n,.sn-card,.sn-cover,.ab-letter,.ab-en{
   font-family:"Jua",var(--font);
   font-weight:400 !important;font-synthesis:none;
 }
@@ -1087,7 +1087,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .qz-steps i.is-done{background:#7fd18a}
 .qz-ask{text-align:center;color:#8a7a5c;font-size:clamp(17px,3vmin,26px);margin-top:6px;min-height:1.2em}
 .qz-body{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:5vmin;padding:2vmin}
-.qz-body[data-mode="first"],.qz-body[data-mode="hear"],.qz-body[data-mode="sub"],.qz-body[data-mode="order"]{flex-direction:column;gap:4vmin}
+.qz-body[data-mode="first"],.qz-body[data-mode="hear"],.qz-body[data-mode="sub"],.qz-body[data-mode="order"],
+.qz-body[data-mode="pic"],.qz-body[data-mode="letter"]{flex-direction:column;gap:4vmin}
 .qz-fx{z-index:5}
 .qz-pic{background:#fff;border:4px solid #f0e4cc;border-radius:28px;padding:2.2vmin;
   box-shadow:0 5px 0 #eadcc0;transition:opacity .2s,border-color .2s,background .2s}
@@ -1179,6 +1180,43 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .ph-slots.is-right .ph-slot:last-child,.ph-slots.is-whole .ph-slot:last-child{border-radius:0 3.6vmin 3.6vmin 0}
 /* 맞히면 그림이 폴짝 (박수 · 소리 조각) */
 .ph-word-pic.is-joy{animation:ph-joy .6s}
+
+/* ───────────── ABC 카드 (words/index.js) ─────────────
+   글자 카드(Aa)와 그림 카드(그림 + 낱말). 크기는 --u(글자) · --p(그림) 두 변수로 —
+   카드 듣기는 크게, 글자 찾기의 위쪽 짝과 고를 카드는 작게.
+   글자는 주황(낱말 안의 그 글자와 같은 색), 들은 카드는 초록 테, 붙으면 한 장. */
+.ab-pair{--u:17vmin;--p:24vmin;display:flex;align-items:stretch;gap:3vmin;transition:gap .35s}
+.ab-card{background:#fff;border:4px solid #f0e4cc;border-radius:28px;box-shadow:0 5px 0 #eadcc0;padding:2vmin 2.4vmin;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1vmin;
+  transition:border-color .2s,background .2s,border-radius .35s,opacity .2s}
+button.ab-card:active{transform:translateY(3px);box-shadow:0 2px 0 #eadcc0}
+.ab-letter{flex-direction:row;gap:.06em;min-width:calc(var(--u) * 1.7);font-size:var(--u);line-height:1.1;color:#ff8a3d}
+.ab-word img{display:block;width:var(--p);height:var(--p)}
+.ab-en{font-size:calc(var(--p) * .3);line-height:1.05;color:#3a2f22;white-space:nowrap}
+.ab-en b{color:#ff8a3d;font-weight:400}
+.qz-word.ab-en{font-size:5.4vmin}
+.ab-card.is-heard{border-color:#7fd18a}
+.ab-card.is-tap{animation:ab-tap .22s}
+@keyframes ab-tap{0%{transform:scale(.94)}100%{transform:none}}
+/* 아직 안 들은 카드는 가끔 까딱인다 — 두 장이 번갈아 (소리 놀이 스피커와 같은 요령) */
+.qz-body[data-mode="card"] .ab-card:not(.is-heard):not(.is-tap){animation:ab-nudge 5s 3s infinite}
+.qz-body[data-mode="card"] .ab-word:not(.is-heard):not(.is-tap){animation-delay:5.5s}
+@keyframes ab-nudge{0%,88%,100%{transform:none}91%{transform:scale(1.04) rotate(-2.5deg)}95%{transform:scale(1.04) rotate(2.5deg)}}
+.ab-pair.is-joined{gap:0}
+.ab-pair.is-joined .ab-card{border-color:#3fb950;background:#eaf8e3;box-shadow:0 5px 0 #bfe3b4}
+.ab-pair.is-joined .ab-card:first-child{border-radius:28px 0 0 28px;border-right-width:0}
+.ab-pair.is-joined .ab-card:last-child{border-radius:0 28px 28px 0;border-left-width:0}
+/* 글자 찾기 — 위: 스피커 + (빈칸 · 그림) / 아래: 고를 글자 카드 */
+.ab-top{display:flex;align-items:center;gap:4vmin}
+.ab-top .ab-pair{--u:11vmin;--p:15vmin;gap:2vmin}
+.ab-top .ab-pair.is-joined{gap:0}
+.ph-speaker.ab-spk{width:17vmin;height:17vmin}
+.ph-speaker.ab-spk svg{width:11vmin;height:11vmin}
+.ab-slot{border-style:dashed;border-color:#d9c8a6;background:transparent;box-shadow:none;color:#d9c8a6}
+.ab-letter.is-in span{animation:qz-pop .28s}
+.ab-picks{--u:11vmin;display:flex;gap:4vmin}
+.ab-pick.is-right{border-color:#3fb950;background:#eaf8e3}
+.ab-pick.is-dim{opacity:.3}
 @keyframes ph-joy{0%,100%{transform:none}30%{transform:translateY(-2.4vmin) rotate(-3deg)}60%{transform:translateY(0) rotate(2deg)}}
 
 /* 수 감각 — 많다 적다 */

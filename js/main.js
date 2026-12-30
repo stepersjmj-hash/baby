@@ -16,6 +16,7 @@ import { initHidden } from './hidden/index.js';
 import { initMatch } from './match/index.js';
 import { initCount } from './count/index.js';
 import { initPhon } from './phon/index.js';
+import { initAbc } from './words/index.js';
 import { initSense } from './sense/index.js';
 import { initLink } from './link/index.js';
 import { initStack } from './stack/index.js';
@@ -83,6 +84,7 @@ const ACTIVITIES = [
   { id: 'names',    group: 'write',  name: '이름 쓰기', age: 5, ready: true },
   { id: 'number',   group: 'write',  name: '숫자 쓰기', age: 5, ready: true },
   { id: 'english',  group: 'write',  name: '영어 쓰기', age: 5, ready: true },
+  { id: 'abc',      group: 'write',  name: 'ABC 카드', age: 4, ready: true },
   { id: 'phon',     group: 'write',  name: '소리 놀이', age: 4, ready: true },
 
   { id: 'maze',     group: 'think',  name: '미로 찾기', age: 4, ready: true },
@@ -123,7 +125,7 @@ const SCREEN_OF = { coloring: 'coloring',
                     trace: 'trace', hangul: 'trace', english: 'trace',
                     names: 'trace',
                     number: 'trace', maze: 'trace', dots: 'trace', puzzle: 'puzzle',
-                    spot: 'spot', hidden: 'hidden', match: 'match', count: 'count', phon: 'phon', sense: 'sense', link: 'link', stack: 'stack', bond: 'bond', pattern: 'pattern', avatar: 'avatar', music: 'music', sort: 'sort' };
+                    spot: 'spot', hidden: 'hidden', match: 'match', count: 'count', phon: 'phon', abc: 'abc', sense: 'sense', link: 'link', stack: 'stack', bond: 'bond', pattern: 'pattern', avatar: 'avatar', music: 'music', sort: 'sort' };
 
 function show(name) {
   partyStop();                       // 날리던 색종이가 다음 화면까지 따라오지 않게
@@ -281,6 +283,7 @@ const ACTIVITY_APPS = {
   match: initMatch({ toast, goHome }),
   count: initCount({ toast, goHome }),
   phon: initPhon({ toast, goHome }),
+  abc: initAbc({ toast, goHome }),
   sense: initSense({ toast, goHome }),
   link: initLink({ toast, goHome }),
   stack: initStack({ toast, goHome }),

@@ -50,6 +50,11 @@ const MEDIA = `localStorage.setItem('haichu.media','on')`;
 /* 이름 쓰기는 목록이 비면 ⚙ 시트가 저절로 열린다 — 판을 찍으려면 닫는다 */
 const closeNames = `(() => { const s = document.querySelector('#sheet-trace-opts'); if (s && !s.hidden) document.querySelector('#btn-trace-opts-close').click(); })()`;
 
+/* 조건이 될 때까지 기다린다 (길어야 15초) — 앞 판을 풀어야 나오는 판을 찍을 때. 헤드리스는 소리가 안 나서
+   "말이 끝나면" 을 기다리는 판은 제 끝(4초)까지 가므로 넉넉히 둔다 */
+const until = cond => `new Promise((ok, no) => { const t0 = Date.now(); (function go() { if (${cond}) ok(1); else if (Date.now() - t0 > 15000) no(new Error('안 됨: ' + ${JSON.stringify(cond)})); else setTimeout(go, 100); })(); })`;
+const abcMode = m => until(`document.querySelector('#abc-body').dataset.mode === '${m}'`);
+
 /* [파일 이름, 크기, 홈에서부터 할 일, 기다릴 ms, 미리 넣을 설정] */
 const SHOTS = [
   ['home', W, [], 300],
@@ -96,6 +101,12 @@ const SHOTS = [
   ['phon-hear-tall', T, [card('소리 놀이'), click('#phon-strip .lvl[data-lvl="ph3"]')], 1500],
   ['phon-split', W, [card('소리 놀이'), click('#phon-strip .lvl[data-lvl="ps1"]')], 5400],
   ['phon-split-tall', T, [card('소리 놀이'), click('#phon-strip .lvl[data-lvl="ps3"]')], 3800],
+  // ABC 카드 — 판 셋 (그림 찾기 · 글자 찾기는 앞 판을 풀어야 나온다. 색종이가 가라앉게 조금 더 기다린다)
+  ['abc', W, [card('ABC 카드')], 1500],
+  ['abc-tall', T, [card('ABC 카드')], 1500],
+  ['abc-pic', W, [card('ABC 카드'), click('#abc-body .ab-letter'), click('#abc-body .ab-word'), abcMode('pic')], 3000],
+  ['abc-letter', W, [card('ABC 카드'), click('#abc-body .ab-letter'), click('#abc-body .ab-word'), abcMode('pic'),
+    click('#abc-body .ph-c[aria-label="Apple"]'), abcMode('letter')], 3000],
   ['sense', W, [card('수 감각')], 1500],
   ['sense-tall', T, [card('수 감각')], 1500],
   ['music', W, [card('노래 듣기')], 2500, MEDIA]

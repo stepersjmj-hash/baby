@@ -150,7 +150,7 @@ await check('데이터 읽기', async () => {
     phon: 'js/phon/levels.js', sense: 'js/sense/levels.js', spot: 'js/spot/scenes.js',
     hidden: 'js/hidden/scenes.js', match: 'js/match/pics.js', puzzle: 'js/puzzle/pics.js',
     cut: 'js/puzzle/cut.js', dots: 'js/trace/dots.js', maze: 'js/trace/maze.js',
-    english: 'js/core/english.js', art: 'js/core/art.js', words: 'js/words/vocab.js'
+    english: 'js/core/english.js', art: 'js/core/art.js', words: 'js/words/vocab.js', abc: 'js/words/levels.js'
   };
   const bad = [];
   for (const [k, f] of Object.entries(want)) {
@@ -243,6 +243,11 @@ await check('낱말 한 벌', () => {
     if (!man['en-US|' + ch]) bad.push(`${ch}: 글자 이름 클립이 없다`);
   }
   if (new Set(Object.values(ABC)).size !== Object.keys(ABC).length) bad.push('ABC: 한 낱말이 두 글자의 대표다');
+  // ABC 카드 — 단계 26 · 안내말 클립 · 글자 이름의 한글 클립(설정이 한글일 때 읽는다)
+  const { ABC_LEVELS = [], ABC_ASK = {} } = M.abc || {};
+  if (ABC_LEVELS.map(L => L.id).join('') !== 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') bad.push('ABC 카드: 단계가 A~Z 가 아니다');
+  for (const t of Object.values(ABC_ASK)) if (!man['ko-KR|' + t]) bad.push(`ABC 카드: 안내말 클립이 없다 (${t})`);
+  for (const [ch, ko] of Object.entries(M.english?.KO_LETTER || {})) if (!man['ko-KR|' + ko]) bad.push(`${ch}: 한글 이름 클립이 없다 (${ko})`);
   const n = (b) => VOCAB.filter(w => w.band === b).length;
   return { bad, note: `낱말 ${VOCAB.length}개 (풀 ${n(1)}·${n(2)}·${n(3)}) · 알파벳 ${Object.keys(ABC).length}자` };
 });
@@ -265,6 +270,12 @@ await check('판 짜기', () => {
   for (const L of M.sort?.LEVELS || []) { run(`모양 분류 ${L.id}`, () => M.sort.buildSort(L)); for (const s of SEEDS) run(`모양 분류 ${L.id} 씨앗 ${s}`, () => M.sort.buildSort(L, s)); }
   for (const L of M.phon?.LEVELS || []) for (const s of SEEDS) run(`소리 놀이 ${L.id} 씨앗 ${s}`, () => M.phon.buildPhon(L, s));
   for (const L of M.sense?.LEVELS || []) for (const s of SEEDS) run(`수 감각 ${L.id} 씨앗 ${s}`, () => M.sense.buildSense(L, s));
+  for (const L of M.abc?.ABC_LEVELS || []) for (const s of SEEDS) run(`ABC 카드 ${L.id} 씨앗 ${s}`, () => {
+    const qs = M.abc.buildAbc(L, s);
+    // 고를 것이 모자라면(닮은 것을 거르다 바닥나면) 판이 안 선다
+    if (qs[1].choices.length !== M.abc.PICS || qs[2].choices.length !== M.abc.CARDS || qs[1].answer < 0 || qs[2].answer < 0) throw new Error('고를 것이 모자란다');
+    return qs;
+  });
   for (const tall of [false, true]) {
     const t = tall ? '세로' : '가로';
     for (const L of M.link?.LEVELS || []) run(`세어서 잇기 ${L.id} ${t}`, () => M.link.buildLink(L, tall));

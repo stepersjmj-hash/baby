@@ -34,8 +34,8 @@ const DRUM = `<svg viewBox="0 0 120 120" aria-hidden="true">
   <ellipse cx="60" cy="46" rx="44" ry="14" fill="#fff6e4" stroke="#e8c9a0" stroke-width="4"/>
 </svg>`;
 
-/* 스피커 — 듣고 찾기. 물결 둘은 읽는 동안 번갈아 켜진다 (.is-on) */
-const SPEAKER = `<svg viewBox="0 0 120 120" aria-hidden="true">
+/* 스피커 — 듣고 찾기. 물결 둘은 읽는 동안 번갈아 켜진다 (.is-on). ABC 카드(words/index.js)도 쓴다 */
+export const SPEAKER = `<svg viewBox="0 0 120 120" aria-hidden="true">
   <path d="M20 47h17l25-21a4 4 0 0 1 7 3v62a4 4 0 0 1-7 3L37 73H20a6 6 0 0 1-6-6V53a6 6 0 0 1 6-6z" fill="#ff8a3d"/>
   <path class="w1" d="M82 46c7 8 7 20 0 28" fill="none" stroke="#ffb27a" stroke-width="8" stroke-linecap="round"/>
   <path class="w2" d="M95 34c13 15 13 37 0 52" fill="none" stroke="#ffcfa8" stroke-width="8" stroke-linecap="round"/>

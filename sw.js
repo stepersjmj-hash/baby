@@ -6,7 +6,7 @@
      예전 캐시를 계속 쓴다 (가장 자주 겪는 함정).
    ============================================================ */
 
-const VERSION = 'v119';
+const VERSION = 'v120';
 const CACHE = `ainori-${VERSION}`;
 
 /* 콘텐츠 그림 (tools/make-art.mjs 가 받은 Fluent Color SVG) */
@@ -91,6 +91,8 @@ const SHELL = [
   './js/sense/index.js',
   './js/sense/levels.js',
   './js/words/vocab.js',
+  './js/words/levels.js',
+  './js/words/index.js',
   './js/link/index.js',
   './js/link/levels.js',
   './js/stack/index.js',

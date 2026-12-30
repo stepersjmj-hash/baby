@@ -161,6 +161,10 @@ export const ACT_ICON = {
   // 소리 놀이 — 말풍선 안 박자 셋 (말이 소리 덩어리로 나뉜다)
   phon:     act('<path d="M8 8h32a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H22l-9 8v-8H8a4 4 0 0 1-4-4V12a4 4 0 0 1 4-4z"/>' +
                 '<circle cx="15" cy="21" r="3"/><circle cx="24" cy="21" r="3"/><circle cx="33" cy="21" r="3"/>'),
+  // ABC 카드 — 카드 한 장에 A, 오른쪽 위로 소리 물결 (누르면 읽어 준다)
+  abc:      act('<rect x="4" y="12" width="29" height="31" rx="5"/>' +
+                '<path d="M11.5 36l7-17 7 17M14 30h9"/>' +
+                '<path d="M37 10c3 2.6 3 7.4 0 10M41.5 5c6 5.5 6 14.5 0 20"/>'),
   // 수 감각 — 적은 접시와 많은 접시
   sense:    act('<path d="M4 34h16M28 34h16"/>' +
                 '<circle cx="12" cy="28" r="4"/>' +
