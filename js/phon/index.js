@@ -26,19 +26,13 @@
 import { LEVELS, buildPhon, choOf } from './levels.js';
 import { createQuiz } from '../core/quiz.js';
 import { artHtml } from '../core/art.js';
+import { hearFind, shake } from '../core/listen.js';
 
 const DRUM = `<svg viewBox="0 0 120 120" aria-hidden="true">
   <ellipse cx="60" cy="88" rx="44" ry="14" fill="#c4572f"/>
   <path d="M16 46v42c0 8 20 14 44 14s44-6 44-14V46z" fill="#ff7a45"/>
   <path d="M16 56l22 40M38 50l22 46M60 50l22 46M82 50l22 40" stroke="#ffd36b" stroke-width="5" fill="none"/>
   <ellipse cx="60" cy="46" rx="44" ry="14" fill="#fff6e4" stroke="#e8c9a0" stroke-width="4"/>
-</svg>`;
-
-/* 스피커 — 듣고 찾기. 물결 둘은 읽는 동안 번갈아 켜진다 (.is-on). ABC 카드(words/index.js)도 쓴다 */
-export const SPEAKER = `<svg viewBox="0 0 120 120" aria-hidden="true">
-  <path d="M20 47h17l25-21a4 4 0 0 1 7 3v62a4 4 0 0 1-7 3L37 73H20a6 6 0 0 1-6-6V53a6 6 0 0 1 6-6z" fill="#ff8a3d"/>
-  <path class="w1" d="M82 46c7 8 7 20 0 28" fill="none" stroke="#ffb27a" stroke-width="8" stroke-linecap="round"/>
-  <path class="w2" d="M95 34c13 15 13 37 0 52" fill="none" stroke="#ffcfa8" stroke-width="8" stroke-linecap="round"/>
 </svg>`;
 
 /* 칩 아이콘 — 듣고 찾기: 스피커 · 박수: 북 · 소리 조각: 글자 조각 둘 · 첫소리: 말풍선 안 "가" */
@@ -74,54 +68,13 @@ export function initPhon({ toast, goHome }) {
   });
 }
 
-/** 한 번 흔든다 (같은 것을 잇달아 눌러도 다시 흔들리게 애니메이션을 새로 건다) */
-const shake = (el) => { el.classList.remove('is-no'); void el.offsetWidth; el.classList.add('is-no'); };
-
 /* ── 듣고 찾기 ─────────────────────────────────────────── */
 function hear(q, api) {
-  const { body, say, sayAfter, sfx } = api;
-  const T = q.target;
-  body.innerHTML = `
-    <div class="ph-top">
-      <button class="ph-speaker" type="button" aria-label="다시 듣기">${SPEAKER}</button>
-    </div>
-    <div class="ph-choices" data-n="${q.choices.length}">${q.choices.map((w) =>
-      `<div class="ph-choice">${pic(w.key, w.word, 'ph-c')}<div class="qz-word" hidden></div></div>`).join('')}</div>`;
-  const spk = body.querySelector('.ph-speaker');
-  const ring = () => { spk.classList.remove('is-on'); void spk.offsetWidth; spk.classList.add('is-on'); };
-  // 물결이 끝나면 떼어 둔다 — 가만히 있으면 "여기를 누르면 다시 들려" 하고 가끔 까딱인다 (css ph-nudge)
-  spk.addEventListener('animationend', (e) => { if (e.target === spk && e.animationName === 'ph-ring') spk.classList.remove('is-on'); });
-
-  // 낱말을 실제로 읽기 시작할 때 물결이 돈다 (첫 문제는 안내말 다음에 낱말이 나온다)
-  if (api.first) { say(api.level.ask); sayAfter(T.word, undefined, ring); } else say(T.word);
-  api.warm(q.choices.map(w => w.word));                 // 짚으면 바로 그 낱말이 들리게
-  ring();
-  spk.addEventListener('click', () => { say(T.word); ring(); });
-
-  let over = false;
-  body.querySelectorAll('.ph-choice').forEach((el, k) => {
-    const btn = el.querySelector('.ph-c'), label = el.querySelector('.qz-word');
-    btn.addEventListener('click', () => {
-      if (over) return;
-      const w = q.choices[k];
-      label.textContent = w.word; label.hidden = false;   // 짚은 그림에는 이름표가 붙는다
-      if (k !== q.answer) {
-        sfx.again();
-        shake(btn);
-        label.classList.add('is-soft');
-        say(w.word);                                   // "이건 사자" — 그리고 찾을 낱말을 한 번 더
-        sayAfter(T.word, undefined, ring);
-        return;
-      }
-      over = true;
-      btn.classList.add('is-right');
-      for (const o of body.querySelectorAll('.ph-c:not(.is-right)')) o.classList.add('is-dim');
-      label.classList.remove('is-soft');
-      spk.classList.add('is-done');
-      say(T.word); ring();
-      api.celebrate(50, 30);
-      api.solved();
-    });
+  if (api.first) api.say(api.level.ask);                // 첫 문제는 안내말 다음에 낱말이 나온다
+  const tag = (k) => q.choices[k].word;
+  hearFind(api, {
+    choices: q.choices.map(w => ({ key: w.key, name: w.word })), answer: q.answer,
+    spoke: api.first, wrongTag: tag, rightTag: tag
   });
 }
 

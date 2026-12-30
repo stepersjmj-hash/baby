@@ -26,19 +26,13 @@ import { createQuiz } from '../core/quiz.js';
 import { artHtml } from '../core/art.js';
 import { sayLang } from '../core/opts.js';
 import { KO_LETTER } from '../core/english.js';
-import { SPEAKER, fly } from '../phon/index.js';
+import { SPEAKER, ringer, shake, whenQuiet, hearFind } from '../core/listen.js';
+import { fly } from '../phon/index.js';
 
 const EN = 'en-US';
 /** 글자 이름을 읽을 말 — [문구, 언어] (설정을 따른다. audio.js 의 sayLetter 와 같은 규칙) */
 const letterSay = (ch) => sayLang('abc') === 'ko' && KO_LETTER[ch] ? [KO_LETTER[ch], 'ko-KR'] : [ch, EN];
 
-/** 스피커 물결 — 낱말을 읽기 시작할 때 부른다. 물결이 끝나면 떼어 둔다 (가만히 있으면 가끔 까딱인다 — css ph-nudge) */
-function ringer(spk) {
-  spk.addEventListener('animationend', (e) => { if (e.target === spk && e.animationName === 'ph-ring') spk.classList.remove('is-on'); });
-  return () => { spk.classList.remove('is-on'); void spk.offsetWidth; spk.classList.add('is-on'); };
-}
-
-const shake = (el) => { el.classList.remove('is-no'); void el.offsetWidth; el.classList.add('is-no'); };
 const tapped = (el) => { el.classList.remove('is-tap'); void el.offsetWidth; el.classList.add('is-tap'); };
 
 /** 낱말을 소문자로, 그 글자 자리만 주황 */
@@ -62,17 +56,6 @@ function intro(q, api) {
   told.add(q.mode);
   api.say(text);
   return true;
-}
-
-/** 말이 끝난 뒤에 — 적어도 min 은 기다리고, 아직 말하는 중이면 조금씩 더 (길어야 cap).
-    끝을 두는 까닭: 멈춘 컨텍스트는 시계가 안 가고 iOS TTS 는 speaking 이 눌어붙을 수 있다 */
-function whenQuiet(api, fn, min = 500, cap = 4000) {
-  let held = 0;
-  const go = () => {
-    if (held < cap && api.busy()) { held += 150; api.later(go, 150); return; }
-    fn();
-  };
-  api.later(go, min);
 }
 
 export function initAbc({ toast, goHome }) {
@@ -130,50 +113,11 @@ function hearBoth(api, pair, cards, readBoth, y, onJoin) {
 
 /* ── 그림 찾기 ─────────────────────────────────────────── */
 function pic(q, api) {
-  const { body, say, sayAfter, sfx } = api;
-  const T = q.target;
-  const spoke = intro(q, api);
-  body.innerHTML = `
-    <div class="ph-top">
-      <button class="ph-speaker" type="button" aria-label="다시 듣기">${SPEAKER}</button>
-    </div>
-    <div class="ph-choices" data-n="${q.choices.length}">${q.choices.map((w) =>
-      `<div class="ph-choice"><button class="qz-pic ph-c" type="button" aria-label="${w.en}">${artHtml(w.key, 160)}</button>` +
-      `<div class="qz-word ab-en" hidden></div></div>`).join('')}</div>`;
-  const spk = body.querySelector('.ph-speaker');
-  const ring = ringer(spk);
-
-  // 낱말을 실제로 읽기 시작할 때 물결이 돈다 (안내말을 읽었으면 그 뒤에)
-  if (spoke) sayAfter(T.en, EN, ring); else { say(T.en, EN); ring(); }
-  api.warm(q.choices.map(w => w.en), EN);               // 짚으면 바로 그 낱말이 들리게
-  spk.addEventListener('click', () => { say(T.en, EN); ring(); });
-
-  let over = false;
-  body.querySelectorAll('.ph-choice').forEach((el, k) => {
-    const btn = el.querySelector('.ph-c'), label = el.querySelector('.qz-word');
-    btn.addEventListener('click', () => {
-      if (over) return;
-      const w = q.choices[k];
-      label.hidden = false;                             // 짚은 그림에는 이름표가 붙는다
-      if (k !== q.answer) {
-        label.textContent = w.en.toLowerCase();
-        label.classList.add('is-soft');
-        sfx.again();
-        shake(btn);
-        say(w.en, EN);                                  // "이건 Fish" — 그리고 찾을 낱말을 한 번 더
-        sayAfter(T.en, EN, ring);
-        return;
-      }
-      over = true;
-      label.innerHTML = marked(w, markAt(q.ch));        // 맞힌 낱말은 그 글자를 주황으로
-      label.classList.remove('is-soft');
-      btn.classList.add('is-right');
-      for (const o of body.querySelectorAll('.ph-c:not(.is-right)')) o.classList.add('is-dim');
-      spk.classList.add('is-done');
-      say(T.en, EN); ring();
-      api.celebrate(50, 30);
-      api.solved();
-    });
+  hearFind(api, {
+    choices: q.choices.map(w => ({ key: w.key, name: w.en })), answer: q.answer, lang: EN,
+    spoke: intro(q, api), tagCls: 'ab-en',
+    wrongTag: (k) => q.choices[k].en.toLowerCase(),
+    rightTag: (k) => marked(q.choices[k], markAt(q.ch))   // 맞힌 낱말은 그 글자를 주황으로
   });
 }
 
@@ -306,55 +250,16 @@ function side(q, api) {
 
 /* ── 듣고 찾기 ─────────────────────────────────────────── */
 function find(q, api) {
-  const { body, say, sayAfter, sfx } = api;
-  const T = q.target;
-  body.innerHTML = `
-    <div class="ph-top">
-      <button class="ph-speaker wd-spk" type="button" aria-label="다시 듣기">${SPEAKER}</button>
-    </div>
-    <div class="ph-choices" data-n="${q.choices.length}">${q.choices.map((w) =>
-      `<div class="ph-choice"><button class="qz-pic ph-c" type="button" aria-label="${w.en}">${artHtml(w.key, 160)}</button>` +
-      `<div class="qz-word wd-tag" hidden></div></div>`).join('')}</div>`;
-  const spk = body.querySelector('.ph-speaker');
-  const ring = ringer(spk);
-
-  // 낱말을 실제로 읽기 시작할 때 물결이 돈다 (첫 문제는 안내말 다음에 낱말이 나온다)
-  if (api.first) { say(api.level.ask); sayAfter(T.en, EN, ring); } else { say(T.en, EN); ring(); }
-  api.warm(q.choices.map(w => w.en), EN);               // 짚으면 바로 그 낱말이 들리게
-  api.warm([T.ko]);
-  const readBoth = () => { say(T.ko); sayAfter(T.en, EN, ring); };      // "사과 … Apple"
-
-  let over = false;
-  spk.addEventListener('click', () => { if (over) readBoth(); else { say(T.en, EN); ring(); } });
-  body.querySelectorAll('.ph-choice').forEach((el, k) => {
-    const btn = el.querySelector('.ph-c'), label = el.querySelector('.qz-word');
-    btn.addEventListener('click', () => {
-      if (over) { if (k === q.answer) readBoth(); return; }
-      const w = q.choices[k];
-      label.hidden = false;                             // 짚은 그림에는 이름표가 붙는다
-      if (k !== q.answer) {
-        label.innerHTML = enSpan(w);
-        label.classList.add('is-soft');
-        sfx.again();
-        shake(btn);
-        say(w.en, EN);                                  // "이건 Lion" — 그리고 찾을 낱말을 한 번 더
-        sayAfter(T.en, EN, ring);
-        return;
-      }
-      over = true;
-      label.innerHTML = koSpan(w, true) + enSpan(w);    // 맞히면 한글·영어 이름표가 붙어 나온다
-      label.classList.remove('is-soft');
-      label.classList.add('is-both');
-      btn.classList.add('is-right');
-      for (const o of body.querySelectorAll('.ph-c:not(.is-right)')) o.classList.add('is-dim');
-      // 두 이름표는 그림보다 넓다 — 옆 그림의 회색 이름표와 겹치지 않게 그쪽은 걷는다
-      for (const o of body.querySelectorAll('.qz-word')) if (o !== label) o.hidden = true;
-      spk.classList.add('is-done');
-      readBoth();
-      api.celebrate(50, 30);
-      whenQuiet(api, () => api.solved(), 900);          // 이어 읽기가 끝난 뒤에 다음 판으로
-    });
+  const { say, sayAfter } = api, T = q.target;
+  if (api.first) say(api.level.ask);                    // 첫 문제는 안내말 다음에 낱말이 나온다
+  hearFind(api, {
+    choices: q.choices.map(w => ({ key: w.key, name: w.en })), answer: q.answer, lang: EN,
+    spoke: api.first, spkCls: 'wd-spk', tagCls: 'wd-tag',
+    wrongTag: (k) => enSpan(q.choices[k]),
+    rightTag: (k) => koSpan(q.choices[k], true) + enSpan(q.choices[k]),   // 맞히면 한글·영어 이름표가 붙어 나온다
+    both: (ring) => { say(T.ko); sayAfter(T.en, EN, ring); }              // "사과 … Apple"
   });
+  api.warm([T.ko]);
 }
 
 /* ── 짝 잇기 ───────────────────────────────────────────── */

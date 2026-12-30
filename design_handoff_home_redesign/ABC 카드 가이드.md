@@ -130,9 +130,9 @@
 ## 파일
 - `index.html` — `#screen-abc`(`#abc-strip` · `#abc-paper` · `#abc-steps` · `#abc-ask` · `#abc-body` · `#abc-fx` · 하단 버튼)
 - `js/core/quiz.js` — `createQuiz` (짝 칩 `level.lbl` · `api.setAsk` 가 단계 이름 누르기의 안내말도 바꾼다)
-- `js/words/index.js` — `initAbc`, `card` · `pic` · `letter`, `intro`(안내말 한 번), `whenQuiet`, `letterSay`
+- `js/words/index.js` — `initAbc`, `card` · `pic` · `letter`, `intro`(안내말 한 번), `hearBoth`, `letterSay`
 - `js/words/levels.js` — `ABC_LEVELS`, `ABC_ASK`, `buildAbc`, `LETTER_ALIKE`, `lookAlike`, `markAt`
 - `js/words/vocab.js` — `VOCAB`, `ABC`, `ABC_END`
-- `js/phon/index.js`(`SPEAKER`) · `js/core/art.js`(`artHtml`) · `js/core/icons.js`(`ACT_ICON.abc` — 카드 한 장에 A + 소리 물결)
+- `js/core/listen.js`(`SPEAKER` · `ringer` · `whenQuiet` · `hearFind` — 그림 찾기 판은 소리 놀이·낱말 카드와 공용) · `js/core/art.js`(`artHtml`) · `js/core/icons.js`(`ACT_ICON.abc` — 카드 한 장에 A + 소리 물결)
 - `css/app.css` — "ABC 카드" 구획(`.ab-…`, `ab-tap`, `ab-nudge`)
 - `tools/selftest-words.js` — 자가 점검
