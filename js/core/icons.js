@@ -165,6 +165,10 @@ export const ACT_ICON = {
   abc:      act('<rect x="4" y="12" width="29" height="31" rx="5"/>' +
                 '<path d="M11.5 36l7-17 7 17M14 30h9"/>' +
                 '<path d="M37 10c3 2.6 3 7.4 0 10M41.5 5c6 5.5 6 14.5 0 20"/>'),
+  // 낱말 카드 — 붙은 카드 두 장 (앞 "가" · 뒤 "A")
+  words:    act('<rect x="4" y="11" width="40" height="26" rx="5"/><path d="M24 11v26"/>' +
+                '<path d="M9.5 19h6v10M19.5 17.5v13M19.5 24h2.5"/>' +
+                '<path d="M28.5 30.5l5.5-13 5.5 13M30.6 26h6.8"/>'),
   // 수 감각 — 적은 접시와 많은 접시
   sense:    act('<path d="M4 34h16M28 34h16"/>' +
                 '<circle cx="12" cy="28" r="4"/>' +

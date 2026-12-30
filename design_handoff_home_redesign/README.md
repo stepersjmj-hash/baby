@@ -35,6 +35,7 @@
 | 이름 쓰기 ⚙ 시트 · 사진 맞추기 | `이름쓰기 설정·사진 맞추기 가이드.md` (구현 기준) | — | `names-sheet` |
 | 소리 놀이 | `소리 놀이 가이드.md` (구현 기준) | — | `phon` · `phon-tall` · `phon-hear` · `phon-hear-tall` · `phon-split` · `phon-split-tall` |
 | ABC 카드 | `ABC 카드 가이드.md` (구현 기준 — 2026-12-30 · 캐시 v120) | — | `abc` · `abc-tall` · `abc-pic` · `abc-letter` |
+| 낱말 카드 | `낱말 카드 가이드.md` (구현 기준 — 2026-12-30 · 캐시 v121) | — | `words` · `words-tall` · `words-find` · `words-find-tall` · `words-match` · `words-match-tall` |
 
 ### 생각 놀이
 | 기능 | 가이드 | 시안 | 캡처 |
@@ -70,6 +71,7 @@
 
 ### 2026-12-30 업데이트
 - **ABC 카드**(새 놀이, 쓰기 준비) 가이드와 캡처 4장을 더했다 — 캡처는 49장이 됐다. 홈 카드가 하나 늘어 `home` · `home-tall` · `home-media` · `settings-ages` 를 다시 찍었다.
+- **낱말 카드**(새 놀이, 쓰기 준비) 가이드와 캡처 6장을 더했다 — 캡처는 55장. 한글은 주황 · 영어는 보라(`#7657d8`)로 가른다. 홈·설정 4장은 한 번 더 다시 찍었다.
 - 앞 판을 풀어야 나오는 판(`abc-pic` · `abc-letter`)은 캡처 스크립트가 카드를 눌러 풀고 판이 바뀌기를 기다렸다가 찍는다(`until`).
 
 ### 2026-12-29 업데이트

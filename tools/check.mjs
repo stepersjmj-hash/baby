@@ -247,6 +247,12 @@ await check('낱말 한 벌', () => {
   const { ABC_LEVELS = [], ABC_ASK = {} } = M.abc || {};
   if (ABC_LEVELS.map(L => L.id).join('') !== 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') bad.push('ABC 카드: 단계가 A~Z 가 아니다');
   for (const t of Object.values(ABC_ASK)) if (!man['ko-KR|' + t]) bad.push(`ABC 카드: 안내말 클립이 없다 (${t})`);
+  // 낱말 카드 — 단계 9 (세 갈래 × 하·중·상) · 안내말 클립 · 난이도마다 낱말 풀이 비지 않았나
+  const { WORD_LEVELS = [], WORD_ASK = {}, wordPool } = M.abc || {};
+  if (WORD_LEVELS.length !== 9 || new Set(WORD_LEVELS.map(L => L.id)).size !== 9) bad.push('낱말 카드: 단계가 9개가 아니다 (또는 id 가 겹친다)');
+  for (const h of [1, 2, 3]) if (WORD_LEVELS.filter(L => L.hard === h).map(L => L.mode).join() !== 'side,find,match') bad.push(`낱말 카드: 난이도 ${h} 의 갈래가 나란히 → 듣고 찾기 → 짝 잇기가 아니다`);
+  for (const t of Object.values(WORD_ASK)) if (!man['ko-KR|' + t]) bad.push(`낱말 카드: 안내말 클립이 없다 (${t})`);
+  for (const h of [1, 2, 3]) if (wordPool && wordPool(h).length < 16) bad.push(`낱말 카드: 난이도 ${h} 의 낱말 풀이 작다 (${wordPool(h).length})`);
   for (const [ch, ko] of Object.entries(M.english?.KO_LETTER || {})) if (!man['ko-KR|' + ko]) bad.push(`${ch}: 한글 이름 클립이 없다 (${ko})`);
   const n = (b) => VOCAB.filter(w => w.band === b).length;
   return { bad, note: `낱말 ${VOCAB.length}개 (풀 ${n(1)}·${n(2)}·${n(3)}) · 알파벳 ${Object.keys(ABC).length}자` };
@@ -274,6 +280,17 @@ await check('판 짜기', () => {
     const qs = M.abc.buildAbc(L, s);
     // 고를 것이 모자라면(닮은 것을 거르다 바닥나면) 판이 안 선다
     if (qs[1].choices.length !== M.abc.PICS || qs[2].choices.length !== M.abc.CARDS || qs[1].answer < 0 || qs[2].answer < 0) throw new Error('고를 것이 모자란다');
+    return qs;
+  });
+  for (const L of M.abc?.WORD_LEVELS || []) for (const s of SEEDS) run(`낱말 카드 ${L.id} 씨앗 ${s}`, () => {
+    const qs = M.abc.buildWords(L, s);
+    // 닮은 그림·같은 첫 글자를 거르다 낱말이 바닥나면 판이 모자란다
+    const want = L.mode === 'match' ? M.abc.MATCH[L.hard].rounds : L.mode === 'find' ? M.abc.FIND_ROUNDS : M.abc.SIDE_ROUNDS;
+    if (qs.length !== want) throw new Error(`문제가 ${qs.length}개다 (${want}개여야 한다)`);
+    for (const q of qs) {
+      if (q.mode === 'find' && (q.choices.length !== M.abc.FIND[L.hard].n || q.answer < 0)) throw new Error('고를 것이 모자란다');
+      if (q.mode === 'match' && q.pairs.length !== M.abc.MATCH[L.hard].n) throw new Error('짝이 모자란다');
+    }
     return qs;
   });
   for (const tall of [false, true]) {

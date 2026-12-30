@@ -46,7 +46,7 @@
 .home-head h1,.card .name,.group-name,.panel-head h2,.sheet-inner h2,.lvl-name,
 .toast,.home-btn.is-pill,.rbtn.wide,.pick h2,.pick-chip,.pick-add,.pick-make,.pick-copied,.pick-card .nm,.pick-mcard .nm,.hand-card .nm,.opt-card .nm,.act-chip .nm,.act-age .nm,.say-btn .nm,.say-what,
 .video-empty,.av-pill,.av-save,.face-txt,.np-tile,
-.qz-word,.qz-ask,.ph-beat,.ph-badge,.ph-slot,.ph-tile,.sn-n,.sn-card,.sn-cover,.ab-letter,.ab-en{
+.qz-word,.qz-ask,.ph-beat,.ph-badge,.ph-slot,.ph-tile,.sn-n,.sn-card,.sn-cover,.ab-letter,.ab-en,.wd-ko,.wd-en{
   font-family:"Jua",var(--font);
   font-weight:400 !important;font-synthesis:none;
 }
@@ -1088,7 +1088,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .qz-ask{text-align:center;color:#8a7a5c;font-size:clamp(17px,3vmin,26px);margin-top:6px;min-height:1.2em}
 .qz-body{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:5vmin;padding:2vmin}
 .qz-body[data-mode="first"],.qz-body[data-mode="hear"],.qz-body[data-mode="sub"],.qz-body[data-mode="order"],
-.qz-body[data-mode="pic"],.qz-body[data-mode="letter"]{flex-direction:column;gap:4vmin}
+.qz-body[data-mode="pic"],.qz-body[data-mode="letter"],
+.qz-body[data-mode="side"],.qz-body[data-mode="find"],.qz-body[data-mode="match"]{flex-direction:column;gap:4vmin}
 .qz-fx{z-index:5}
 .qz-pic{background:#fff;border:4px solid #f0e4cc;border-radius:28px;padding:2.2vmin;
   box-shadow:0 5px 0 #eadcc0;transition:opacity .2s,border-color .2s,background .2s}
@@ -1144,9 +1145,9 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .qz-word.is-soft{color:#b3a283}
 .ph-choices[data-n="4"]{gap:3vmin}
 /* 하(그림 둘)는 그림을 크게 — 가장 어린 아이가 짚는다 */
-.qz-body[data-mode="hear"] .ph-choices[data-n="2"]{gap:6vmin}
-.qz-body[data-mode="hear"] .ph-choices[data-n="2"] .ph-c img{width:20vmin;height:20vmin}
-.qz-body[data-mode="hear"] .ph-choices[data-n="2"] .ph-choice{min-height:33vmin}
+.qz-body:is([data-mode="hear"],[data-mode="find"]) .ph-choices[data-n="2"]{gap:6vmin}
+.qz-body:is([data-mode="hear"],[data-mode="find"]) .ph-choices[data-n="2"] .ph-c img{width:20vmin;height:20vmin}
+.qz-body:is([data-mode="hear"],[data-mode="find"]) .ph-choices[data-n="2"] .ph-choice{min-height:33vmin}
 /* 소리 놀이 — 소리 조각 */
 .ph-slots{display:flex;gap:1.6vmin;min-height:15vmin;align-items:center;justify-content:center;transition:gap .35s}
 .ph-slot{width:14vmin;height:14vmin;border-radius:3.6vmin;border:4px dashed #d9c8a6;font-style:normal;
@@ -1199,8 +1200,8 @@ button.ab-card:active{transform:translateY(3px);box-shadow:0 2px 0 #eadcc0}
 .ab-card.is-tap{animation:ab-tap .22s}
 @keyframes ab-tap{0%{transform:scale(.94)}100%{transform:none}}
 /* 아직 안 들은 카드는 가끔 까딱인다 — 두 장이 번갈아 (소리 놀이 스피커와 같은 요령) */
-.qz-body[data-mode="card"] .ab-card:not(.is-heard):not(.is-tap){animation:ab-nudge 5s 3s infinite}
-.qz-body[data-mode="card"] .ab-word:not(.is-heard):not(.is-tap){animation-delay:5.5s}
+.qz-body:is([data-mode="card"],[data-mode="side"]) .ab-card:not(.is-heard):not(.is-tap){animation:ab-nudge 5s 3s infinite}
+.qz-body:is([data-mode="card"],[data-mode="side"]) .ab-card:last-child:not(.is-heard):not(.is-tap){animation-delay:5.5s}
 @keyframes ab-nudge{0%,88%,100%{transform:none}91%{transform:scale(1.04) rotate(-2.5deg)}95%{transform:scale(1.04) rotate(2.5deg)}}
 .ab-pair.is-joined{gap:0}
 .ab-pair.is-joined .ab-card{border-color:#3fb950;background:#eaf8e3;box-shadow:0 5px 0 #bfe3b4}
@@ -1218,6 +1219,48 @@ button.ab-card:active{transform:translateY(3px);box-shadow:0 2px 0 #eadcc0}
 .ab-pick.is-right{border-color:#3fb950;background:#eaf8e3}
 .ab-pick.is-dim{opacity:.3}
 @keyframes ph-joy{0%,100%{transform:none}30%{transform:translateY(-2.4vmin) rotate(-3deg)}60%{transform:translateY(0) rotate(2deg)}}
+
+/* ───────────── 낱말 카드 (words/index.js) ─────────────
+   그림 하나에 이름이 둘 — 한글은 주황, 영어는 보라. 색이 언어를 가른다.
+   카드 틀(.ab-card) · 붙기(.ab-pair.is-joined) · 스피커와 그림 고르기(.ph-…)는 ABC 카드·소리 놀이 것을 그대로 쓴다. */
+.wd-ko{color:#ff8a3d}
+.wd-en{color:#7657d8}
+.wd-ko.is-long,.wd-en.is-long{font-size:.84em}
+.wd-en.is-xlong{font-size:.7em}
+/* 나란히 — 그림 아래 이름 카드 둘 */
+.wd-side{display:flex;flex-direction:column;align-items:center;gap:3vmin}
+.wd-art img{display:block;width:25vmin;height:25vmin}
+.wd-art.is-joy{animation:ph-joy .6s}
+.wd-name{min-width:22vmin;height:16vmin;padding:0 3.4vmin;font-size:8.4vmin;line-height:1;white-space:nowrap}
+/* 듣고 찾기 — 스피커는 영어를 읽으니 보라 · 맞히면 이름표 둘이 붙어 나온다 */
+.ph-speaker.wd-spk{background:#f1ecfd;border-color:#7657d8;box-shadow:0 6px 0 #cfc3f3}
+.ph-speaker.wd-spk:active{box-shadow:0 3px 0 #cfc3f3}
+.ph-speaker.wd-spk.is-on{animation-name:wd-ring}
+.ph-speaker.wd-spk svg path:first-child{fill:#7657d8}
+.ph-speaker.wd-spk .w1{stroke:#a593ea}
+.ph-speaker.wd-spk .w2{stroke:#cfc3f3}
+@keyframes wd-ring{0%{box-shadow:0 6px 0 #cfc3f3,0 0 0 0 rgba(118,87,216,.45)}100%{box-shadow:0 6px 0 #cfc3f3,0 0 0 4.5vmin rgba(118,87,216,0)}}
+.qz-body[data-mode="find"]{gap:3vmin}                   /* 그림 둘(하)이 가로 미니에서 2px 넘쳤다 */
+.qz-word.wd-tag{font-size:5vmin;white-space:nowrap}
+.qz-word.wd-tag.is-soft .wd-en{color:#b3a283}
+.qz-word.wd-tag.is-both{display:flex;gap:1.6vmin;align-items:baseline;animation:qz-pop .28s}
+/* 짝 잇기 — 위 줄 그림 카드(한글 + 영어가 들어갈 빈칸) · 아래 줄 영어 카드(작은 스피커 + 글자) */
+.wd-rows{display:flex;flex-direction:column;align-items:center;gap:3.4vmin}
+.wd-row{--p:15vmin;display:flex;gap:3vmin;align-items:stretch;justify-content:center}
+.wd-rows[data-n="2"] .wd-row{--p:17vmin;gap:7vmin}
+.wd-rows[data-n="4"] .wd-row{--p:13vmin;gap:2.2vmin}
+.wd-card{width:calc(var(--p) + 5vmin);padding:1.4vmin .6vmin;gap:.7vmin;font-size:calc(var(--p) * .27);line-height:1.1;white-space:nowrap}
+.wd-card img{display:block;width:var(--p);height:var(--p)}
+.wd-e svg{display:block;width:calc(var(--p) * .4);height:calc(var(--p) * .4)}
+.wd-slot{display:flex;align-items:center;justify-content:center;min-width:72%;height:1.5em;padding:0 .3em;
+  border:3px dashed #d9c8a6;border-radius:.5em;transition:border-color .2s}
+.wd-slot .wd-en{visibility:hidden}
+.wd-p.is-done .wd-slot{border-color:transparent}
+.wd-p.is-done .wd-slot .wd-en{visibility:visible;animation:qz-pop .28s}
+.wd-card.is-sel{border-color:var(--sel-br);background:var(--sel-bg)}
+.wd-card.is-done{border-color:#3fb950;background:#eaf8e3;box-shadow:0 5px 0 #bfe3b4}
+.wd-card.is-used{visibility:hidden}
+.wd-card.is-hint{animation:ph-hint .9s ease-in-out infinite}
 
 /* 수 감각 — 많다 적다 */
 .sn-plates{display:flex;gap:4vmin;width:100%;height:100%}

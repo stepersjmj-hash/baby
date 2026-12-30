@@ -107,6 +107,14 @@ const SHOTS = [
   ['abc-pic', W, [card('ABC 카드'), click('#abc-body .ab-letter'), click('#abc-body .ab-word'), abcMode('pic')], 3000],
   ['abc-letter', W, [card('ABC 카드'), click('#abc-body .ab-letter'), click('#abc-body .ab-word'), abcMode('pic'),
     click('#abc-body .ph-c[aria-label="Apple"]'), abcMode('letter')], 3000],
+  // 낱말 카드 — 나란히 · 듣고 찾기(상: 그림 넷, 세로는 2×2) · 짝 잇기(한 쌍을 붙이고 다음 그림 카드를 고른 모습)
+  ['words', W, [card('낱말 카드')], 1500],
+  ['words-tall', T, [card('낱말 카드')], 1500],
+  ['words-find', W, [card('낱말 카드'), click('#words-strip .lvl[data-lvl="wf2"]')], 1500],
+  ['words-find-tall', T, [card('낱말 카드'), click('#words-strip .lvl[data-lvl="wf3"]')], 1500],
+  ['words-match', W, [card('낱말 카드'), click('#words-strip .lvl[data-lvl="wm3"]'), click('#words-body .wd-e[data-k="0"]'),
+    click('#words-body .wd-p[data-k="0"]'), click('#words-body .wd-p[data-k="1"]')], 1800],
+  ['words-match-tall', T, [card('낱말 카드'), click('#words-strip .lvl[data-lvl="wm2"]')], 1500],
   ['sense', W, [card('수 감각')], 1500],
   ['sense-tall', T, [card('수 감각')], 1500],
   ['music', W, [card('노래 듣기')], 2500, MEDIA]

@@ -195,12 +195,12 @@ function clap(q, api) {
 const TILE_COLORS = 5;                                   // css 의 .ph-tile[data-c]
 
 /** 조각이 빈칸으로 날아간다 — 떠 보낸 복사본은 0.4초 뒤 무조건 걷는다
-    (탭이 숨으면 애니메이션 시계가 멈춰 onfinish 가 안 온다) */
-function fly(from, to, done) {
+    (탭이 숨으면 애니메이션 시계가 멈춰 onfinish 가 안 온다). 낱말 카드 짝 잇기(words/index.js)도 쓴다 */
+export function fly(from, to, done) {
   const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
   const g = from.cloneNode(true);
   // ★ 떠나는 조각은 이미 is-used(숨김)다 — 복사본이 그걸 물려받으면 날아가는 게 안 보인다
-  g.classList.remove('is-used', 'is-wait', 'is-hint', 'is-no');
+  g.classList.remove('is-used', 'is-wait', 'is-hint', 'is-no', 'is-tap');
   g.classList.add('ph-fly');
   Object.assign(g.style, { left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px' });
   document.body.append(g);
