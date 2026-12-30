@@ -64,7 +64,10 @@ export const TABLE = {
   // ── 규칙 찾기 ──
   pig: 'Pig face', hut: 'Hut', garden: 'House with garden',
   oldman: 'Old man', oldwoman: 'Old woman', boy: 'Boy', girl: 'Girl', man: 'Man', woman: 'Woman',
-  airplane: 'Airplane', helicopter: 'Helicopter'
+  airplane: 'Airplane', helicopter: 'Helicopter',
+  // ── 낱말 한 벌 (words/vocab.js) — 알파벳의 빈 글자를 채우는 낱말. 여왕은 Princess 그림 ──
+  icecream: 'Soft ice cream', juice: 'Beverage box', koala: 'Koala', nest: 'Nest with eggs',
+  queen: 'Princess', umbrella: 'Umbrella', whale: 'Spouting whale', fox: 'Fox', zebra: 'Zebra'
 };
 
 const snake_ = (name) => name.toLowerCase().replace(/ /g, '_');

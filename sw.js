@@ -6,7 +6,7 @@
      예전 캐시를 계속 쓴다 (가장 자주 겪는 함정).
    ============================================================ */
 
-const VERSION = 'v118';
+const VERSION = 'v119';
 const CACHE = `ainori-${VERSION}`;
 
 /* 콘텐츠 그림 (tools/make-art.mjs 가 받은 Fluent Color SVG) */
@@ -15,14 +15,15 @@ const ART = [
   'blossom', 'boat', 'bone', 'boy', 'bubbles', 'bug', 'bus', 'butterfly', 'cake', 'car',
   'carrot', 'castle', 'cat', 'cheese', 'chestnut', 'chick', 'chipmunk', 'cloud', 'cookie',
   'coral', 'cow', 'crab', 'crown', 'cupcake', 'dino', 'dog', 'donut', 'duck', 'egg',
-  'elephant', 'fallen', 'fish', 'fishb', 'flag', 'flower', 'frog', 'fullmoon', 'garden',
+  'elephant', 'fallen', 'fish', 'fishb', 'flag', 'flower', 'fox', 'frog', 'fullmoon', 'garden',
   'gem', 'gheart', 'gift', 'giraffe', 'girl', 'glow', 'heart', 'helicopter', 'hibiscus',
-  'honey', 'horse', 'house', 'hut', 'island', 'ladybug', 'leaf', 'lemon', 'lion',
-  'lollipop', 'man', 'monkey', 'moon', 'mouse', 'octopus', 'oldman', 'oldwoman', 'palm',
+  'honey', 'horse', 'house', 'hut', 'icecream', 'island', 'juice', 'koala', 'ladybug', 'leaf', 'lemon', 'lion',
+  'lollipop', 'man', 'monkey', 'moon', 'mouse', 'nest', 'octopus', 'oldman', 'oldwoman', 'palm',
   'panda', 'parasol', 'pear', 'pencil', 'penguin', 'pheart', 'pig', 'planet', 'popcorn',
-  'rabbit', 'rocket', 'sandwich', 'santa', 'seedling', 'sheart', 'sheep', 'shell', 'snail',
+  'queen', 'rabbit', 'rocket', 'sandwich', 'santa', 'seedling', 'sheart', 'sheep', 'shell', 'snail',
   'snake', 'snowman', 'star', 'strawberry', 'sun', 'suncloud', 'sunflower', 'taxi',
-  'tiger', 'train', 'tree', 'trex', 'tulip', 'volcano', 'woman', 'yarn', 'yheart'
+  'tiger', 'train', 'tree', 'trex', 'tulip', 'umbrella', 'volcano', 'whale', 'woman', 'yarn', 'yheart',
+  'zebra'
 ];
 
 const SHELL = [
@@ -89,6 +90,7 @@ const SHELL = [
   './js/phon/levels.js',
   './js/sense/index.js',
   './js/sense/levels.js',
+  './js/words/vocab.js',
   './js/link/index.js',
   './js/link/levels.js',
   './js/stack/index.js',

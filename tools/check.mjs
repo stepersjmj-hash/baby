@@ -150,7 +150,7 @@ await check('데이터 읽기', async () => {
     phon: 'js/phon/levels.js', sense: 'js/sense/levels.js', spot: 'js/spot/scenes.js',
     hidden: 'js/hidden/scenes.js', match: 'js/match/pics.js', puzzle: 'js/puzzle/pics.js',
     cut: 'js/puzzle/cut.js', dots: 'js/trace/dots.js', maze: 'js/trace/maze.js',
-    english: 'js/core/english.js', art: 'js/core/art.js'
+    english: 'js/core/english.js', art: 'js/core/art.js', words: 'js/words/vocab.js'
   };
   const bad = [];
   for (const [k, f] of Object.entries(want)) {
@@ -172,6 +172,7 @@ await check('그림 키', () => {
   for (const L of M.pattern?.LEVELS || []) use('규칙 찾기 ' + L.name, L.chip, L.rows.map(r => r.items), L.decoys);
   use('소리 놀이', (M.phon?.WORDS || []).map(w => w.key));
   use('수 감각', M.sense?.MORE_ART, M.sense?.ORDER_ART);
+  use('낱말 한 벌', (M.words?.VOCAB || []).map(w => w.key));
   use('조각 퍼즐', M.puzzle?.PIC_ART);
   use('출발/도착 그림 (EMOJI_ART)', Object.values(M.art?.EMOJI_ART || {}));
   const bad = [];
@@ -211,6 +212,39 @@ await check('음성', async () => {
   for (const t of KO) if (!man['ko-KR|' + t]) warn.push(`클립 없음 (ko): ${t}`);
   for (const t of EN) if (!man['en-US|' + t]) warn.push(`클립 없음 (en): ${t}`);
   return { bad, warn, note: `클립 ${Object.keys(man).length} · 음절 ${sylList.length}` + (warn.length ? ` — node tools/make-voice-typecast.mjs` : '') };
+});
+
+/* ── 낱말 한 벌 ───────────────────────────────────────────── */
+/* ABC 카드 · 낱말 카드의 데이터 (js/words/vocab.js). 여기 낱말은 클립이 없으면 "주의" 가 아니라
+   실패다 — 맞힌 뒤 이어 읽기가 타이머 안이라 기기 TTS 로 떨어지면 아이패드에서 무음이다. */
+await check('낱말 한 벌', () => {
+  const bad = [];
+  const { VOCAB = [], ABC = {}, ABC_END = new Set() } = M.words || {};
+  const man = JSON.parse(read('assets/voice/manifest.json'));
+  const seen = new Set();
+  for (const w of VOCAB) {
+    if (seen.has(w.key)) bad.push(`${w.key}: 낱말이 두 번 나온다`);
+    seen.add(w.key);
+    if (!w.ko || !/^[가-힣]+$/.test(w.ko)) bad.push(`${w.key}: 한글 낱말이 없다`);
+    if (!w.en) bad.push(`${w.key}: 영어 낱말이 없다 (vocab.js 의 EN)`);
+    if (![1, 2, 3].includes(w.band)) bad.push(`${w.key}: band 가 1·2·3 이 아니다`);
+    if (w.ko && !man['ko-KR|' + w.ko]) bad.push(`${w.key}: 한글 클립이 없다 (${w.ko}) — 생성기를 돌릴 것`);
+    if (w.en && !man['en-US|' + w.en]) bad.push(`${w.key}: 영어 클립이 없다 (${w.en}) — 생성기를 돌릴 것`);
+  }
+  // 영어가 같은 낱말이 둘이면 듣고 고를 수 없다
+  const ens = VOCAB.map(w => w.en);
+  for (const e of new Set(ens.filter((e, i) => ens.indexOf(e) !== i))) bad.push(`영어 "${e}" 가 두 낱말에 쓰였다`);
+  // 알파벳 26자 — 대표 낱말이 낱말 한 벌에 있고, 그 글자로 시작한다 (ABC_END 의 글자만 끝난다)
+  for (const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') {
+    const w = VOCAB.find(v => v.key === ABC[ch]);
+    if (!w) { bad.push(`${ch}: 대표 낱말이 없다 (ABC → ${ABC[ch]})`); continue; }
+    const en = (w.en || '').toUpperCase();
+    if (ABC_END.has(ch) ? !en.endsWith(ch) : !en.startsWith(ch)) bad.push(`${ch}: ${w.en} 가 ${ch} 로 ${ABC_END.has(ch) ? '끝나지' : '시작하지'} 않는다`);
+    if (!man['en-US|' + ch]) bad.push(`${ch}: 글자 이름 클립이 없다`);
+  }
+  if (new Set(Object.values(ABC)).size !== Object.keys(ABC).length) bad.push('ABC: 한 낱말이 두 글자의 대표다');
+  const n = (b) => VOCAB.filter(w => w.band === b).length;
+  return { bad, note: `낱말 ${VOCAB.length}개 (풀 ${n(1)}·${n(2)}·${n(3)}) · 알파벳 ${Object.keys(ABC).length}자` };
 });
 
 /* ── 판 짜기 ─────────────────────────────────────────────── */

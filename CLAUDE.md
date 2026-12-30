@@ -114,6 +114,9 @@ js/
   sense/
     index.js              수 감각: 많다 적다(접시) · 한눈에(주사위) · 크기 순서 판 그리기와 탭
     levels.js             9단계 · 문제 짜기(buildSense) — 점검과 공용
+  words/                  ← 만드는 중 (ABC 카드 · 낱말 카드 — docs/기획.md 8절). 아직 화면이 없다
+    vocab.js              낱말 한 벌 84개(VOCAB = art 키 + 한글 + 영어 + 풀) · 알파벳 대표 낱말(ABC) —
+                          점검·음성 생성기와 공용
   link/
     index.js              세어서 잇기: 상자·카드 그리기, 선 긋기, 콕 세기. 배치 둘(BOXES.wide/tall)
     levels.js             문제 30개(테마 10 × 하·중·상) · 판 짜기(buildLink) · 판정 — 점검과 공용
@@ -149,9 +152,9 @@ icon-192.png              매니페스트 아이콘 (불투명)
 icon-512.png              매니페스트 아이콘 · og:image (불투명)
                           여섯 다 tools/make-icons.mjs 로 생성 (직접 편집하지 말 것)
                           ★ 전부 저장소 루트다 — 자리를 옮기지 말 것 (아래 설명)
-assets/voice/             음성 팩 (클립 561개 + manifest) — make-voice-typecast.mjs 로 생성
+assets/voice/             음성 팩 (클립 617개 + manifest) — make-voice-typecast.mjs 로 생성
   syl/                    음절 은행 (자주 쓰는 한글 2350자 중 위에 없는 2289자 + index.json) — 같은 생성기
-assets/art/               콘텐츠 그림 109개 (Fluent Emoji Color SVG, MIT) — make-art.mjs 로 받는다
+assets/art/               콘텐츠 그림 118개 (Fluent Emoji Color SVG, MIT) — make-art.mjs 로 받는다
 assets/fonts/             제목 글꼴 주아(Jua, OFL) — 앱이 쓰는 글자만 남긴 woff2 + 라이선스
 tools/serve.mjs           개발용 정적 서버 (윈도우/맥 공통, LAN 주소 출력).
                           점으로 시작하는 경로(.git·.claude)와 assets/voice-src 는 안 내준다
@@ -282,7 +285,7 @@ design_handoff_home_redesign/
 - **제목 글꼴은 주아(Jua)다** (`assets/fonts/jua.woff2`, SIL OFL). 홈 제목 ·
   카드 이름 · 그룹 이름 · 단계 이름 · 토스트 · 세어보기 질문과 숫자 카드 ·
   점 번호에만 쓰고, 설명·안내 같은 본문은 기기 글꼴 그대로다.
-  - 앱이 쓰는 글자만 남긴 판이다(891자, 166KB). **문구를 추가하면
+  - 앱이 쓰는 글자만 남긴 판이다(895자, 167KB). **문구를 추가하면
     `node tools/make-font.mjs`** — 안 돌리면 새 글자만 기기 글꼴로 나온다.
   - 주아는 굵기가 하나뿐이라 주아를 쓰는 곳은 `font-weight:400` +
     `font-synthesis:none` 이다 (800 이 걸리면 가짜 굵게로 획이 뭉개진다).
@@ -499,6 +502,7 @@ node tools/check.mjs
 | 그림 키 | 단계 데이터가 쓰는 그림이 `assets/art` 에 있나 |
 | 영어 이름 | 생각 놀이 단계 이름이 `EN_NAME` 에 있나 (없으면 그 단계만 조용하다) |
 | 음성 | 매니페스트·음절 은행의 클립 파일이 있나. 클립 없는 문구는 **주의**만 (TTS 로 읽힌다) |
+| 낱말 한 벌 | `words/vocab.js` — 낱말마다 한글·영어·풀이 있나 · **한글·영어 클립이 다 있나(없으면 실패)** · 영어가 겹치지 않나 · 알파벳 26자의 대표 낱말이 그 글자로 시작하나(X 만 끝) |
 | 판 짜기 | 단계마다 씨앗·가로/세로 배치를 바꿔 짜도 안 던지나 · 같은 씨앗이면 같은 판인가 |
 | 획순 | `tools/check-strokeorder.mjs` |
 | 캐시 번호 | 앱 파일이 바뀌었는데 `sw.js` 의 `VERSION` 이 그대로가 아닌가 |
@@ -982,6 +986,28 @@ P('dino', '공룡', 2, drawDino, ['dino'])   // 마지막 배열 = 쓰는 art �
   그림만큼 커진다(세로 아이패드에서 줄이 넘치지 않게 줄였다).
 - 단계 이름(많다 적다·한눈에·크기 순서)은 `core/english.js` 에 영어가 있다.
 
+## 낱말 한 벌 (words/vocab.js) — ABC 카드 · 낱말 카드의 데이터
+
+**화면은 아직 없다.** 기획은 [docs/기획.md](docs/기획.md) 8절(2026-12-30 확정)이고, 만드는 순서 넷 중
+1단계(데이터 · 그림 · 클립 · 검사)만 했다. 다음은 2단계 ABC 카드(`js/words/levels.js` · `index.js` · `quiz.js` 짝 칩).
+
+- `VOCAB` = `{ key(art 키), ko, en, band }` 84개. **한글 낱말은 소리 놀이 `WORDS`(74)를 그대로 가져오고**,
+  여기서는 영어(`EN` — art 키 → 영어)와 소리 놀이에 없는 낱말(`MORE` 10개)만 붙인다. 한글을 두 곳에 적지 말 것.
+  - ★ 새 낱말을 소리 놀이 `WORDS` 에 넣지 말 것(사용자 확정) — 그쪽은 닮은 그림 표·첫소리 짝·점검(74)이 물려 있다.
+  - 영어는 **art 키에 붙는다**(그림 하나에 영어 하나). 클립 열쇠가 글자(`en-US|Apple`)라 `EN_NAME` 과 글자가 같으면
+    그 클립을 같이 쓴다. `EN_NAME` 과 일부러 다른 둘: 강아지 = `Dog`(거기는 Puppy) · 선물 = `Gift`(거기는 Present).
+  - `band` 는 낱말 카드의 난이도 축이다: 1 소리가 닮은 말 20(레몬/lemon) · 2 짧은 기본 낱말 50 · 3 길거나 낯선 낱말 14.
+- `ABC` = 글자 → 대표 낱말(art 키) 26개. **X 만 끝소리**(fox — `ABC_END`)고 나머지는 그 글자로 시작한다.
+  여왕(Q)의 그림은 Fluent "Princess" 다.
+- **낱말을 더하면**: `EN`(또는 `MORE` + `EN`)에 한 줄 → 새 그림이면 `make-art.mjs` 의 `TABLE` + `sw.js` 의 `ART` +
+  `node tools/make-art.mjs` → `mjkey run -- node tools/make-voice-typecast.mjs`(`voice-phrases.mjs` 가 `VOCAB` 의
+  한글·영어를 모은다) → `node tools/make-font.mjs` → `node tools/check.mjs`.
+- ★ **여기 낱말은 클립이 없으면 `check.mjs` 가 실패로 본다**(다른 문구는 주의만). 맞힌 뒤 "사과 … Apple" 을 이어
+  읽는 게 타이머 안이라, 기기 TTS 로 떨어지면 아이패드에서 무음이다.
+- 2026-12-30 에 받은 클립 56개(영어 46 · 한글 10, 255자)는 **귀로 들어 보지 않았다** — 길이와 중간 쉼만 훑었다(쉼이
+  낱말 수보다 많은 것은 없었다). 한 음절인데 긴 것은 `en-Mouse`(1.08초) · `en-Santa`(1.08초). 이상하면 `--redo en-Mouse`.
+- 작은 크기에서 여우와 고양이가 닮았다(둘 다 주황 얼굴). 판을 짤 때 닮은 그림 표에 넣을 것.
+
 ## 세어보기 문제 추가하기
 
 `js/count/levels.js` 의 `LEVELS` 에 한 줄. 물건 배치·개수·숫자 카드는
@@ -1398,7 +1424,7 @@ CDN 은 쓰지 않는다 — 오프라인에서 죽는다.
 코스의 `lang` 이 있으면 완성 550ms 뒤 `level.say ?? level.name` 을 읽는다.
 자음 이름은 `hangul.js` 의 `SAY` 표에 있다 (모음은 소리 그대로: ㅏ→"아").
 
-**음성 팩** — `assets/voice/` 에 문구별 클립(m4a, 총 561개 — 전부 Typecast "효은" 목소리,
+**음성 팩** — `assets/voice/` 에 문구별 클립(m4a, 총 617개 — 전부 Typecast "효은" 목소리,
 2026-12-11 에 통째로 바꿨다. 영어 판 이름·색 이름 클립도 이때 생겼다)이 있고
 `say()` 는 **클립 우선, 없으면 기기 TTS 폴백**이다. 클립은 WebAudio 재생이라
 iOS TTS 의 터치 제약을 받지 않고, 음소거(master)도 그대로 탄다.
@@ -1414,7 +1440,7 @@ iOS TTS 의 터치 제약을 받지 않고, 음소거(master)도 그대로 탄�
   - 순서: `--dry`(문구·크레딧) → `--voices`(목소리 목록 · 미리 듣기 주소) →
     `--sample --voice-ko <id> --voice-en <id>`(몇 문구만, `assets/voice` 는 안 건드림) →
     파일 맨 위 `VOICE` 에 고른 id 를 적고 인자 없이 실행.
-  - 글자당 1크레딧, 문구 561개가 3,259자 + 음절 은행 2,289자 (무료 플랜 월 15,000 · 동시 요청 2 —
+  - 글자당 1크레딧, 문구 617개가 3,514자 + 음절 은행 2,289자 (무료 플랜 월 15,000 · 동시 요청 2 —
     무료 플랜 음성은 비상업 + 출처 표기 조건이다. 공개 저장소에 올리기 전에 약관 확인).
   - 받은 wav 는 `assets/voice-src/typecast/`(커밋 안 함)에 두고 `_made.json` 에
     "무슨 목소리·무슨 글자로 받았는지" 를 적는다. 그게 바뀐 문구만 다시 받으므로

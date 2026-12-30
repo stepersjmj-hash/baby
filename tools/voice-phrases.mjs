@@ -15,6 +15,7 @@ const { LEVELS, COUNT_SAY, answerSays } = await import('../js/count/levels.js');
 const { LEVELS: SORT_LEVELS } = await import('../js/sort/levels.js');
 const { WORDS: PHON_WORDS, ASK: PHON_ASK } = await import('../js/phon/levels.js');
 const { ASK: SENSE_ASK } = await import('../js/sense/levels.js');
+const { VOCAB } = await import('../js/words/vocab.js');
 const { INTRO } = await import('../js/core/intros.js');
 const { EN_NAME, EN_COLOR, KO_LETTER, enNumber } = await import('../js/core/english.js');
 
@@ -41,6 +42,8 @@ for (const L of SORT_LEVELS) KO.add(L.ask);                   // 모양 분류 �
 for (const w of PHON_WORDS) KO.add(w.word);
 for (const t of Object.values(PHON_ASK)) KO.add(t);
 for (const t of Object.values(SENSE_ASK)) KO.add(t);
+// 낱말 한 벌 (ABC 카드 · 낱말 카드) — 그림마다 한글 이름과 영어 이름. 한글은 대부분 위 소리 놀이 낱말과 같다
+for (const w of VOCAB) { KO.add(w.ko); EN.add(w.en); }
 // 설정의 "읽어 주는 말" — 영어 숫자(1~100, 숫자 쓰기·점 잇기·블록 쌓기)와 알파벳 한글 이름(에이 …)
 for (let n = 1; n <= 100; n++) EN.add(enNumber(n));
 for (const t of Object.values(KO_LETTER)) KO.add(t);
